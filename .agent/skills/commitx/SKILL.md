@@ -19,7 +19,7 @@ Bu yetenek, kullanıcının `commitx`, `/commitx` veya `commitle` yazarak peşin
 ### 1. Birleşik Doğrulama Kapıları (Pre-Release Gate Check)
 Commit ve sürüm etiketlemesine geçmeden önce çalışma ağacındaki tüm kapsam içi kapıları tek komutla doğrula:
 ```bash
-python .agent/skills/musgoku/scripts/run_all_gates.py
+python .agent/skills/musgoku/scripts/run_all_gates.py --self-check
 ```
 - Uygulama kodu (`src/**`, `app/**`, `api/**`) değiştiyse ilgili derleme (`npm run build` / `mvn clean test-compile` + `pwsh -NoProfile -File .agent/skills/musgoku/scripts/check-unused.ps1`), tip kontrolü (`npx tsc --noEmit`) ve birim testlerini çalıştır.
 - ⛔ **Blokaj ve Bahane Yasağı (Zero-Bypass Rule):** Herhangi bir kapı `[FAIL]` dönerse (`E3`/`E4`/`E5`/`E6` `PROJECT_BRIEF.md` sapması, `check_handoff.py`, `check_theme_contrast.py` veya test hatası) commit işlemi **derhal durdurulur**. Bulgunun *"önceden var olan (pre-existing)"*, *"dokunulan diff dışında kalan"* veya *"false-positive"* olduğu gerekçesiyle tek taraflı rasyonalizasyon yapılıp commit/tag/push **ASLA sürdürülemez**; önce kök neden (kod/CSS veya ilgili kapı scripti) onarılır ve kapı yeşile döndürülür.

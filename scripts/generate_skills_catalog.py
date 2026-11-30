@@ -300,18 +300,16 @@ python .agent/skills/musgoku/scripts/check_sprint_board.py""",
         "badge_class": "badge-info",
         "skills": ["verify-last", "musgoku", "development-workflow"],
         "goal": "Uncommitted Çalışma Ağacı (git status) & Son Commit (HEAD~1..HEAD) Cerrahi Denetimi",
-        "description": "Anlık oturumda en son yapılan değişiklikleri, git status / uncommitted çalışma ağacını veya en son commit'i (HEAD~1..HEAD) kapsam-duyarlı derleme, tip, birim testi ve etkilenen katman bütünlüğü açısından doğrular.",
+        "description": "Proceed Faz 5 içinde sessiz öz-doğrulama refleksi olarak koşturulan run_all_gates.py --self-check çekirdeğini paylaşır; manuel çağrıda çalışma ağacını veya son commit'i (HEAD~1..HEAD) diff_triage, tsc/mvn, katman senkronu ve smoke testi açısından doğrular.",
         "sample_prompt": "/verify-last: Son yapılan geliştirmeleri, uncommitted dosyaları ve regresyon riskini cerrahi olarak denetle.",
-        "protocol": "1. git status & diff Analizi -> Değişen dosya ve uncommitted ağaç dökümü ➜ 2. Kapsam-Duyarlı Kalite Kapıları -> build/tsc/test exit kodları ➜ 3. Katman Bütünlüğü Denetimi -> Etkilenen 5 katman kontrolü ➜ 4. Kullanıcı Doğrulama Adımı -> Anında test senaryosu çıktısı",
-        "usage_snippet": """# Sohbette Doğrudan Tetikleme:
+        "protocol": "1. git status & diff_triage -> Değişen dosya ve zemin ihlali kontrolü ➜ 2. run_all_gates.py --self-check -> Kapsam-duyarlı tsc/mvn, belge senkronu ve smoke ➜ 3. Kök Neden Onarımı -> İçeride maks 2 tur (8+ dosyada Doubt Isolation) ➜ 4. Kullanıcı Doğrulama Adımı -> Anında test senaryosu çıktısı",
+        "usage_snippet": """# Sohbette Doğrudan Tetikleme (İkinci-Göz):
 /verify-last
 /verify-last son commit'i ve açık dosyaları doğrula
 
-# Arkada Çalıştırılan Kapsam-Duyarlı Kontroller:
-git status --short
-git diff --stat
-python .agent/skills/musgoku/scripts/rules_gates.py --strict
-python .agent/skills/musgoku/scripts/check_project_brief.py""",
+# Proceed Faz 5 ve /verify-last Birleşik Motoru:
+python .agent/skills/musgoku/scripts/run_all_gates.py --self-check
+python .agent/skills/musgoku/scripts/run_all_gates.py --self-check --json""",
         "emergency": [
             {
                 "symptom": "TypeScript / Derleme Hatası (npx tsc FAIL)",
@@ -2174,9 +2172,9 @@ python .agent/skills/seo-growth/scripts/seo_checker.py --strict"""
 
         "file": "git status / HEAD~1..HEAD",
 
-        "features": ["Uncommitted Çalışma Ağacı", "Son Commit Denetimi", "Kapsam-Duyarlı Build/Test", "Cerrahi 5-Katman Kontrolü"],
+        "features": ["Uncommitted Çalışma Ağacı", "run_all_gates --self-check", "diff_triage & Smoke", "Cerrahi 5-Katman Kontrolü"],
 
-        "detail": "Anlık oturumda yapılan son kod değişikliklerini veya son commit'i tüm projeyi taramadan cerrahi olarak derleme, tip ve katman bütünlüğü açısından doğrular.",
+        "detail": "Proceed Faz 5 ile aynı run_all_gates.py --self-check çekirdeğini paylaşır; anlık oturumdaki değişiklikleri veya son commit'i kapsam-duyarlı derleme, diff zemin koruması, belge senkronu ve smoke açısından doğrular.",
 
         "sample_prompt": "/verify-last: Son yapılan geliştirmeleri, uncommitted dosyaları ve regresyon riskini cerrahi olarak denetle.",
 

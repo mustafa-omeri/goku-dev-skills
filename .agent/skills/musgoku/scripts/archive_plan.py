@@ -200,6 +200,115 @@ def check_ui_predesign_plan(plan_text: str) -> dict:
     }
 
 
+def derive_verification_contract(plan_text: str) -> dict:
+    """Plandaki Proposed Changes yollarından katman bazlı Ön-Uçuş Kapanış Sözleşmesi türetir."""
+    touched_layers: List[str] = []
+    required_syncs: List[str] = []
+
+    raw_paths: List[str] = []
+    for _action, path_str in plan_conflict_guard.FILE_ACTION_HEADING_RE.findall(plan_text):
+        cleaned = path_str.strip().strip("`")
+        if cleaned and not any(ph in cleaned for ph in plan_conflict_guard.TEMPLATE_PLACEHOLDERS):
+            raw_paths.append(cleaned.replace("\\", "/"))
+
+    has_db = False
+    has_api = False
+    has_ui = False
+    has_ts = False
+    has_java = False
+    has_app_code = False
+
+    for p in raw_paths:
+        low = p.lower()
+        if low.startswith(".agent/") or low.startswith("docs/") or low.endswith(".md"):
+            continue
+        has_app_code = True
+        if low.endswith((".sql", ".prisma")) or "migration" in low or low.endswith("entity.java"):
+            has_db = True
+        if any(tok in low for tok in ("/api/", "controller", "router", "routes", "endpoint", "handler", "service")):
+            has_api = True
+        if low.endswith((".tsx", ".jsx", ".vue", ".svelte", ".css", ".scss")) or "components/" in low or "pages/" in low:
+            has_ui = True
+        if low.endswith((".ts", ".tsx", ".mts", ".cts")):
+            has_ts = True
+        if low.endswith((".java", ".kt")):
+            has_java = True
+
+    if has_db:
+        touched_layers.append("DB")
+        for s in ("DB_MIGRATIONS.md", "PROJECT_BRIEF.md"):
+            if s not in required_syncs:
+                required_syncs.append(s)
+    if has_api:
+        touched_layers.append("API")
+        for s in ("docs/APIs/", "PROJECT_BRIEF.md"):
+            if s not in required_syncs:
+                required_syncs.append(s)
+    if has_ui:
+        touched_layers.append("UI")
+        for s in ("DESIGN.md", "docs/kullanici-rehberi.html"):
+            if s not in required_syncs:
+                required_syncs.append(s)
+    if has_app_code:
+        for s in ("HANDOFF.md", "docs/KULLANICI_TEST_REHBERI.md"):
+            if s not in required_syncs:
+                required_syncs.append(s)
+    else:
+        touched_layers.append("DOCS_RULES")
+        for s in ("HANDOFF.md", "rules_gates.py --strict"):
+            if s not in required_syncs:
+                required_syncs.append(s)
+
+    extra_checks: List[str] = ["diff_triage"]
+    if has_ts:
+        extra_checks.append("npx tsc --noEmit")
+    if has_java:
+        extra_checks.append("mvn -B clean test-compile")
+    if has_api or has_ui:
+        extra_checks.append("smoke_runner --scope last")
+
+    return {
+        "touched_layers": touched_layers,
+        "required_syncs": required_syncs,
+        "extra_checks": extra_checks,
+        "closing_command": "python .agent/skills/musgoku/scripts/run_all_gates.py --self-check",
+        "max_internal_repair_rounds": 2,
+        "doubt_isolation_threshold": 8,
+    }
+
+
+def format_verification_contract_markdown(contract: dict) -> str:
+    layers = ", ".join(contract.get("touched_layers") or ["DOCS_RULES"])
+    syncs = ", ".join(f"`{s}`" for s in (contract.get("required_syncs") or ["HANDOFF.md"]))
+    checks = ", ".join(f"`{c}`" for c in (contract.get("extra_checks") or []))
+    cmd = contract.get("closing_command", "python .agent/skills/musgoku/scripts/run_all_gates.py --self-check")
+    return (
+        "<!-- PRE-FLIGHT-CONTRACT:BEGIN -->\n"
+        "### 📌 Ön-Uçuş Kapanış Sözleşmesi (Pre-Flight Contract — Otomatik Türetildi)\n"
+        f"- **Dokunulan Katmanlar:** `{layers}`\n"
+        f"- **Zorunlu Senkron Hedefleri:** {syncs}\n"
+        f"- **Kapsam İçi Otomatik Kontroller:** {checks}\n"
+        f"- **Kapanış Öz-Doğrulama Komutu:** `{cmd}` *(Bitti demeden önce sessiz koş; bulgu varsa içeride maks 2 tur onar)*\n"
+        "<!-- PRE-FLIGHT-CONTRACT:END -->"
+    )
+
+
+def _inject_verification_contract(content: str, contract: dict) -> str:
+    """Ön-Uçuş Kapanış Sözleşmesini arşivlenen plana idempotent enjekte eder."""
+    section = format_verification_contract_markdown(contract)
+    cleaned = re.sub(
+        r"<!--\s*PRE-FLIGHT-CONTRACT:BEGIN\s*-->.*?<!--\s*PRE-FLIGHT-CONTRACT:END\s*-->\s*",
+        "",
+        content,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    anchor = re.search(r"^##\s+11\.\s+🚨", cleaned, re.MULTILINE)
+    if anchor:
+        idx = anchor.start()
+        return cleaned[:idx].rstrip() + "\n\n" + section + "\n\n" + cleaned[idx:]
+    return cleaned.rstrip() + "\n\n---\n\n" + section + "\n"
+
+
 def _inject_conflict_audit(content: str, report: dict) -> str:
     """Çakışma/tekrar/sıralama bulguları varsa arşivlenen plan içine audit bloğunu gömer."""
     if not report.get("findings"):
@@ -271,6 +380,8 @@ def archive_plan(
 
     dest_p = plans_dir / f"{clean_prefix}{slug_part}_{timestamp}.md"
     content = raw_content
+    contract = derive_verification_contract(content)
+    content = _inject_verification_contract(content, contract)
     if conflict_report is not None:
         content = _inject_conflict_audit(content, conflict_report)
     dest_p.write_text(content, encoding="utf-8")

@@ -151,8 +151,9 @@ UX Durumlari: Skeleton (...) | Empty (...) | Error (...) | Mobil (390px): ...
 ### 🧩 Faz 3: 5 Katman Tamamlama, Tema İskeleti & UX Durumları
 1. **[Adım 1 - 5 Katman & Zero-CLS Skeleton Bağlantısı]:** DB, API, UI, seçilen tema/bileşen şablonunu (`component-themes/` / `dashboard-theme/`) ve Zero-CLS Skeleton Screens UI kasetini uygula -> **Beklenen Çıktı:** 3 cihaz ergonomisinde (Mobil/Tablet/Masaüstü) veri akışı ve skeleton durumu eksiksiz çalışır.
 
-### 🧹 Faz 4: Refactor, Kapılar & Kapanış
-1. **[Adım 1 - Kalite Kapıları, Walkthrough Arşivi & Kullanıcı Test Rehberi]:** `python .agent/skills/musgoku/scripts/run_all_gates.py` çalıştır, `docs/KULLANICI_TEST_REHBERI.md` güncelle, `KANBAN.md` kartını `Yapıldı`'ya taşı ve varsa `walkthrough.md` özetini `python .agent/skills/musgoku/scripts/archive_plan.py --plan <walkthrough> --walkthrough --for-plan <arşivli-plan>` ile mühürle -> **Beklenen Çıktı:** Tüm kapılar `[OK]` döner, `<plan_stem>_walkthrough.md` kaydedilir; sprint bitiminde kullanıcıya `"/verify-sprint çalıştırayım mı?"` sorulur.
+### 🧹 Faz 4: Refactor, Öz-Doğrulama (`--self-check`) & Kapanış
+1. **[Adım 1 - Sessiz Öz-Doğrulama, Kök Neden Onarımı & Kapanış]:** `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` çalıştır (kapsam-duyarlı `diff_triage`, `tsc`, `mvn`, `smoke` ve belge senkronu). Bulgu varsa ara onay sormadan içeride en fazla 2 tur onar; ardından `docs/KULLANICI_TEST_REHBERI.md` güncelle, `KANBAN.md` kartını `Yapıldı`'ya taşı ve varsa `walkthrough.md` özetini `python .agent/skills/musgoku/scripts/archive_plan.py --plan <walkthrough> --walkthrough --for-plan <arşivli-plan>` ile mühürle -> **Beklenen Çıktı:** Tüm kapılar `[OK]` (`0 başarısız`) döner, `<plan_stem>_walkthrough.md` kaydedilir; sprint bitiminde kullanıcıya `"/verify-sprint çalıştırayım mı?"` sorulur.
+> 💡 `archive_plan.py` planı `docs/plans/` altına arşivlerken dokunulan katmanlardan **Ön-Uçuş Kapanış Sözleşmesini** otomatik türetip plana ekler.
 
 ---
 
@@ -180,8 +181,8 @@ UX Durumlari: Skeleton (...) | Empty (...) | Error (...) | Mobil (390px): ...
 # 2. Yeşil test doğrulama (Faz 2)
 <doldur: test komutu>
 
-# 3. Birleşik doğrulama kapıları
-python .agent/skills/musgoku/scripts/run_all_gates.py
+# 3. Birleşik kapsam-duyarlı öz-doğrulama kapısı (diff_triage + tsc/mvn + belge senkronu + smoke)
+python .agent/skills/musgoku/scripts/run_all_gates.py --self-check
 ```
 
 ### Manual Verification (Kullanıcı Doğrulama Adımları — FAA AC 121-24C Standardı)

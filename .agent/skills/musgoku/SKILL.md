@@ -115,6 +115,7 @@ Kod yazmadan önce repo kökündeki `HANDOFF.md` okunur.
 - Deneyimli kıdemli geliştirici olarak davran.
 - Planı açıkça yaz; kodla onay verildikten sonra ilerle.
 - Mevcut kod yapısını bozmadan geliştir; akış ve iş mantığına dokunma.
+- **Sessiz Öz-Doğrulama Refleksi:** Kullanıcıya "bitti" demeden önce `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` çalıştır; bulgu çıkarsa `remediation_hint` üzerinden içeride (maks 2 tur) kök nedenini onar.
 
 ### 3. Temel prensipler
 - SOLID · DRY · KISS · YAGNI · OWASP

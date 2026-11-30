@@ -11,25 +11,24 @@ Bu yetenek, anlık geliştirme oturumunda **en son yapılan değişiklikleri**, 
 
 ## Ne Zaman Kullanılır?
 
-- Kullanıcı *"az önce yaptığımız işe bak"*, *"son geliştirmeleri denetle"*, *"/verify-last"* veya *"değişiklikleri doğrula"* dediğinde.
-- Bir özellik kodlandıktan hemen sonra, commit onayı istemeden önce.
-- Hızlı bir hata düzeltmesi (bugfix) veya refactoring sonrası anlık doğrulama için.
+- **Otomatik İçsel Refleks (`Proceed` Faz 5):** Bu skill'in çekirdek motoru (`run_all_gates.py --self-check`), her `Proceed` / özellik / bugfix kapanışında ajan *"bitti"* demeden önce zaten sessizce çalışır; bulgu varsa içeride (maks 2 tur) onarılır.
+- **Manuel İkinci-Göz Denetimi:** Kullanıcı *"az önce yaptığımız işe bak"*, *"son geliştirmeleri denetle"*, *"/verify-last"* veya *"değişiklikleri doğrula"* dediğinde ya da commit'lenmiş `HEAD~1..HEAD` aralığı ayrıca denetlenmek istendiğinde.
 
 ---
 
 ## 4 Aşamalı Cerrahi Denetim ve Bulgu İşleme Protokolü
 
-### 1. Birleşik Kapsam-Duyarlı Kalite Kapısı (`run_all_gates.py`) & Demir Yasa
-- `git status --short` ile değişen dosyaları listele ve gerekirse `git diff HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats` ile zemin ihlali (`@ts-ignore`, `eslint-disable`, `# noqa`, skipped test, stub) kontrolü yap.
+### 1. Birleşik Kapsam-Duyarlı Öz-Doğrulama Motoru (`run_all_gates.py --self-check`) & Demir Yasa
+- `git status --short` ile değişen dosyaları kontrol et; gerekirse son commit aralığı için `git diff HEAD~1..HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats` koştur.
 - **Tamamlanma Öncesi Demir Yasa (`Verification Iron Law`):** Son düzenleme sonrasında güncel komut çıktısı (`exit 0`) okunmadan *"çalışıyor / geçti / tamamlandı"* denemez; *"linter temiz"* beyanı derleme (`tsc`/`mvn`) kanıtı yerine geçmez, alt ajan beyanı `git status` ve test çıktısıyla bağımsız doğrulanır (Bkz: `.agent/skills/code-review/references/transferred_superpowers.md`).
-- Projedeki tüm ölçülebilir kural kapılarını tek komutla çalıştır:
+- Projedeki tüm ölçülebilir kural, diff zemin (`diff_triage`), tip/derleme (`tsc`/`mvn`), belge senkronu ve etki-odaklı `smoke` kapılarını tek komutla çalıştır (`Proceed` Faz 5 ile aynı çekirdek — sıfır drift):
   ```bash
-  python .agent/skills/musgoku/scripts/run_all_gates.py
+  python .agent/skills/musgoku/scripts/run_all_gates.py --self-check
   ```
 - Kapsam ilkesine göre (`AGENTS.md` §3.3):
-  * Yalnızca `.agent/` veya `*.md` değiştiyse: Uygulama derleme/test adımları atlanır (`SKIPPED`).
-  * `src/**`, `api/**`, `components/**`, `supabase/**` değiştiyse: `build`, `typecheck` (Java projelerinde `mvn clean test-compile` + `check-unused.ps1`) ve ilgili birim testleri zorunlu çalıştırılır.
-  * Hata varsa anında raporlanır ve düzeltilir.
+  * Yalnızca `.agent/` veya `*.md` değiştiyse: Ağır derleme (`tsc`/`mvn`) ve `smoke` adımları otomatik atlanır (`SKIPPED`).
+  * `src/**`, `api/**`, `components/**`, `supabase/**` değiştiyse: `diff_triage`, `tsc`/`mvn` (Java projelerinde `mvn clean test-compile` + `check-unused.ps1`), belge senkronu ve etki-odaklı `smoke` zorunlu çalıştırılır.
+  * `FAIL` dönen her kapı için üretilen `root_cause_category`, `target_skill` ve `remediation_hint` yönlendirmesiyle kök neden onarılır (maks 2 tur; 8+ kod dosyası değiştiyse bağımsız `code-review` / Doubt Isolation devreye alınır).
 
 ### 2. Cerrahi Katman ve İkili Eşleme (Dual Mapping) Analizi
 - Yapılan son değişiklik hangi katmanlara dokundu?

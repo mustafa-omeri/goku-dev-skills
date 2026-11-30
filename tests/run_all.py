@@ -54,6 +54,7 @@ TEST_SCRIPTS = [
     ("Test Sprint Auditor", HERE.parent / ".agent" / "skills" / "verify-sprint" / "scripts" / "tests" / "test_sprint_auditor.py"),
     ("Test GSAP Init", HERE / "test_gsap_init.py"),
     ("Test Skill Pytest Suites", HERE / "test_skill_pytest_suites.py"),
+    ("Test Self Check Gates", HERE / "test_self_check_gates.py"),
 ]
 
 
