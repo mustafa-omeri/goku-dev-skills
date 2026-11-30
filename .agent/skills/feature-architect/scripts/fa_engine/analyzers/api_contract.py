@@ -181,12 +181,7 @@ class ApiContractAnalyzer:
             server_ref = ""
 
             if oa_ep:
-                resp_200 = ((oa_ep["op"].get("responses") or {}).get("200") or (oa_ep["op"].get("responses") or {}).get("201") or {})
-                content = (resp_200.get("content") or {}).get("application/json") or {}
-                schema = content.get("schema") or {}
-                ref_str = schema.get("$ref", "")
-                schema_name = ref_str.split("/")[-1] if ref_str else ts_type_name
-                oa_schema = oa_schemas.get(schema_name) if schema_name else None
+                oa_schema = _resolve_openapi_response_schema(oa_ep, oa_schemas, ts_type_name, ts_iface)
                 if isinstance(oa_schema, dict) and isinstance(oa_schema.get("properties"), dict):
                     server_fields = {
                         fname: str((fmeta or {}).get("type", "object"))
@@ -320,3 +315,47 @@ class ApiContractAnalyzer:
 
 def re_ver_is_numbered(prefix: str) -> bool:
     return prefix.endswith(("v1", "v2", "v3", "v4", "v5"))
+
+
+def _resolve_openapi_response_schema(
+    oa_ep: dict[str, Any],
+    oa_schemas: dict[str, dict[str, Any]],
+    ts_type_name: str | None,
+    ts_iface: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Resolve OpenAPI 200/201 JSON response schema, unwrapping UnifiedApiResponse/ApiResponse `data` envelopes."""
+    responses = oa_ep["op"].get("responses") or {}
+    resp_ok = responses.get("200") or responses.get("201") or {}
+    content = (resp_ok.get("content") or {}).get("application/json") or {}
+    schema = content.get("schema") or {}
+    if not isinstance(schema, dict):
+        return None
+
+    ref_str = schema.get("$ref", "")
+    if not ref_str and schema.get("type") == "array" and isinstance(schema.get("items"), dict):
+        ref_str = schema["items"].get("$ref", "")
+
+    schema_name = ref_str.split("/")[-1] if ref_str else (ts_type_name or "")
+    oa_schema: dict[str, Any] | None = oa_schemas.get(schema_name) if schema_name else None
+    if oa_schema is None and isinstance(schema.get("properties"), dict):
+        oa_schema = schema
+
+    if not isinstance(oa_schema, dict) or not isinstance(oa_schema.get("properties"), dict):
+        return oa_schema
+
+    props = oa_schema["properties"]
+    ts_declares_data = any(f.get("name") == "data" for f in ts_iface.get("fields", []))
+    is_response_wrapper = "apiresponse" in schema_name.lower() or schema_name.lower().startswith("baseresponse")
+    if is_response_wrapper and "data" in props and not ts_declares_data:
+        data_meta = props.get("data")
+        if not isinstance(data_meta, dict):
+            return None
+        if "$ref" in data_meta:
+            return oa_schemas.get(str(data_meta["$ref"]).split("/")[-1])
+        if data_meta.get("type") == "array" and isinstance(data_meta.get("items"), dict) and "$ref" in data_meta["items"]:
+            return oa_schemas.get(str(data_meta["items"]["$ref"]).split("/")[-1])
+        if isinstance(data_meta.get("properties"), dict):
+            return data_meta
+        return None
+
+    return oa_schema

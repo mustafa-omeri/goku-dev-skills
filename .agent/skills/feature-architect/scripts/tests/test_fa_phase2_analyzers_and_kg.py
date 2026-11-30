@@ -420,6 +420,176 @@ class Phase2AnalyzersAndKnowledgeGraphSeamTests(unittest.TestCase):
                 self.assertTrue((be / file_part).is_file(), f"Evidence file did not resolve: {ev_ref}")
                 self.assertNotIn("application/json", af["summary"])
 
+    def test_07_openapi_unified_api_response_unwraps_data_ref_and_array_items(self) -> None:
+        from fa_scan import run_scan
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            fe = ws / "fe-app"
+            be = ws / "be-app"
+            (fe / "src" / "api").mkdir(parents=True)
+            (fe / "package.json").write_text(
+                json.dumps({"name": "fe-app", "dependencies": {"react": "^18.2.0"}}),
+                encoding="utf-8",
+            )
+            (fe / "src" / "api" / "companyDashboardApi.ts").write_text(
+                "export interface CompanyDashboardDto {\n"
+                "  totalEmployees: number;\n"
+                "  activeRate: number;\n"
+                "}\n"
+                "export interface EmployeeItemDto {\n"
+                "  employeeId: string;\n"
+                "  fullName: string;\n"
+                "}\n"
+                "export const getDashboard = () => apiClient.get<UnifiedApiResponse<CompanyDashboardDto>>('/api/v1/dashboard/company');\n"
+                "export const getEmployees = () => apiClient.get<ApiResponse<EmployeeItemDto[]>>('/api/v1/dashboard/employees');\n",
+                encoding="utf-8",
+            )
+
+            (be / "src" / "main" / "java" / "org" / "acme").mkdir(parents=True)
+            (be / "pom.xml").write_text("<project><artifactId>be-app</artifactId></project>\n", encoding="utf-8")
+            (be / "openapi.json").write_text(
+                json.dumps(
+                    {
+                        "openapi": "3.0.3",
+                        "paths": {
+                            "/api/v1/dashboard/company": {
+                                "get": {
+                                    "responses": {
+                                        "200": {
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {"$ref": "#/components/schemas/UnifiedApiResponseCompanyDashboardDto"}
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "/api/v1/dashboard/employees": {
+                                "get": {
+                                    "responses": {
+                                        "200": {
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {"$ref": "#/components/schemas/UnifiedApiResponseEmployeeList"}
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                        },
+                        "components": {
+                            "schemas": {
+                                "UnifiedApiResponseCompanyDashboardDto": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {"type": "string"},
+                                        "data": {"$ref": "#/components/schemas/CompanyDashboardDto"},
+                                    },
+                                },
+                                "CompanyDashboardDto": {
+                                    "type": "object",
+                                    "properties": {
+                                        "totalEmployees": {"type": "integer"},
+                                        "activeRate": {"type": "number"},
+                                    },
+                                },
+                                "UnifiedApiResponseEmployeeList": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {"type": "string"},
+                                        "data": {
+                                            "type": "array",
+                                            "items": {"$ref": "#/components/schemas/EmployeeItemDto"},
+                                        },
+                                    },
+                                },
+                                "EmployeeItemDto": {
+                                    "type": "object",
+                                    "properties": {
+                                        "employeeId": {"type": "string"},
+                                        "fullName": {"type": "string"},
+                                    },
+                                },
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            snap = run_scan(fe, peers=[be])
+            dto_mismatches = [f for f in snap["facts"] if f["code"] == "DTO_CONTRACT_MISMATCH"]
+            self.assertEqual(dto_mismatches, [])
+
+    def test_08_ts_interface_nested_braces_not_flattened_to_top_level(self) -> None:
+        from fa_scan import run_scan
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            fe = ws / "fe-app"
+            be = ws / "be-app"
+            (fe / "src" / "api").mkdir(parents=True)
+            (fe / "package.json").write_text(
+                json.dumps({"name": "fe-app", "dependencies": {"react": "^18.2.0"}}),
+                encoding="utf-8",
+            )
+            (fe / "src" / "api" / "category.service.ts").write_text(
+                "export interface SectionSummaryResponse {\n"
+                "  status?: string;\n"
+                "  success?: boolean;\n"
+                "  data: string[];\n"
+                "  meta?: {\n"
+                "    pagination?: {\n"
+                "      currentPage: number;\n"
+                "      totalPages: number;\n"
+                "    };\n"
+                "  };\n"
+                "}\n"
+                "export const getSections = () => apiClient.get<SectionSummaryResponse>('/api/v1/categories/sections');\n",
+                encoding="utf-8",
+            )
+
+            java_ctrl = be / "src" / "main" / "java" / "org" / "acme" / "api"
+            java_dto = be / "src" / "main" / "java" / "org" / "acme" / "dto"
+            java_ctrl.mkdir(parents=True)
+            java_dto.mkdir(parents=True)
+            (be / "pom.xml").write_text("<project><artifactId>be-app</artifactId></project>\n", encoding="utf-8")
+            (java_dto / "SectionSummaryResponse.java").write_text(
+                "package org.acme.dto;\n"
+                "public class SectionSummaryResponse {\n"
+                "  private String status;\n"
+                "  private Object data;\n"
+                "  private Object meta;\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (java_ctrl / "CategoryController.java").write_text(
+                "package org.acme.api;\n"
+                "@RestController\n"
+                '@RequestMapping("/api/v1/categories")\n'
+                "public class CategoryController {\n"
+                '  @GetMapping("/sections")\n'
+                "  public ResponseEntity<SectionSummaryResponse> sections() { return null; }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+
+            from fa_engine.analyzers.frontend import _extract_top_level_ts_fields, _read_balanced_braces
+
+            ts_src = (fe / "src" / "api" / "category.service.ts").read_text(encoding="utf-8")
+            ibody = _read_balanced_braces(ts_src, ts_src.index("{"))
+            field_names = [f["name"] for f in _extract_top_level_ts_fields(ibody)]
+            self.assertEqual(field_names, ["status", "success", "data", "meta"])
+            self.assertNotIn("pagination", field_names)
+            self.assertNotIn("currentPage", field_names)
+
+            snap = run_scan(fe, peers=[be])
+            dto_mismatches = [f for f in snap["facts"] if f["code"] == "DTO_CONTRACT_MISMATCH"]
+            self.assertEqual(dto_mismatches, [])
+
 
 if __name__ == "__main__":
     unittest.main()

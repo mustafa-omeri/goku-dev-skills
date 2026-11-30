@@ -30,7 +30,9 @@ PROP_PORT_RE = re.compile(r"^\s*(?:server\.port|PORT)\s*[=:]\s*(\d{2,5})\s*$", r
 CODE_PORT_RE = re.compile(r"\.listen\s*\(\s*(\d{2,5})\b")
 
 SPRING_CONTROLLER_RE = re.compile(r"@(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:RestController|Controller)\b")
-SPRING_MAPPING_HEAD_RE = re.compile(r"@(Get|Post|Put|Patch|Delete|Request)Mapping\b")
+SPRING_MAPPING_HEAD_RE = re.compile(
+    r"@(?:[A-Za-z_][A-Za-z0-9_]*\.)*(Get|Post|Put|Patch|Delete|Request)Mapping\b"
+)
 STR_QUOTED_RE = re.compile(r"[\"']([^\"']+)[\"']")
 
 EXPRESS_HANDLER_RE = re.compile(
@@ -117,7 +119,7 @@ def extract_java_endpoints_quick(root: Path) -> list[tuple[str, str, str, int]]:
         cls_m = re.search(r"\b(?:class|record)\s+\w+", text)
         cls_idx = cls_m.start() if cls_m else -1
         header = text[:cls_idx] if cls_idx != -1 else text[:800]
-        rm_head = re.search(r"@RequestMapping\b", header)
+        rm_head = re.search(r"@(?:[A-Za-z_][A-Za-z0-9_]*\.)*RequestMapping\b", header)
         if rm_head:
             class_prefixes = _extract_mapping_paths(_read_annotation_args(header, rm_head.end()))
 

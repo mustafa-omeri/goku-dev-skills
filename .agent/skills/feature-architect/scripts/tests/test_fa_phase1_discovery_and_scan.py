@@ -247,6 +247,29 @@ class Phase1DiscoveryAndScanSeamTests(unittest.TestCase):
             self.assertEqual(cli_payload["schema_version"], "feature-architect/snapshot@2")
             self.assertEqual(cli_payload["input_hash"], hashes[0])
 
+    def test_06_fully_qualified_spring_mapping_annotations(self) -> None:
+        from fa_engine.discovery import extract_java_endpoints_quick
+
+        with tempfile.TemporaryDirectory() as tmp:
+            be = Path(tmp)
+            java_dir = be / "src" / "main" / "java" / "org" / "acme"
+            java_dir.mkdir(parents=True)
+            (java_dir / "UserController.java").write_text(
+                "@org.springframework.web.bind.annotation.RestController\n"
+                '@org.springframework.web.bind.annotation.RequestMapping("/api/v1/users")\n'
+                "public class UserController {\n"
+                '  @org.springframework.web.bind.annotation.PostMapping("/bulk-update-status")\n'
+                "  public Object bulkUpdate() { return null; }\n"
+                '  @org.springframework.web.bind.annotation.GetMapping("/my-profile")\n'
+                "  public Object myProfile() { return null; }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            eps = extract_java_endpoints_quick(be)
+            pairs = {(m, p) for m, p, _, _ in eps}
+            self.assertIn(("POST", "/api/v1/users/bulk-update-status"), pairs)
+            self.assertIn(("GET", "/api/v1/users/my-profile"), pairs)
+
 
 if __name__ == "__main__":
     unittest.main()

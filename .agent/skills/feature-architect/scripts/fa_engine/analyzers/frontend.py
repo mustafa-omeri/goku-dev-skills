@@ -84,11 +84,11 @@ NAV_ROLE_ITEM_RE = re.compile(
     re.DOTALL,
 )
 
-TS_INTERFACE_RE = re.compile(
-    r"\b(?:export\s+)?interface\s+([A-Z][A-Za-z0-9_]*)\s*(?:extends\s+[^{]+)?\{([^}]*)\}",
-    re.MULTILINE | re.DOTALL,
+TS_INTERFACE_HEAD_RE = re.compile(
+    r"\b(?:export\s+)?interface\s+([A-Z][A-Za-z0-9_]*)\s*(?:extends\s+[^{]+)?\{",
+    re.MULTILINE,
 )
-TS_FIELD_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)(\?)?\s*:\s*([^;,\n]+)", re.MULTILINE)
+TS_FIELD_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)(\?)?\s*:\s*([^;,\n]+)")
 
 COMP_FUNC_RE = re.compile(
     r"\b(?:export\s+(?:default\s+)?)?function\s+([A-Z][A-Za-z0-9_]*)\s*\(([^)]*)\)",
@@ -124,6 +124,74 @@ ROLE_VISIBILITY_RE = re.compile(
     r"(?:role\s*===\s*[\"']([A-Z0-9_]+)[\"']|roles\s*:\s*\[([^\]]+)\]|allowedRoles\s*=\s*\{\[([^\]]+)\]\})"
 )
 HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
+
+
+def _read_balanced_braces(text: str, open_brace_idx: int) -> str:
+    """Return the inner body of a `{ ... }` block starting at `open_brace_idx`."""
+    if open_brace_idx < 0 or open_brace_idx >= len(text) or text[open_brace_idx] != "{":
+        return ""
+    depth = 0
+    quote_ch = ""
+    i = open_brace_idx
+    while i < len(text):
+        ch = text[i]
+        if quote_ch:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote_ch:
+                quote_ch = ""
+        elif ch in ('"', "'", "`"):
+            quote_ch = ch
+        elif ch == "/" and i + 1 < len(text) and text[i + 1] == "/":
+            nl = text.find("\n", i)
+            i = nl if nl != -1 else len(text)
+            continue
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_brace_idx + 1 : i]
+        i += 1
+    return text[open_brace_idx + 1 :]
+
+
+def _extract_top_level_ts_fields(ibody: str) -> list[dict[str, Any]]:
+    """Extract only depth==0 fields from a TS interface body, ignoring nested `{ ... }` blocks."""
+    fields: list[dict[str, Any]] = []
+    depth = 0
+    for line in ibody.splitlines():
+        if depth == 0:
+            fm = TS_FIELD_RE.match(line)
+            if fm:
+                fields.append(
+                    {
+                        "name": fm.group(1),
+                        "optional": bool(fm.group(2)),
+                        "type": fm.group(3).strip(),
+                    }
+                )
+        quote_ch = ""
+        i = 0
+        while i < len(line):
+            ch = line[i]
+            if quote_ch:
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == quote_ch:
+                    quote_ch = ""
+            elif ch in ('"', "'", "`"):
+                quote_ch = ch
+            elif ch == "/" and i + 1 < len(line) and line[i + 1] == "/":
+                break
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth = max(0, depth - 1)
+            i += 1
+    return fields
 
 
 def _is_test_rel(rel: str) -> bool:
@@ -534,20 +602,12 @@ class FrontendAnalyzer:
                             )
                         )
 
-            # Interfaces (TS types)
-            for im in TS_INTERFACE_RE.finditer(text):
+            # Interfaces (TS types) — brace-depth-aware so nested object blocks are not flattened
+            for im in TS_INTERFACE_HEAD_RE.finditer(text):
                 iname = im.group(1)
-                ibody = im.group(2)
+                ibody = _read_balanced_braces(text, im.end() - 1)
                 iline = text[: im.start()].count("\n") + 1
-                fields: list[dict[str, Any]] = []
-                for fm in TS_FIELD_RE.finditer(ibody):
-                    fields.append(
-                        {
-                            "name": fm.group(1),
-                            "optional": bool(fm.group(2)),
-                            "type": fm.group(3).strip(),
-                        }
-                    )
+                fields = _extract_top_level_ts_fields(ibody)
                 interfaces[iname] = {"name": iname, "file": rel, "line": iline, "fields": fields}
                 nodes.append(
                     Node(
