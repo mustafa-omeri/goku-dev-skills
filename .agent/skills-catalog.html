@@ -4826,7 +4826,47 @@ python .agent/skills/smoke-test/scripts/smoke_runner.py --root . --scope sprint 
           <svg class="svg-icon" style="width:16px;height:16px;color:var(--accent-primary);" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg> 1. Evrensel Taşınabilirlik & Global Standart İlkesi
         </h4>
         <p style="margin:0 0 0.5rem 0;">Bu skillset (<code>goku-dev-skills</code>) tek bir projeye bağımlı <strong>değildir</strong>. Tek Gerçek Kaynak (Single Source of Truth) <code>skillSetWorks</code> deposudur. Yapılan tüm kural ve kapı geliştirmeleri doğrudan çekirdeğe işlenir ve ister <code>npx goku-dev-skills init</code> ile sıfırdan kurulan bir projede, ister mevcut bir kurumsal repoda aynı anayasal güçle çalışır.</p>
-        <p style="margin:0; font-size:0.8rem; color:var(--text-muted);">💡 <em>delivery.py yalnızca yerel geliştirme köprüsüdür; npm CLI paketi üzerinden tüm projeler bağımsız olarak güncellenebilir.</em></p>
+        <p style="margin:0; font-size:0.8rem; color:var(--text-muted);"><em>delivery.py yalnızca yerel geliştirme köprüsüdür; diğer CLI araçları aşağıdaki matristeki komutlarla senkronize edilir.</em></p>
+      </div>
+
+      <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:1rem;">
+        <h4 style="margin:0 0 0.6rem 0; color:var(--text-primary); font-size:0.92rem; display:flex; align-items:center; gap:0.4rem;">
+          <svg class="svg-icon" style="width:16px;height:16px;color:var(--accent-primary);" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> 1.1. CLI &amp; Global Eklenti Senkron Matrisi
+        </h4>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.75rem; text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border-subtle); color:var(--text-primary);">
+                <th style="padding:6px 8px;">CLI / Ortam</th>
+                <th style="padding:6px 8px;">Hedef Yol</th>
+                <th style="padding:6px 8px;">Senkron Yöntemi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border-subtle);">
+                <td style="padding:6px 8px; font-weight:600;">Antigravity CLI (agy)</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono);">~/.gemini/config/plugins/goku-dev-skills/</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--status-success);">python scripts/sync_agy_global.py</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border-subtle);">
+                <td style="padding:6px 8px; font-weight:600;">Hedef Repolar (.agent/)</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono);">&lt;repo&gt;/.agent/</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--status-success);">python delivery.py --keep 1</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border-subtle);">
+                <td style="padding:6px 8px; font-weight:600;">OpenCode (Global / Local)</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono);">~/.config/opencode/ (veya ./.opencode/)</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--accent-primary);">node bin/cli.js sync-opencode [--local]</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; font-weight:600;">Claude Code / Cursor / Windsurf</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono);">./.claude/skills/, ./.cursor/rules/</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--accent-primary);">node bin/cli.js update --agent claude</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin:0.5rem 0 0 0; font-size:0.74rem; color:var(--text-muted);">Not: Paket henüz npmjs.org'da yayınlanmadıysa uzak kurulum için <code>npx github:mustafa-omeri/goku-dev-skills sync-opencode</code> kullanılabilir.</p>
       </div>
 
       <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:1rem;">

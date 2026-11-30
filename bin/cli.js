@@ -40,7 +40,7 @@ const https = require('https');
 
 
 
-const VERSION = '1.53.0';
+const VERSION = '1.53.1';
 
 const GITHUB_REPO = 'mustafa-omeri/goku-dev-skills';
 

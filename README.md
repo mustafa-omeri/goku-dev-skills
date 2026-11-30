@@ -2,12 +2,12 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/version-1.52.0-blue.svg?style=for-the-badge&logo=npm)](https://www.npmjs.com/package/goku-dev-skills)
-[![Skills](https://img.shields.io/badge/skills-52%20production-8A2BE2.svg?style=for-the-badge&logo=expertsexchange)](./.agent/skills/)
+[![Version](https://img.shields.io/badge/version-1.53.1-blue.svg?style=for-the-badge&logo=npm)](https://www.npmjs.com/package/goku-dev-skills)
+[![Skills](https://img.shields.io/badge/skills-53%20production-8A2BE2.svg?style=for-the-badge&logo=expertsexchange)](./.agent/skills/)
 [![Rules](https://img.shields.io/badge/rules-22%20enforced-orange.svg?style=for-the-badge&logo=codereview)](./.agent/rules/)
 [![Gates](https://img.shields.io/badge/gates-16%2B%20deterministic-success.svg?style=for-the-badge&logo=checkmarx)](./.agent/skills/musgoku/scripts/)
 [![Themes](https://img.shields.io/badge/themes-56%20components-0ea5e9.svg?style=for-the-badge&logo=css3)](./.agent/skills/frontend-design/component-themes/)
-[![Tests](https://img.shields.io/badge/tests-37%20suites-brightgreen.svg?style=for-the-badge&logo=pytest)](./tests/)
+[![Tests](https://img.shields.io/badge/tests-41%20suites-brightgreen.svg?style=for-the-badge&logo=pytest)](./tests/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge)](./LICENSE)
 
 **Universal, Agent-Agnostic Engineering & Design OS for AI Coding Assistants**  
@@ -25,9 +25,9 @@
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                              GOKU DEV SKILLS ECOSYSTEM v1.52.0                         │
+│                              GOKU DEV SKILLS ECOSYSTEM v1.53.1                         │
 ├──────────────────────────────┬─────────────────────────────┬───────────────────────────┤
-│    52 PRODUCTION SKILLS      │     22 ENFORCED RULES       │   56 COMPONENT THEMES     │
+│    53 PRODUCTION SKILLS      │     22 ENFORCED RULES       │   56 COMPONENT THEMES     │
 │ 33 Core + 19 Slash Skills    │ 16+ Deterministic Gate Cmds │ Standalone HTML/CSS/JS    │
 │ Agy · OpenCode · Claude      │ 5-Layer Vertical Slice DoD  │ 20 Living Doc Templates   │
 │ 3-Tier Verification Engine   │ Zero-Slop · WCAG AA Parity  │ Zero-Friction CLI Bridges │
@@ -51,6 +51,18 @@ Choose your AI coding assistant and scope below — copy, paste, and run.
 | **Cursor** | **Per-project** | `npx goku-dev-skills add tdd --agent cursor` | `./.cursor/rules/<skill>/` | [Other Tools](#-cursor-windsurf--single-assets) |
 | **Windsurf** | **Per-project** | `npx goku-dev-skills add tdd --agent windsurf` | `./.windsurf/rules/<skill>/` | [Other Tools](#-cursor-windsurf--single-assets) |
 | **Update Installed Assets** | Surgical zero-bloat | `npx goku-dev-skills update` | Syncs only installed skills/rules | [Updates](#-surgical-updates-gs-update) |
+
+> **Note on `npx` vs GitHub / Local Source:** If `goku-dev-skills` is not yet published on `npmjs.org`, run any CLI command directly from GitHub (`npx github:mustafa-omeri/goku-dev-skills sync-opencode`) or from a local clone (`node bin/cli.js sync-opencode`).
+
+### 🔄 Automatic vs. Manual CLI Sync Matrix
+
+| Target / CLI | Auto-Synced by `delivery.py` / `sync-agy`? | Target Path | How to Update |
+| :--- | :--- | :--- | :--- |
+| **Antigravity CLI (`agy`) Global Plugin** | ✅ Yes (`python scripts/sync_agy_global.py` / `sync-agy`) | `~/.gemini/config/plugins/goku-dev-skills/` | Automatic via `sync_agy_global.py` |
+| **Configured Workspace Repos (`.agent/`)** | ✅ Yes (`python delivery.py --keep 1`) | `<repo>/.agent/` | Automatic via `delivery.py` |
+| **OpenCode Global** | ❌ Manual / On-Demand | `~/.config/opencode/skills/` + `AGENTS.md` | `node bin/cli.js sync-opencode` (or `npx github:mustafa-omeri/goku-dev-skills sync-opencode`) |
+| **OpenCode Per-Project** | ❌ Manual / On-Demand | `./.opencode/skills/` + `./AGENTS.md` | `node bin/cli.js sync-opencode --local` |
+| **Claude Code / Cursor / Windsurf** | ❌ Manual / On-Demand | `./.claude/skills/`, `./.cursor/rules/`, `./.windsurf/rules/` | `node bin/cli.js update --agent <claude\|cursor\|windsurf>` inside target repo |
 
 ### 🎯 Step-by-Step Tool Setup (Click to Expand)
 
