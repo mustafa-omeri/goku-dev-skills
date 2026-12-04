@@ -16,7 +16,7 @@ Temel görevin yüzeysel kod kokusu listelemek değil, şu dört mimari soruyu k
 1. **Sözleşme Bütünlüğü (Contract Integrity):** Frontend istemcisinin beklediği rota, DTO ve hata zarfı ile Backend Controller/RPC ve Veritabanı şeması/migration katmanları arasında kırık, yetim veya uyumsuz bir halka var mı?
 2. **Sahte Bitti Avcılığı (Phantom Done Detection):** Yalnızca UI bileşeni veya `localStorage` / statik dizi mock'u yazılıp DB/Migration, Backend servis ve Döngü Kapanışı (Admin/Mutasyon) katmanları eksik bırakılmış ekranlar var mı?
 3. **Erişilebilirlik ve Ölü Kod Ayrımı (Reachability & Dead-Code Triage):** İncelenen bir bileşen veya servis aktif yönlendirme ağacından (`Route -> Screen -> Component -> API -> Service -> Entity`) gerçekten çağrılıyor mu, yoksa eski sürümden kalma ölü/legacy kod mu?
-4. **Ölçeklenebilirlik, Sınırlar ve Dayanıklılık:** N+1 sorgu riski, eksik sayfalama (`pagination`), yarış durumu (`race condition`), idempotency eksikliği ve katman sızıntıları nerede?
+4. **Ölçeklenebilirlik, Sınırlar ve Dayanıklılık:** N+1 sorgu riski, eksik sayfalama (`pagination`), yarış durumu (`race condition`), idempotency eksikliği ve katman sızıntıları nerede? *(Yüksek trafikli veya dağıtık mimari içeren projelerde QPS/gecikme hesabı, 2PC/TC-C/Saga/Event Sourcing, Quorum, Consistent Hashing, Rate Limiter, Fanout ve Finansal Uzlaştırma trade-off'ları için `../references/transferred_system_design_notes.md` karar matrisini uygula).*
 
 ### 1.1 Council Soul — Ortak Akıl, Mevcut Mimariyi Koruma ve Bağlamsal Teknik Trade-Off
 

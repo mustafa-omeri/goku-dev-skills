@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""TDD seam tests for deterministic verify-prd auditor (verify_prd_auditor.py)."""
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+VERIFY_PRD_SCRIPTS = REPO_ROOT / ".agent" / "skills" / "verify-prd" / "scripts"
+if str(VERIFY_PRD_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(VERIFY_PRD_SCRIPTS))
+
+
+def _load_auditor():
+    import verify_prd_auditor  # noqa: E402
+    return verify_prd_auditor
+
+
+class VerifyPrdAuditorTests(unittest.TestCase):
+    def test_detects_uncovered_prd_ac_and_phased_scope_drift_and_disconnects(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text(
+                '{"name": "demo", "dependencies": {"react": "^18.0.0", "@supabase/supabase-js": "^2.45.0"}}\n',
+                encoding="utf-8",
+            )
+            prd_dir = root / "docs" / "plans" / "user-added"
+            prd_dir.mkdir(parents=True)
+            (prd_dir / "KalanSure - PRD v3.0 Ek Belgesi.md").write_text(
+                "# PRD v3.0\n"
+                "Felsefe: şema geniş, inşa dar — G0 sonrası G1, G2, G3, G4 kapıları feature flag ile açılır.\n"
+                "- AC-103: Kişisel hediye sahiplenme yalnız davetli kullanıcıya açık.\n"
+                "- AC-105: Onaylanan içerik outbox_events üzerinden dağıtılır.\n"
+                "- AC-106: Kapalı feature flag rotaları 404 döner.\n",
+                encoding="utf-8",
+            )
+            mig_dir = root / "supabase" / "migrations"
+            mig_dir.mkdir(parents=True)
+            (mig_dir / "063_v_published.sql").write_text(
+                "CREATE VIEW public.v_published AS SELECT id, slug FROM public.contents;\n",
+                encoding="utf-8",
+            )
+            (mig_dir / "069_v1_views.sql").write_text(
+                "CREATE VIEW public.v1_published AS SELECT id, slug, content_type FROM public.contents;\n",
+                encoding="utf-8",
+            )
+            src = root / "src"
+            src.mkdir(parents=True)
+            (src / "api.ts").write_text(
+                "export const getItem = () => supabase.from('v_published').select('id, content_type');\n",
+                encoding="utf-8",
+            )
+            (src / "App.tsx").write_text(
+                "export function App() { return <Routes><Route path='/' element={<div />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+
+            res = auditor.audit_prd(root)
+            self.assertEqual(res["status"], "FAILED")
+            codes = {f["code"] for f in res["findings"]}
+            self.assertIn("UNCOVERED_PRD_REQUIREMENT", codes)
+            self.assertIn("VIEW_COLUMN_MISMATCH", codes)
+            self.assertIn("STALE_VIEW_REFERENCE", codes)
+            self.assertGreaterEqual(len(res["prd_requirements"]), 3)
+            self.assertTrue(res["phased_rollout_detected"])
+
+    def test_clean_repo_with_covered_prd_passes(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok", "dependencies": {"react": "^18.0.0"}}\n', encoding="utf-8")
+            (root / "PRODUCT.md").write_text("# Ürün\n- AC-001: Ana sayfa açılır.\n", encoding="utf-8")
+            (root / "docs" / "testing").mkdir(parents=True)
+            (root / "docs" / "testing" / "OK_ACCEPTANCE_TEST_SPEC.md").write_text(
+                "# Spec\n- AC-001: Ana sayfa doğrulanır.\n",
+                encoding="utf-8",
+            )
+            src = root / "src"
+            src.mkdir(parents=True)
+            (src / "HomePage.tsx").write_text("export function HomePage() { return <div>Home</div>; }\n", encoding="utf-8")
+            (src / "App.tsx").write_text(
+                "import { HomePage } from './HomePage';\n"
+                "export function App() { return <Routes><Route path='/' element={<HomePage />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+
+            res = auditor.audit_prd(root)
+            self.assertEqual(res["status"], "PASSED", f"Unexpected findings: {res['findings']}")
+
+
+if __name__ == "__main__":
+    unittest.main()

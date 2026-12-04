@@ -225,6 +225,15 @@ def extract_server_paths_quick(root: Path) -> tuple[set[str], list[str], list[in
                 stacks.append("django")
             norm_paths.add(normalize_api_path("/" + m.group(1)))
 
+    # Supabase Edge Functions (supabase/functions/<name>/index.ts)
+    supa_fn_dir = root / "supabase" / "functions"
+    if supa_fn_dir.is_dir():
+        for fn_index in sorted(supa_fn_dir.glob("*/index.*")):
+            if fn_index.is_file():
+                if "supabase-edge" not in stacks:
+                    stacks.append("supabase-edge")
+                norm_paths.add(normalize_api_path(f"/functions/v1/{fn_index.parent.name}"))
+
     # OpenAPI files
     for oa in _detect_openapi_files(root):
         txt = oa.read_text(encoding="utf-8", errors="replace")

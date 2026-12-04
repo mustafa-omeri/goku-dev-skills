@@ -122,6 +122,8 @@ def _collect_doc_files(root: Path) -> dict[str, Any]:
 
     glob_patterns = (
         "docs/**/*prd*.md",
+        "docs/**/*PRD*.md",
+        "docs/plans/user-added/**/*.md",
         "docs/**/*spec*.md",
         "docs/APIs/**/*.md",
         "docs/rfc/**/*.md",

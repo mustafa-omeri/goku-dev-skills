@@ -131,6 +131,22 @@ class TestReviewPrdHelper(unittest.TestCase):
             self.assertIn("FR-001", payload["prd_analysis"]["requirements"])
             self.assertEqual(payload["project_context"]["project_name"], "cliProj")
 
+    def test_analyze_prd_extracts_phased_rollout_constraints(self):
+        phased_prd = (
+            "# PRD v3.0\n"
+            "İlke: şema geniş, inşa dar — G0 sonrası G1, G2, G3 kapıları feature flag ile ve en fazla 1 paketle açılır.\n"
+            "- AC-106: Kapalı bayrak 404 döner.\n"
+        )
+        analysis = helper.analyze_prd(phased_prd)
+        prc = analysis["phased_rollout_constraints"]
+        self.assertTrue(prc["detected"])
+        self.assertIn("G0", prc["gates"])
+        self.assertIn("G1", prc["gates"])
+        rule_codes = {r["code"] for r in prc["rules"]}
+        self.assertIn("NARROW_BUILD_RULE", rule_codes)
+        self.assertIn("FEATURE_FLAG_LOCK", rule_codes)
+        self.assertIn("SINGLE_PACK_LIMIT", rule_codes)
+
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestReviewPrdHelper)

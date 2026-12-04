@@ -518,6 +518,27 @@ class TestSpecGeneratorTests(unittest.TestCase):
             warn_codes = {w["code"] for w in res["warnings"]}
             self.assertIn("W2_MISSING_PERF_OR_IDEMPOTENCY", warn_codes)
 
+    def test_e11_uncovered_prd_requirement_and_user_added_prd_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "acmePortal"
+            proj.mkdir()
+            _create_sample_fullstack_project(proj)
+            extra_prd = proj / "docs" / "plans" / "user-added" / "Ek_Belge.md"
+            extra_prd.parent.mkdir(parents=True)
+            extra_prd.write_text("# Ek Belge\n- AC-999: Outbox tüketici doğrulaması.\n", encoding="utf-8")
+
+            inv = scanner.build_test_inventory(proj)
+            self.assertIn("AC-999", inv["requirements"])
+
+            spec_path = proj / "docs" / "testing" / "ACMEPORTAL_ACCEPTANCE_TEST_SPEC.md"
+            spec_path.parent.mkdir(parents=True)
+            spec_path.write_text(VALID_TEST_SPEC, encoding="utf-8")
+
+            res = checker.validate_test_spec(spec_path, inventory=inv)
+            self.assertEqual(res["status"], "FAIL")
+            codes = {e["code"] for e in res["errors"]}
+            self.assertIn("E11_UNCOVERED_REQUIREMENT", codes)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

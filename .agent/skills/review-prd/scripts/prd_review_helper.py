@@ -42,6 +42,13 @@ COUNCIL_OPTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+PHASED_GATE_ID_RE = re.compile(r"\b(G[0-9]|Faz\s*[0-9]+|Phase\s*[0-9]+)\b", re.IGNORECASE)
+PHASED_RULE_PATTERNS = (
+    (re.compile(r"şema\s+geniş[\s,]+inşa\s+dar|schema\s+wide[\s,]+build\s+narrow", re.IGNORECASE), "NARROW_BUILD_RULE"),
+    (re.compile(r"en\s+fazla\s+1\b|at\s+most\s+1\b|tek\s+seferde\s+yalnız", re.IGNORECASE), "SINGLE_PACK_LIMIT"),
+    (re.compile(r"\b(?:feature\s+flag|özellik\s+bayrağı|fn_flag)\b", re.IGNORECASE), "FEATURE_FLAG_LOCK"),
+)
+
 
 def _sanitize_slug(value: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_]+", "_", value.strip().lower())
@@ -64,11 +71,22 @@ def analyze_prd(prd_text: str) -> Dict[str, Any]:
 
     ambiguities: List[Dict[str, Any]] = []
     council_candidates: List[Dict[str, Any]] = []
+    phased_gates: List[str] = []
+    seen_gates = set()
+    phased_rules: List[Dict[str, Any]] = []
 
     for lineno, line in enumerate(prd_text.splitlines(), 1):
         stripped = line.strip()
         if not stripped:
             continue
+        for gm in PHASED_GATE_ID_RE.finditer(stripped):
+            gid = re.sub(r"\s+", " ", gm.group(1)).upper()
+            if gid not in seen_gates:
+                seen_gates.add(gid)
+                phased_gates.append(gid)
+        for pat, rcode in PHASED_RULE_PATTERNS:
+            if pat.search(stripped):
+                phased_rules.append({"line": lineno, "code": rcode, "excerpt": stripped[:160]})
         for pat, reason in AMBIGUITY_PATTERNS:
             m = pat.search(stripped)
             if m:
@@ -92,6 +110,11 @@ def analyze_prd(prd_text: str) -> Dict[str, Any]:
         "gherkin_scenarios": scenarios,
         "ambiguities": ambiguities[:20],
         "council_candidates": council_candidates[:15],
+        "phased_rollout_constraints": {
+            "detected": bool(phased_rules or len(phased_gates) >= 2),
+            "gates": phased_gates,
+            "rules": phased_rules[:15],
+        },
     }
 
 

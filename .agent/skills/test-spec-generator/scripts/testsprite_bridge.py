@@ -367,6 +367,14 @@ def triage_failed_scenarios(
         "summary_by_class": summary_by_class,
         "rerun_eligible_scenarios": rerun_eligible_scenarios,
         "local_verify_scenarios": local_verify_scenarios,
+        "non_ui_verification_gate": {
+            "required": bool(local_verify_scenarios),
+            "note": (
+                "TestSprite MCP yalnızca black-box UI akışlarını sınar; SQL view kolon paritesi, "
+                "non-superuser RLS/RPC sahiplik kontrolü, outbox tüketimi ve özellik bayrakları "
+                "verify_prd_auditor.py + gerçek rol entegrasyon testleriyle kanıtlanmalıdır."
+            ),
+        },
         "items": items,
     }
 

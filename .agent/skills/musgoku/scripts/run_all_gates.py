@@ -100,7 +100,12 @@ REMEDIATION_HINTS: Dict[str, Dict[str, str]] = {
     "Sprint Kabul & 5 Katman (sprint_auditor)": {
         "root_cause_category": "PROCESS_CONTRACT",
         "target_skill": "verify-sprint",
-        "remediation_hint": "Eksik katman, feature dosyası veya kullanıcı test rehberi bulgusunu tamamla.",
+        "remediation_hint": "Eksik katman, feature dosyası, Supabase view/RPC/outbox/role kopukluğu veya kullanıcı test rehberi bulgusunu tamamla.",
+    },
+    "PRD & 5 Katman Bütünlüğü (verify_prd_auditor)": {
+        "root_cause_category": "PROCESS_CONTRACT",
+        "target_skill": "verify-prd",
+        "remediation_hint": "Kapsanmamış PRD gereksinimlerini (AC/FR) ve fa_scan kritik canlı kopukluklarını (View/RPC/Outbox/Role/Unmounted) çöz.",
     },
     "Dokümantasyon & Yanıt Standardı (FAA AC 121-24C)": {
         "root_cause_category": "DOC_SYNC",
@@ -565,6 +570,39 @@ def run_gates(
     if self_check:
         results.append(_run_diff_triage_gate(root, scope))
         results.append(_run_tsc_gate(root, scope))
+
+    # PRD & 5 Katman Bütünlüğü (verify_prd_auditor) — yalnız uygulama kodu değiştiğinde veya --include-slow ile
+    verify_prd_script = root / ".agent" / "skills" / "verify-prd" / "scripts" / "verify_prd_auditor.py"
+    is_meta_tooling_repo = (root / ".agent" / "skills-catalog.html").is_file() and not (root / "src").is_dir()
+    if (include_slow or self_check) and verify_prd_script.is_file():
+        if is_meta_tooling_repo or (self_check and not scope.get("app_code_changed")):
+            results.append({
+                "name": "PRD & 5 Katman Bütünlüğü (verify_prd_auditor)",
+                "command": "python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root .",
+                "status": "SKIPPED",
+                "reason": "meta-tooling repo / uygulama kodu değişmedi (kapsam dışı)",
+                "exit_code": 0,
+            })
+        else:
+            res = subprocess.run(
+                [sys.executable, str(verify_prd_script), "--root", str(root)],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            out = (res.stdout + "\n" + res.stderr).strip()
+            last_line = out.splitlines()[-1] if out.splitlines() else ""
+            status = "SKIPPED" if res.returncode == 0 and "[SKIPPED]" in out else ("PASS" if res.returncode == 0 else "FAIL")
+            results.append({
+                "name": "PRD & 5 Katman Bütünlüğü (verify_prd_auditor)",
+                "command": "python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root .",
+                "status": status,
+                "exit_code": 0 if status == "SKIPPED" else res.returncode,
+                "summary": last_line[:160],
+                "output": out if status == "FAIL" else "",
+            })
 
     if include_slow or self_check:
         # Java / Spring Boot test-compile (pom.xml varsa; self_check'te yalniz java_changed ise kosar)

@@ -94,11 +94,31 @@ def audit_sprint(
     board_path = root / "KANBAN.md"
 
     if not sprint_path.exists() and not board_path.exists():
+        # KANBAN.md olmasa bile projede src/ + PRD varsa sessiz SKIPPED yerine kritik 5-katman taraması yap
+        has_src = (root / "src").is_dir() or (root / "supabase").is_dir()
+        has_prd = (root / "PRODUCT.md").is_file() or any(
+            (root / "docs").rglob("*prd*.md") if (root / "docs").is_dir() else []
+        )
+        if not (has_src and has_prd):
+            return {
+                "status": "SKIPPED",
+                "has_findings": False,
+                "findings": [],
+                "summary": "Sprint planı ve kanban panosu yok (kapsam dışı).",
+            }
+        code_issues = _run_code_slice_audit(root)
+        if code_issues:
+            return {
+                "status": "FAILED",
+                "has_findings": True,
+                "findings": [{"card_id": "SLICE_AUDIT", "title": "5 Katman & Canlı Kopukluk Denetimi", "issues": code_issues}],
+                "summary": f"KANBAN.md yok ancak kod/PRD taramasında {len(code_issues)} kritik bulgu tespit edildi.",
+            }
         return {
             "status": "SKIPPED",
             "has_findings": False,
             "findings": [],
-            "summary": "Sprint planı ve kanban panosu yok (kapsam dışı).",
+            "summary": "Sprint planı ve kanban panosu yok; kod/PRD kritik taraması temiz.",
         }
 
     if not board_path.exists():
@@ -202,6 +222,16 @@ def audit_sprint(
                 "issues": issues,
             })
 
+    # 3. 5 Katman & Canlı Bağlantı Bütünlüğü Denetimi (fa_scan / Supabase BaaS / Phantom Done)
+    if (root / "src").is_dir() or (root / "supabase").is_dir():
+        code_issues = _run_code_slice_audit(root)
+        if code_issues:
+            findings.append({
+                "card_id": "SLICE_AUDIT",
+                "title": "5 Katman & Canlı Kopukluk Denetimi (fa_scan)",
+                "issues": code_issues,
+            })
+
     if run_smoke:
         smoke_script = Path(__file__).resolve().parents[2] / "smoke-test" / "scripts" / "smoke_runner.py"
         if smoke_script.is_file():
@@ -264,6 +294,58 @@ def format_audit_trail_entry(
         f"- **4. Onarım Doğrulama Testleri:** 🧪 {tests_run} -> ✅ PASS\n"
         f"- **5. İkinci Denetim Sonucu:** 🎯 {recheck_status}\n"
     )
+
+
+def _run_code_slice_audit(root: Path) -> List[Dict[str, str]]:
+    """fa_scan + Supabase BaaS ile sessiz canlı kopukluk ve Phantom Done bulgularını tarar."""
+    fa_scripts = Path(__file__).resolve().parents[2] / "feature-architect" / "scripts"
+    if not fa_scripts.is_dir():
+        return []
+    if str(fa_scripts) not in sys.path:
+        sys.path.insert(0, str(fa_scripts))
+    try:
+        import fa_scan  # type: ignore
+    except Exception:
+        return []
+
+    blocking_codes = {
+        "STALE_VIEW_REFERENCE",
+        "VIEW_COLUMN_MISMATCH",
+        "RPC_AUTH_OWNERSHIP_GAP",
+        "RPC_FLAG_GUARD_MISSING",
+        "ORPHAN_EVENT_PRODUCER",
+        "ROLE_MAPPER_DRIFT",
+        "TRIGGER_REGRESSION_RISK",
+        "RLS_SUPERUSER_TEST_ILLUSION",
+        "UNMOUNTED_COMPONENT",
+        "STUB_PAGE",
+        "BROKEN_ROUTE",
+        "UI_WITHOUT_BACKEND",
+        "LOCALSTORAGE_PHANTOM_PERSISTENCE",
+        "BROKEN_DATA_PIPELINE",
+        "UNWIRED_ACTION_PROP",
+        "DTO_CONTRACT_MISMATCH",
+        "BACKEND_AUTHORIZATION_GAP",
+        "RESOURCE_OWNERSHIP_GAP",
+    }
+    try:
+        snapshot, _ = fa_scan.run_scan_with_graph(root)
+    except Exception:
+        return []
+
+    issues: List[Dict[str, str]] = []
+    for fact in snapshot.get("facts", []):
+        code = str(fact.get("code", ""))
+        sev = str(fact.get("severity", "MEDIUM")).upper()
+        raw_p = str((fact.get("attrs") or {}).get("path", "")).strip().lower()
+        if code == "BROKEN_DATA_PIPELINE" and raw_p.startswith(("http://", "https://")) and not raw_p.startswith(("http://localhost", "https://localhost", "http://127.0.0.1", "https://127.0.0.1")):
+            continue
+        if code in blocking_codes or sev == "CRITICAL":
+            issues.append({
+                "type": code,
+                "msg": f"{fact.get('location', '')}: {fact.get('summary', '')}",
+            })
+    return issues
 
 
 def _slug(text: str) -> str:

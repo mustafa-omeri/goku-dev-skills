@@ -19,6 +19,17 @@ Bu yetenek, projenin geçmişten bugüne `SPRINT_PLAN.md`, `KANBAN.md` veya `HAN
 
 ---
 
+## Deterministik CLI Denetim Kapısı (Zorunlu İlk Adım)
+
+`/verify-prd` yalnız LLM göz okumasına bırakılmaz; önce aşağıdaki deterministik denetçi çalıştırılır:
+```powershell
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --json
+```
+- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`) ve PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`) tarar.
+- **Kural:** Birim testleri yeşil olsa dahi `verify_prd_auditor.py` `exit 1 (FAILED)` dönüyorsa proje "BİTTİ" ilan edilemez.
+
+---
+
 ## 5 Aşamalı Tüm Proje Denetim ve Bulgu İşleme Protokolü
 
 ### 1. Şartname & Kapsam Taraması (Spec vs Kod)

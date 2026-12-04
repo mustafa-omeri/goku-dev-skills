@@ -36,8 +36,8 @@ python .agent/skills/verify-sprint/scripts/sprint_auditor.py --smoke --smoke-mod
 - Her senaryonun (`Given / When / Then`) karşılığı olan entegrasyon/uçtan uca testin yeşil olduğunu doğrula.
 - Gherkin dosyası veya testi olmayan kartlar `Yapıldı` sütununa taşınamaz.
 
-### 2. Kart Başına 5 Katmanlı Dikey Dilim Denetimi
-Sprint kapsamındaki her özellik için 5 katmanı doğrula:
+### 2. Kart Başına 5 Katmanlı Dikey Dilim & Canlı Kopukluk Denetimi
+Sprint kapsamındaki her özellik için 5 katmanı doğrula (ayrıca `sprint_auditor.py` artık `fa_scan` + `SupabaseBaasAnalyzer` ile `STALE_VIEW_REFERENCE`, `VIEW_COLUMN_MISMATCH`, `RPC_AUTH_OWNERSHIP_GAP`, `ORPHAN_EVENT_PRODUCER`, `ROLE_MAPPER_DRIFT`, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE` bulgularını mekanik olarak yakalar; birim testleri yeşil olsa dahi bunlardan biri varsa sprint `ENGELLENDİ` döner):
 1. **DB / Migration:** Gerekli migration dosyası yazıldı ve uygulandı mı?
 2. **Backend / View / RPC:** SQL view veya endpoint tipi hazır mı?
 3. **API & Tip Entegrasyonu:** İstemci hook ve TypeScript tipleri bağlandı mı?

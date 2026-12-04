@@ -46,7 +46,8 @@ Bu yetenek, [`test-spec-generator`](../test-spec-generator/SKILL.md) (Aşama 6) 
    - **6a. `ENV_AUTH_SEED` (Öncelik 1):** Seed/RBAC/credential veya kapalı servis kök nedenini [`fix-bug`](../fix-bug/SKILL.md) ile çöz (tek kök neden birden çok `SC-*` kilidini açar).
    - **6b. `FE_DEFECT` (Birincil Repo):** `fix-bug` (Kırmızı test -> minimal düzeltme -> Yeşil + `tsc`/test) uygula.
    - **6c. `BE_PEER_DEFECT` (Kardeş Backend `peer` Repo):** Kardeş repo diskte erişilebilir ve yazılabiliyorsa ajan doğrudan kardeş repoda `fix-bug` + backend test/build/restart yürütür; her iki reponun `HANDOFF.md` ve `knowledge-base.md` dosyalarını günceller. Yalnızca sandbox/erişim engeli varsa `python .agent/skills/musgoku/scripts/sync_sibling_handoff.py` ile kardeş `HANDOFF.md`'ye yazar ve durma nedenini açıkça raporlar.
-   - **6d. `NON_UI_OBSERVABLE` (`TEST BLOCKED` / API-Only / RBAC-Hidden):** ⛔ **TestSprite'a geri yollama!** Bunları hedef API/birim/Playwright-API testiyle doğrula (API kırığı varsa `fix-bug` ile çöz) ve sonucu doğrudan mühürle:
+   - **6d. `NON_UI_OBSERVABLE` (`TEST BLOCKED` / API-Only / RBAC-Hidden):** ⛔ **TestSprite'a geri yollama!** Bunları hedef API/birim/Playwright-API testiyle (superuser/`service_role` bypass kullanmadan gerçek rol oturumuyla) doğrula ve sonucu doğrudan mühürle.
+    - ⛔ **TestSprite Kapsam Sınırı Kilidi:** TestSprite MCP yalnızca black-box frontend UI akışlarını sınar; `undefined` dönünce sessizce gizlenen bileşenleri, SQL view kolon paritesini, RPC sahiplik/bayrak korumasını ve outbox tüketicilerini **kanıtlayamaz**. `/test-spec-run` kapanışında `python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root .` çalıştırılmadan tam kapsamlı yeşil ilan edilemez.
      ```powershell
      python .agent/skills/test-spec-generator/scripts/test_spec_tracker.py record --state docs/testing/test-spec-state.json --result SC-XXX=PASS --runner vitest --evidence <test-komutu-ve-cikti>
      ```

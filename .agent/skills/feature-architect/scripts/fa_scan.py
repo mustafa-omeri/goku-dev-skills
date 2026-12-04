@@ -43,6 +43,7 @@ def _default_analyzers(run_build: bool = False) -> list[Any]:
     # Phase 2 analyzers load dynamically as they are registered in fa_engine/analyzers/
     optional_modules = [
         ("fa_engine.analyzers.data", "DataGovernanceAnalyzer", {}),
+        ("fa_engine.analyzers.supabase_baas", "SupabaseBaasAnalyzer", {}),
         ("fa_engine.analyzers.api_contract", "ApiContractAnalyzer", {}),
         ("fa_engine.analyzers.authz", "AuthorizationSurfaceAnalyzer", {}),
         ("fa_engine.analyzers.build", "BuildHealthAnalyzer", {"run_build": run_build}),

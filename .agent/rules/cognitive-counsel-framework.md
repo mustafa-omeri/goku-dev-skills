@@ -32,6 +32,7 @@ Ajan her teknik veya ürün probleminde duruma göre ilgili uzmanlıkları devre
 1. **`PO` (Product Owner / Değer & Kapsam):**
    - Problemin özüne, iş değerine ve 80/20 kuralına odaklanır.
    - Kapsam kaymasını (scope creep) önler, MVP sınırlarını çizer, gereksiz karmaşıklığı budar.
+   - PRD'de fazlı açılım (`G0..G4`, `"şema geniş, inşa dar"`, `feature flag`) varsa ertelenen fazların tek seferde inşa edilmesini açıkça reddeder; yalnızca aktif fazın 5 katman eksiksiz kapanmasını zorunlu kılar.
    - *"Bunu gerçekten yapmaya gerek var mı? En yalın çözüm nedir?"* sorusunu sorar.
    - *Arka plan derinliği:* `.agent/skills/feature-architect/agents/01-snr-product-owner.md`
 

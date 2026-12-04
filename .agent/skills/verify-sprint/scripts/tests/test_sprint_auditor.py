@@ -154,6 +154,56 @@ class SprintAuditorSeamTests(unittest.TestCase):
             self.assertEqual(res["status"], "FAILED")
             self.assertTrue(any(f["card_id"] == "HTML_GUIDE" for f in res["findings"]))
 
+    def test_06_blocks_sprint_when_code_has_silent_disconnect_even_if_kanban_is_clean(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text(
+                '{"name": "mini", "dependencies": {"react": "^18.0.0", "@supabase/supabase-js": "^2.45.0"}}\n',
+                encoding="utf-8",
+            )
+            (root / "SPRINT_PLAN.md").write_text(
+                "## Sprint 12\n**Hedef**: Test Hedef\n**MVP Kapsam**: S12-28\n**Kapsam Dışı**: Yok\n",
+                encoding="utf-8",
+            )
+            (root / "docs" / "specs").mkdir(parents=True)
+            (root / "docs" / "specs" / "S12-28.feature").write_text(
+                "# language: tr\nFeature: Vitrin\n  Scenario: Vitrin\n    Given acik\n    When yuklenir\n    Then gorunur\n",
+                encoding="utf-8",
+            )
+            (root / "docs" / "KULLANICI_TEST_REHBERI.md").write_text("# Test Rehberi\n", encoding="utf-8")
+            (root / "docs" / "kullanici-rehberi.html").write_text(
+                "<aside class='app-sidebar'></aside><div id='features-container'></div>",
+                encoding="utf-8",
+            )
+            (root / "KANBAN.md").write_text(
+                "## Bekliyor\n\n## Yapılıyor\n\n## Sınırdı\n\n## Yapıldı\n\n"
+                "### S12-28 · Vitrin\n"
+                "| alan | değer |\n|---|---|\n"
+                "| durum | Yapıldı |\n| oncelik | P1 |\n| sprint | S12 |\n"
+                "| gherkin | docs/specs/S12-28.feature#vitrin |\n"
+                "| kapi | pnpm test |\n"
+                "| test | Kullanıcı / açar -> kart görür |\n"
+                "| risk | orta |\n",
+                encoding="utf-8",
+            )
+            mig = root / "supabase" / "migrations"
+            mig.mkdir(parents=True)
+            (mig / "063_v_published.sql").write_text("CREATE VIEW public.v_published AS SELECT id FROM public.contents;\n", encoding="utf-8")
+            (mig / "069_v1_views.sql").write_text("CREATE VIEW public.v1_published AS SELECT id, content_type FROM public.contents;\n", encoding="utf-8")
+            src = root / "src"
+            src.mkdir(parents=True)
+            (src / "api.ts").write_text("export const f = () => supabase.from('v_published').select('id, content_type');\n", encoding="utf-8")
+            (src / "App.tsx").write_text("export function App() { return <div />; }\n", encoding="utf-8")
+
+            res = auditor.audit_sprint(root)
+            self.assertEqual(res["status"], "FAILED")
+            slice_findings = [f for f in res["findings"] if f["card_id"] == "SLICE_AUDIT"]
+            self.assertTrue(slice_findings, f"Expected SLICE_AUDIT finding, got: {res['findings']}")
+            issue_types = {iss["type"] for iss in slice_findings[0]["issues"]}
+            self.assertIn("STALE_VIEW_REFERENCE", issue_types)
+            self.assertIn("VIEW_COLUMN_MISMATCH", issue_types)
+
 
 if __name__ == "__main__":
     unittest.main()

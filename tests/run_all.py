@@ -55,6 +55,8 @@ TEST_SCRIPTS = [
     ("Test GSAP Init", HERE / "test_gsap_init.py"),
     ("Test Skill Pytest Suites", HERE / "test_skill_pytest_suites.py"),
     ("Test Self Check Gates", HERE / "test_self_check_gates.py"),
+    ("Test Supabase BaaS Analyzer", HERE / "test_supabase_baas_analyzer.py"),
+    ("Test Verify PRD Auditor", HERE / "test_verify_prd_auditor.py"),
 ]
 
 

@@ -1121,6 +1121,52 @@ class FrontendAnalyzer:
                     )
                 )
 
+        # Unmounted / orphan exported components (defined in components/, never referenced in any other non-test file)
+        if len(code_files) >= 2:
+            file_texts_map = {
+                fp.relative_to(root).as_posix(): fp.read_text(encoding="utf-8", errors="replace")
+                for fp in code_files
+            }
+            for cname, cmeta in sorted(components.items()):
+                if cmeta["kind"] != "Component":
+                    continue
+                crel = cmeta["file"]
+                if "/components/" not in f"/{crel.lower()}" or cname in {
+                    "App", "Main", "Root", "Layout", "ErrorBoundary", "Index",
+                }:
+                    continue
+                cname_re = re.compile(rf"\b{re.escape(cname)}\b")
+                referenced_elsewhere = any(
+                    orel != crel and cname_re.search(otxt)
+                    for orel, otxt in file_texts_map.items()
+                )
+                if not referenced_elsewhere:
+                    facts.append(
+                        Fact.create(
+                            fact_id=f"FE-ORPHAN-{len(facts)+1:03d}",
+                            code="UNMOUNTED_COMPONENT",
+                            category="PRODUCT",
+                            fact_type="structural",
+                            severity="HIGH",
+                            summary=(
+                                f"Component `{cname}` (`{crel}:{cmeta['line']}`) is never imported or rendered by "
+                                f"any active page/route (Phantom Done / orphan component)."
+                            ),
+                            location=f"{crel}:{cmeta['line']}",
+                            evidence=[
+                                EvidenceRef(
+                                    kind="code",
+                                    level="L1",
+                                    derivation=derivation_mode,
+                                    ref=f"{crel}:{cmeta['line']}",
+                                    line=cmeta["line"],
+                                    excerpt=f"export function {cname}",
+                                )
+                            ],
+                            attrs={"component": cname},
+                        )
+                    )
+
         # Emit structured facts for stubs
         for sp in stub_pages:
             facts.append(

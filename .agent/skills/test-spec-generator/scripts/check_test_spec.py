@@ -212,6 +212,19 @@ def validate_test_spec(
                 "Envanterdeki aktif yüzeyler test spesifikasyonunda kapsanmamış -> " + " | ".join(parts_msg),
             )
 
+        # E11: PRD Gereksinim (FR/AC/US) İzlenebilirlik Kapsaması
+        uncovered_reqs: list[str] = []
+        for req_id in inventory.get("requirements", []):
+            rid = str(req_id).strip()
+            if rid and rid not in text:
+                uncovered_reqs.append(rid)
+        if uncovered_reqs:
+            _add_issue(
+                errors,
+                "E11_UNCOVERED_REQUIREMENT",
+                f"PRD dokümanlarındaki {len(uncovered_reqs)} gereksinim test spesifikasyonunda (veya Bölüm 4 ertelenen faz listesinde) kapsanmamış -> {', '.join(uncovered_reqs[:10])}",
+            )
+
         roles = [r for r in inventory.get("roles", []) if r]
         if roles and not RBAC_MARKER_RE.search(blocks_text):
             _add_issue(

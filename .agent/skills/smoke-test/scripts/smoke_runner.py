@@ -89,8 +89,10 @@ def _probe_http_endpoint(base_url: str, method: str, path: str, timeout: float =
     url = f"{base_url}{concrete_path}"
     started = time.monotonic()
     req = urllib.request.Request(url, method="GET")
+    is_loopback = base_url.startswith(("http://127.0.0.1", "http://localhost", "https://127.0.0.1", "https://localhost"))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if is_loopback else urllib.request.build_opener()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             elapsed_ms = round((time.monotonic() - started) * 1000, 1)
             raw = resp.read().decode("utf-8", errors="replace")
             return {

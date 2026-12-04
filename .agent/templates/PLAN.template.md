@@ -79,6 +79,12 @@ Feature: <doldur: Özellik Adı>
 |---|---|---|---|
 | `<doldur: örn. src/x.ts veya 'Temiz (NEW_CLEAN)'>` | `<doldur: NEW_CLEAN / ENRICHED_SUPERSET / SHARED_SURFACE_OVERWRITE>` | `<doldur: plan_...md veya canlı kod>` | `<doldur: [NEW]->[MODIFY] / Sıra bağımlılığı>` |
 
+### 5.3 🔒 PRD Faz / Kapı Kilidi & Özellik Bayrağı Sözleşmesi (Phased Scope Guard)
+> ⛔ PRD `"şema geniş, inşa dar"` veya `G0..G4` fazlı açılım tanımlıyorsa yalnız aktif kapı inşa edilir; ertelenen kapılar hem sunucu (`fn_flag` / guard) hem UI (`404` / gizli kart) tarafında `false` kilitli kalır. Fazlı kısıt yoksa `'Tek Faz / Bayrak Kısıtı Yok'` yazın.
+
+- **Aktif İnşa Kapısı:** `<doldur: örn. G0 + G1 veya 'Tek Faz'>`
+- **Ertelenen & Kilitli Kapılar (`false`):** `<doldur: örn. G2, G3, G4 (sunucu fn_flag + UI 404 kilidi) veya 'Yok'>`
+
 ---
 
 ## 6. 🏗️ 5 Katmanlı Dikey Dilim Mimarisi (Full-Stack Vertical Slice)

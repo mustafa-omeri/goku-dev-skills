@@ -73,6 +73,7 @@ Denetlenen kurallar:
 - `E8_STATE_DRIFT`: Spec dosyası ile `test-spec-state.json` tam senkron olmalı.
 - `E9_STALE_PASS_CLAIM`: Kontratı değişen (`MAJOR`) senaryo hâlâ güncel `PASS` gösterilemez.
 - `E10_DUPLICATE_SCENARIO_ID`: Mükerrer `SC-*` kimliği yasaktır.
+- `E11_UNCOVERED_REQUIREMENT`: PRD dokümanlarındaki (`PRODUCT.md`, `docs/**/*prd*`, `docs/plans/user-added/`) her `FR-*`/`AC-*`/`US-*` kimliği ya senaryoda kapsanmalı ya da Bölüm 4 ertelenen faz listesinde gerekçelendirilmelidir.
 - `W1..W2`: Negatif/validasyon ve `@perf`/`@pagination`/`@idempotency` kapsama uyarıları.
 
 ### Aşama 5: PASS Sonucu İşleme (`record`) ve Delta / Saf `.feature` Dışa Aktarımı

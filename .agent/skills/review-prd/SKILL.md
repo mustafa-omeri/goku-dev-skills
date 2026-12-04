@@ -38,6 +38,7 @@ Kullanıcı `/review-prd` çalıştırdığında aşağıdaki **3 aşamanın tam
    ```
    - PRD'de istenen her gereksinimin mevcut projede karşılığı var mı etiketlenir: `[Hazır ✅]`, `[Kısmen ⚠️]`, `[Yeni Geliştirme 🔴]` veya `[Mevcut Kodla Çelişiyor ❌]`.
    - Kardeş uygulama (`--peer` / otomatik keşif) etkileniyorsa belirtilir.
+   - ⛔ **Faz / Kapı Kilidi ve Özellik Bayrağı Kontrolü (`phased_rollout_constraints`):** `prd_review_helper.py` çıktısında `"şema geniş, inşa dar"`, `G0..G4` fazlı açılım veya `feature flag` / `fn_flag` kısıtı tespit edildiyse, raporda **Aktif Kapı (İnşa Edilecek)** ile **Ertelenen Kapılar (Sunucu `fn_flag` + UI `404` Kilidinde Kalacak)** net biçimde ayrılır; kullanıcının açık yazılı istisnası olmadan birden fazla ertelenen faz tek seferde inşa kapsamına alınamaz.
 3. **6 Şapkalı Konsey & Anti-Sycophancy (`/6HAT` + `/PUSHBACK`):**
    - `cognitive-counsel-framework.md` ("Onaylama, Sına" + 6 görünmez filtre: `REDTEAM`, `80/20`, `KILLCRITIC`, `TRUTHMODE`, `LINDYMODE`, `ELI5`) ve `feature-architect/agents/01..06` bakış açılarıyla PRD sınanır:
      * **`PO`:** Kapsam kayması, 80/20 MVP kesiti, ölçülebilir iş değeri, belirsiz ifadeler.
