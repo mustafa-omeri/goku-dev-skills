@@ -82,11 +82,64 @@ def _add_issue(bucket: list[dict[str, str]], code: str, message: str) -> None:
     bucket.append({"code": code, "message": message})
 
 
+def _fold_tr(s: str) -> str:
+    return (
+        s.lower()
+        .replace("ı", "i")
+        .replace("ğ", "g")
+        .replace("ü", "u")
+        .replace("ş", "s")
+        .replace("ö", "o")
+        .replace("ç", "c")
+    )
+
+
+def _has_second_brain_mcp(start_dir: Path) -> bool:
+    """Proje kökünde veya üst dizinlerde `second-brain-vault` içeren `.mcp.json` arar."""
+    cur = start_dir.resolve()
+    for _ in range(4):
+        mcp_file = cur / ".mcp.json"
+        if mcp_file.is_file():
+            if "second-brain-vault" in _read_text(mcp_file).lower():
+                return True
+        if cur.parent == cur:
+            break
+        cur = cur.parent
+    return False
+
+
+def _iter_sb_modules(sb_advisory: dict[str, Any]) -> list[dict[str, Any]]:
+    if isinstance(sb_advisory.get("modules"), list):
+        return [m for m in sb_advisory["modules"] if isinstance(m, dict)]
+    if isinstance(sb_advisory.get("expectations"), list):
+        return [sb_advisory]
+    return []
+
+
+def _sb_expectation_covered(exp: dict[str, Any], text_fold: str) -> bool:
+    exp_id = _fold_tr(str(exp.get("id", "")).strip())
+    src_id = _fold_tr(str(exp.get("source_id", "")).strip())
+    if exp_id and exp_id in text_fold:
+        return True
+    if src_id and src_id in text_fold:
+        return True
+    hints = [_fold_tr(str(h).strip()) for h in (exp.get("detect_hints") or []) if str(h).strip()]
+    exact_short = 0
+    for h in hints:
+        if h in text_fold:
+            if len(h) >= 5 or re.fullmatch(r"\d{3}", h) or " " in h:
+                return True
+            exact_short += 1
+    return exact_short >= 2
+
+
 def validate_test_spec(
     spec_path: Path | str,
     *,
     inventory: dict[str, Any] | None = None,
     state: dict[str, Any] | None = None,
+    sb_advisory: dict[str, Any] | None = None,
+    project_root: Path | str | None = None,
     ignore_routes: list[str] | None = None,
 ) -> dict[str, Any]:
     """Tek dosya test spesifikasyonunu yapı, Gherkin, kapsama ve state uyumu açısından doğrular."""
@@ -279,6 +332,51 @@ def validate_test_spec(
             "Negatif/validasyon (@negative/@validation) veya Scenario Outline senaryosu görülmedi.",
         )
 
+    # E12, W3, W4: Second Brain QA Danışmanı (sb-advisory.json) kapsama & zenginlik kapısı
+    sb_must_total = 0
+    sb_must_uncovered: list[str] = []
+    sb_low_scores: list[str] = []
+
+    if sb_advisory is not None:
+        text_fold = _fold_tr(text)
+        for mod_blk in _iter_sb_modules(sb_advisory):
+            mod_name = str(mod_blk.get("module") or "general")
+            for exp in mod_blk.get("expectations") or []:
+                if not isinstance(exp, dict):
+                    continue
+                if str(exp.get("priority", "")).upper() != "MUST":
+                    continue
+                sb_must_total += 1
+                if not _sb_expectation_covered(exp, text_fold):
+                    label = f"{mod_name}:{exp.get('id', '?')}({exp.get('source_id', '')})"
+                    sb_must_uncovered.append(label)
+
+            rev = mod_blk.get("review")
+            if isinstance(rev, dict) and isinstance(rev.get("richness_score"), (int, float)):
+                if float(rev["richness_score"]) < 85:
+                    sb_low_scores.append(f"{mod_name}={rev['richness_score']}")
+
+        if sb_must_uncovered:
+            _add_issue(
+                errors,
+                "E12_SB_MUST_UNCOVERED",
+                f"Second Brain MUST QA beklentileri ({len(sb_must_uncovered)}/{sb_must_total}) senaryolarda veya Bölüm 4 gerekçelerinde kapsanmamış -> {', '.join(sb_must_uncovered[:10])}",
+            )
+        if sb_low_scores:
+            _add_issue(
+                warnings,
+                "W4_SB_LOW_RICHNESS",
+                f"Second Brain review_test_cases zenginlik skoru 85 altında kalan modüller -> {', '.join(sb_low_scores[:8])}",
+            )
+    else:
+        probe_root = Path(project_root).resolve() if project_root else spec_p.parent
+        if _has_second_brain_mcp(probe_root):
+            _add_issue(
+                warnings,
+                "W3_SB_ADVISORY_MISSING",
+                "Projede second-brain-vault MCP tanımlı ancak `sb-advisory.json` bulunamadı — Aşama 1.5/2.5 Second Brain danışması atlanmış olabilir.",
+            )
+
     return {
         "status": "PASS" if not errors else "FAIL",
         "errors": errors,
@@ -289,6 +387,8 @@ def validate_test_spec(
             "scenario_count": total_scenarios,
             "uncovered_routes": len(uncovered_routes),
             "uncovered_endpoints": len(uncovered_endpoints),
+            "sb_must_total": sb_must_total,
+            "sb_must_uncovered": len(sb_must_uncovered),
         },
     }
 
@@ -300,6 +400,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--spec", required=True, help="Doğrulanacak test spesifikasyonu (.md) yolu")
     parser.add_argument("--inventory", default="", help="test_spec_scanner.py tarafından üretilen JSON dosyası")
     parser.add_argument("--state", default="", help="test-spec-state.json defteri yolu")
+    parser.add_argument("--sb-advisory", default="", help="Second Brain QA danışma özeti (docs/testing/sb-advisory.json) yolu")
+    parser.add_argument("--no-sb-advisory", action="store_true", help="Otomatik sb-advisory.json keşfini devre dışı bırak")
     parser.add_argument("--root", default="", help="Envanter dosyası yoksa projeyi anında tara")
     parser.add_argument("--ignore-route", action="append", default=[], help="Hariç tutulacak rota/prefix")
     parser.add_argument("--json", action="store_true", help="JSON çıktısı ver")
@@ -326,7 +428,26 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         st = json.loads(_read_text(st_p))
 
-    res = validate_test_spec(args.spec, inventory=inv, state=st, ignore_routes=args.ignore_route)
+    sb_adv: dict[str, Any] | None = None
+    if args.sb_advisory:
+        sb_p = Path(args.sb_advisory)
+        if not sb_p.is_file():
+            print(f"[FAIL] Second Brain advisory dosyası bulunamadı: {sb_p}", file=sys.stderr)
+            return 2
+        sb_adv = json.loads(_read_text(sb_p))
+    elif not args.no_sb_advisory:
+        auto_sb = Path(args.spec).resolve().parent / "sb-advisory.json"
+        if auto_sb.is_file():
+            sb_adv = json.loads(_read_text(auto_sb))
+
+    res = validate_test_spec(
+        args.spec,
+        inventory=inv,
+        state=st,
+        sb_advisory=sb_adv,
+        project_root=args.root or None,
+        ignore_routes=args.ignore_route,
+    )
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:

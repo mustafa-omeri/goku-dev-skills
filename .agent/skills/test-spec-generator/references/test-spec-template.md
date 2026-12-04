@@ -1,14 +1,15 @@
-# Tek Dosya Test Spesifikasyonu Referans Şablonu (v2)
+# Tek Dosya Test Spesifikasyonu Referans Şablonu (v3 — Second Brain Destekli)
 
-Bu şablon `docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md` dosyasının standart v2 yapısını tanımlar. Her modül `<!-- TEST-SPEC:MODULE:<mod>:BEGIN/END -->` çapaları içinde tutulur; böylece artımlı güncellemelerde değişmeyen modüllere ve `PASS` referanslarına dokunulmaz.
+Bu şablon `docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md` dosyasının standart v3 yapısını tanımlar. Her modül `<!-- TEST-SPEC:MODULE:<mod>:BEGIN/END -->` çapaları içinde tutulur; böylece artımlı güncellemelerde değişmeyen modüllere ve `PASS` referanslarına dokunulmaz.
 
 ```markdown
 # <SLUG> — Birleşik Kabul Kriterleri & Gherkin Test Spesifikasyonu
 
-> **Oluşturulma Tarihi:** YYYY-MM-DD · **Dil:** tr/en · **State Defteri:** `docs/testing/test-spec-state.json`
+> **Oluşturulma Tarihi:** YYYY-MM-DD · **Dil:** tr/en · **State Defteri:** `docs/testing/test-spec-state.json` · **Second Brain QA Özeti:** `docs/testing/sb-advisory.json`
 
-## 0. Test Ortamı, Mimari & Auth Sözleşmesi
+## 0. Test Ortamı, Mimari, Auth & Second Brain Danışma Özeti
 - **Proje Slug:** `<slug>` · **Mimari:** `<örn. React SPA + Spring Boot REST API>`
+- **Second Brain Kanonik PRD & QA Skoru:** `<prd-yolu vX.Y>` · Ortalama `richness_score: XX/100` · `SB-QA MUST: X/X` · `PRD_DRIFT: Yok / <detay>`
 - **Frontend / Backend URL & Port:** `http://localhost:5173` / `http://localhost:8080`
 - **Kimlik Doğrulama Tipi:** `<JWT Bearer / Session Cookie / OAuth2>`
 - **Test Rolleri & Yetki Sınırları:**
@@ -18,10 +19,10 @@ Bu şablon `docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md` dosyasının standart v
 - **Önkoşul / Seed Verisi & İzolasyon:** Her senaryo benzersiz veri (`uuid`/timestamp) kullanır; önceki testin artığına bağımlı olamaz.
 
 ## 1. Uçtan Uca Kapsam, Risk & PASS İzlenebilirlik Matrisi
-| Modül | Kaynak (PRD / Kod) | Route / API Endpoint | AC ID'leri | Scenario ID'leri | Risk | Durum / PASS Ref |
-|---|---|---|---|---|---|---|
-| Auth | `PRODUCT.md` FR-001 | `/login`, `POST /api/v1/auth/login` | `AC-AUTH-01` | `SC-AUTH-01`, `SC-AUTH-02` | `P0` | `✅ PASS (testsprite @ 2be635d)` |
-| Projects | `PRODUCT.md` US-002 | `/projects`, `GET /api/v1/projects`, `POST /api/v1/projects` | `AC-PROJ-01..02` | `SC-PROJ-01..03` | `P0/P1` | `🟡 STALE (Major) / 🆕 NEW` |
+| Modül | Kaynak (PRD / Kod) | Route / API Endpoint | AC ID'leri | Scenario ID'leri | SB-QA Ref | Risk | Durum / PASS Ref |
+|---|---|---|---|---|---|---|---|
+| Auth | `PRODUCT.md` FR-001 | `/login`, `POST /api/v1/auth/login` | `AC-AUTH-01` | `SC-AUTH-01`, `SC-AUTH-02` | `SB-QA-01..06` | `P0` | `✅ PASS (testsprite @ 2be635d)` |
+| Projects | `PRODUCT.md` US-002 | `/projects`, `GET /api/v1/projects`, `POST /api/v1/projects` | `AC-PROJ-01..02` | `SC-PROJ-01..03` | `SB-QA-07..11` | `P0/P1` | `🟡 STALE (Major) / 🆕 NEW` |
 
 ## 2. Modül Bazlı Acceptance Criteria & Gherkin Senaryoları
 
