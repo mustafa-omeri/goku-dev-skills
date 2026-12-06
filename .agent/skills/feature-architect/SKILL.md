@@ -63,6 +63,8 @@ python .agent/skills/feature-architect/scripts/kg_query.py --kg docs/plans/counc
 python .agent/skills/feature-architect/scripts/gap_scanner.py --root . --json
 ```
 
+> **Second Brain Bağlam Beslemesi:** Workspace `.mcp.json` içinde `second-brain-vault` tanımlıysa, Faz 1 analizine başlamadan önce `get_project_prd` (ertelenmiş faz / bütçe sınırı) ve `consult_plan` çıktıları alınarak `context-snapshot.json` / `.agent/plans/sb-consult-plan.json` bağlamına yedirilir.
+
 - **Otomatik Doğrulamalı Çoklu Repo Keşfi (`discovery.py` & `--peer`):** `fa_scan.py` (ve geriye uyumlu `gap_scanner.py` v1 shim katmanı), `--peer` verilmese dahi `PROJECT_BRIEF.md`, çalışma alanı (`.code-workspace`), `docker-compose`, dev-proxy portları ve kardeş dizinleri tarar; istemci API yollarıyla sunucu uç noktalarının örtüşmesini doğrulayarak gerçek eş servisi `CONFIRMED` statüsüyle bağlar (klasör adı tek başına asla kanıt sayılmaz).
 - **Canonical Knowledge Graph Sorguları (`kg_query.py`):** Uzman şapkalar ham veri yığını yerine `trace --from <NodeId>`, `unresolved --kind handled_by,navigates_to`, `consumers <NodeId>`, `impact <NodeId>` ve `role-surface <Role>` sorgularıyla uçtan uca zincir kanıtı toplar.
 - **Odaklı Tarama (`--focus`):** Kullanıcı `/feature-architect --focus settings,profile,routes` gibi dar kapsam belirttiyse derin okuma o modüllere yoğunlaştırılır.

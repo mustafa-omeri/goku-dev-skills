@@ -11,6 +11,7 @@ Kullanım:
 """
 import argparse
 import datetime
+import json
 import re
 import sys
 from pathlib import Path
@@ -36,6 +37,117 @@ class PlanConflictError(RuntimeError):
     def __init__(self, message: str, report: dict):
         super().__init__(message)
         self.report = report
+
+
+class PlanSecondBrainGateError(RuntimeError):
+    """Second Brain /plan bütünlük kapısı (P-SB) CRITICAL ihlal bulduğunda fırlatılır."""
+
+    def __init__(self, message: str, report: dict):
+        super().__init__(message)
+        self.report = report
+
+
+_EXPLICIT_APPROVAL_HEADING_RE = re.compile(
+    r"^#{2,4}\s+.*?(?:Açık Onay|Tek Yönlü Kapı|User Review Required|needs_explicit_approval)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_DEFERRED_GUARD_RE = re.compile(
+    r"(?:fn_flag|feature[\s_-]?flag|ertelen|deferred|kapsam\s+dışı|404|out\s+of\s+scope)",
+    re.IGNORECASE,
+)
+
+
+def _strip_deferred_sections(plan_text: str) -> str:
+    """Kapsam Dışı / Ertelenenler / Seam bölümlerini ayıklayıp aktif uygulama gövdesini döndürür."""
+    out_lines: List[str] = []
+    in_deferred = False
+    for line in plan_text.splitlines():
+        if re.match(r"^#{2,4}\s+", line):
+            in_deferred = bool(
+                re.search(r"(?:Kapsam\s+Dışı|Ertelenen|Deferred|Out\s+of\s+Scope)", line, re.IGNORECASE)
+            )
+        if not in_deferred:
+            out_lines.append(line)
+    return "\n".join(out_lines)
+
+
+def check_sb_consult_plan_gate(
+    plan_content: str,
+    project_root: Path,
+    sb_consult_plan: Optional[Path | str] = None,
+    allow_warnings: bool = False,
+) -> dict:
+    """Second Brain `consult_plan` çıktı sözleşmesine karşı P-SB kapısını doğrular."""
+    warnings: List[dict] = []
+    errors: List[dict] = []
+
+    consult_p = (
+        Path(sb_consult_plan).resolve()
+        if sb_consult_plan
+        else (project_root / ".agent" / "plans" / "sb-consult-plan.json")
+    )
+    mcp_p = project_root / ".mcp.json"
+    has_sb_mcp = False
+    if mcp_p.is_file():
+        has_sb_mcp = "second-brain-vault" in mcp_p.read_text(encoding="utf-8", errors="replace").lower()
+
+    if not consult_p.is_file():
+        if has_sb_mcp and not allow_warnings:
+            warnings.append(
+                {
+                    "code": "W_SB_CONSULT_MISSING",
+                    "severity": "WARN",
+                    "message": (
+                        ".mcp.json içinde second-brain-vault tanımlı ancak .agent/plans/sb-consult-plan.json "
+                        "bulunamadı (Tier 0 önemsiz iş değilse consult_plan çalıştırın)."
+                    ),
+                }
+            )
+        return {"checked": False, "warnings": warnings, "errors": errors}
+
+    data = json.loads(consult_p.read_text(encoding="utf-8", errors="replace"))
+    explicit_items = data.get("explicit_approval_required") or []
+    if explicit_items:
+        has_heading = bool(_EXPLICIT_APPROVAL_HEADING_RE.search(plan_content))
+        has_unfilled_only = (
+            "<Etki, alternatif ve geri dönüş maliyeti" in plan_content and len(explicit_items) > 0
+        )
+        if not has_heading or has_unfilled_only:
+            finding = {
+                "code": "MISSING_EXPLICIT_APPROVAL_BLOCK",
+                "severity": "WARN" if allow_warnings else "CRITICAL",
+                "message": (
+                    f"consult_plan çıktısında {len(explicit_items)} adet Tek Yönlü Kapı / düşük güvenli karar var "
+                    "ancak planda doldurulmuş `### 🚨 1.1 Açık Onay Gerektiren Tek Yönlü Kapılar` bölümü yok."
+                ),
+            }
+            (warnings if allow_warnings else errors).append(finding)
+
+    deferred_phases = data.get("deferred_prd_phases") or []
+    if deferred_phases:
+        active_body = _strip_deferred_sections(plan_content)
+        for phase in deferred_phases:
+            phase_str = str(phase).strip()
+            if not phase_str:
+                continue
+            # Extract meaningful phrase after "Faz N:" or full normalized phrase (>= 5 chars)
+            cleaned = re.sub(r"^(?:Faz|Phase)\s*\d+\s*[:\-–]?\s*", "", phase_str, flags=re.IGNORECASE).strip()
+            candidates = [c for c in (phase_str, cleaned) if len(c) >= 5]
+            for line in active_body.splitlines():
+                low_line = line.lower()
+                if any(cand.lower() in low_line for cand in candidates) and not _DEFERRED_GUARD_RE.search(line):
+                    finding = {
+                        "code": "DEFERRED_PHASE_BREACH",
+                        "severity": "WARN" if allow_warnings else "CRITICAL",
+                        "message": (
+                            f"Ertelenmiş PRD fazı (`{phase_str}`) `fn_flag` / feature flag veya `Kapsam Dışı` kilidi "
+                            "olmadan aktif uygulama bölümüne yazılmış."
+                        ),
+                    }
+                    (warnings if allow_warnings else errors).append(finding)
+                    break
+
+    return {"checked": True, "warnings": warnings, "errors": errors}
 
 
 def _sanitize_token(value: str) -> str:
@@ -338,6 +450,8 @@ def archive_plan(
     allow_conflicts: bool = False,
     skip_conflict_check: bool = False,
     allow_no_wireframe: bool = False,
+    sb_consult_plan: Optional[Path | str] = None,
+    allow_sb_plan_warnings: bool = False,
 ) -> Path:
     """Onaylanan plan dosyasını <project_root>/docs/plans/<prefix>_<slug>_<YYYYMMDD_HHMMSS>.md olarak arşivler.
 
@@ -359,6 +473,21 @@ def archive_plan(
             print(f"[WARN] [{warn['code']}] {warn['message']}", file=sys.stderr)
 
     root_p = Path(project_root).resolve()
+    sb_gate = check_sb_consult_plan_gate(
+        raw_content,
+        root_p,
+        sb_consult_plan=sb_consult_plan,
+        allow_warnings=allow_sb_plan_warnings,
+    )
+    for warn in sb_gate["warnings"]:
+        print(f"[WARN] [{warn['code']}] {warn['message']}", file=sys.stderr)
+    if sb_gate["errors"]:
+        raise PlanSecondBrainGateError(
+            f"Second Brain plan bütünlük kapısı (P-SB) {len(sb_gate['errors'])} kritik bulgu tespit etti. "
+            "Kasıtlı istisna için --allow-sb-plan-warnings kullanın.",
+            sb_gate,
+        )
+
     conflict_report = None
     if not skip_conflict_check:
         conflict_report = plan_conflict_guard.analyze_plan_conflicts(root_p, src_p)
@@ -484,6 +613,16 @@ def main() -> int:
         help="UI etkileyen planda Before->After Wireframe yoksa çıkarılan [WARN] uyarısını sustur",
     )
     parser.add_argument(
+        "--sb-consult-plan",
+        default=None,
+        help="İsteğe bağlı consult_plan JSON dosyası (varsayılan: .agent/plans/sb-consult-plan.json)",
+    )
+    parser.add_argument(
+        "--allow-sb-plan-warnings",
+        action="store_true",
+        help="Second Brain P-SB kapısı (MISSING_EXPLICIT_APPROVAL_BLOCK / DEFERRED_PHASE_BREACH) uyarılarını/bloklarını sustur",
+    )
+    parser.add_argument(
         "--walkthrough",
         action="store_true",
         help="Plan yerine tamamlanan işin walkthrough.md özetini docs/plans/ veya docs/plans/walkthrough/ altına arşivle",
@@ -533,11 +672,16 @@ def main() -> int:
             allow_conflicts=args.allow_conflicts,
             skip_conflict_check=args.skip_conflict_check,
             allow_no_wireframe=args.allow_no_wireframe,
+            sb_consult_plan=args.sb_consult_plan,
+            allow_sb_plan_warnings=args.allow_sb_plan_warnings,
         )
-    except PlanConflictError as exc:
+    except (PlanConflictError, PlanSecondBrainGateError) as exc:
         print(f"[BLOCKED] {exc}", file=sys.stderr)
-        for f in exc.report.get("findings", []):
-            print(f"  [{f['severity']}] [{f['type']}] {f['target']} -> {f['message']}", file=sys.stderr)
+        findings = exc.report.get("findings") or exc.report.get("errors") or []
+        for f in findings:
+            target = f.get("target", "PLAN")
+            ftype = f.get("type") or f.get("code", "P-SB")
+            print(f"  [{f['severity']}] [{ftype}] {target} -> {f['message']}", file=sys.stderr)
         return 1
     except FileNotFoundError as exc:
         print(f"[ERR] {exc}", file=sys.stderr)

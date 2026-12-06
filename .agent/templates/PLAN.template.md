@@ -26,6 +26,20 @@ Feature: <doldur: Özellik Adı>
     Then <doldur: Beklenen somut ve gözlenebilir sonuç>
 ```
 
+### 🚨 1.1 Açık Onay Gerektiren Tek Yönlü Kapılar & Düşük Güvenli Varsayımlar
+> *Second Brain `consult_plan` çıktısında `needs_explicit_approval: true` (`reversibility !== 'easy'` veya `basis === 'inferred'`) işaretlenen kritik kararlar yorgunluk kalkanı gereği yalnızca burada toplanır.*
+- **[Kapı / Varsayım Başlığı] (`[SB-Çatışma]` / `[Varsayım]`):** <Etki, alternatif ve geri dönüş maliyeti — onaylanmadan kodlamaya geçilmez.>
+
+### 🧭 1.2 Mimari Karar Özeti (`[SB-Karar]` · `[SB-Çatışma]` · `[Varsayım]`)
+| Alan / Soru | Alınan Karar | Kaynak Etiketi & Kanıt | Geri Dönüş Maliyeti |
+|---|---|---|---|
+| <Örn. Şifreleme / Session / Depolama> | <Örn. Argon2id (m=19MiB,t=2,p=1) + SessionStore cookie> | `[SB-Karar]` (`projects/_STANDARTLAR/playbooks/auth.md`) | `easy` / `medium` / `one-way-door` |
+
+### ⏸️ 1.3 Kapsam Dışı Bırakılanlar, Bilinçli Teknik Borç & Ölçek Tetikleyicileri (`Seam` + `Trigger`)
+| Ertelenen Özellik / Bilinçli Borç | Koruyucu Mimari Dikiş (`Seam`) | Yükseltme Eşiği (`Upgrade Trigger`) |
+|---|---|---|
+| <Örn. Harici Redis Cluster / Çoklu Oturum Senkronu> | <Örn. `SessionStore` arayüzü> | <Örn. Yatay pod sayısı ≥ 2 veya DAU > 5.000> |
+
 ---
 
 ## 2. 🏛️ Council Deliberation & Alternatif Yaklaşımlar (2+ Seçenek İncelemesi)

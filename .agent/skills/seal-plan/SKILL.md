@@ -27,6 +27,7 @@ Bu yetenek, `/plan` veya `/council` sonrası üretilen fiziksel `.md` planını 
    python .agent/skills/musgoku/scripts/archive_plan.py --plan <plan-yolu> --slug <slug> --seal-handoff --sprint-label "<Sprint>"
    ```
    - UI planında kasıtlı wireframe istisnası gerekiyorsa `--allow-no-wireframe` ekle.
+   - Workspace altında `.agent/plans/sb-consult-plan.json` varsa `archive_plan.py` P-SB kapısını otomatik doğrular (`MISSING_EXPLICIT_APPROVAL_BLOCK` / `DEFERRED_PHASE_BREACH`); kasıtlı istisnada `--allow-sb-plan-warnings` kullan.
 3. **Sprint Tahtası & Kardeş Proje Backlog Senkronu:**
    - Proje sprint açmışsa (`KANBAN.md` / `SPRINT_PLAN.md` / `RELEASE_PLAN.md`), yeni kartı `Bekliyor` sütununa (`durum: Bekliyor`) işle; `SPRINT_PLAN.md` ve `RELEASE_PLAN.md` eşlemesini tamamla.
    - Kardeş repo gereksinimi varsa:
