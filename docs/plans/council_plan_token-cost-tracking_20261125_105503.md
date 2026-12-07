@@ -1,6 +1,7 @@
 # Görev ve Sprint Bazlı Multi-IDE Token / Maliyet Takibi (`GSW-FEAT-023`)
 
-> **Hedef Dal / Sürüm:** `main / v1.48.0 (Planlandı — Bekliyor)` · **Tarih:** `2026-11-25`  
+> **Hedef Dal / Sürüm:** `main / v1.48.0 (🚫 İptal / Won't Do — 2026-12-07)` · **Tarih:** `2026-11-25`  
+> **Kapanış Kararı (2026-12-07):** Kullanıcı kararıyla iptal edilerek backlog'dan kaldırıldı (Cursor telemetri yokluğu, çoklu IDE log parser kırılganlığı, git-takipli defter gürültüsü ve sabit abonelikte düşük pratik fayda).  
 > **Standart:** `FAA AC 121-24C Dokümantasyon Standardı + /caveman`  
 > **Görevlendirilen Skill'ler:** `council`, `karpathy-guidelines`, `doc-coauthoring`, `musgoku`, `tdd`  
 > **Kullanılan MCP'ler:** `second-brain-vault`, `sequential-thinking`  
