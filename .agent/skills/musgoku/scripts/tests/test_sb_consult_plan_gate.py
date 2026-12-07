@@ -84,6 +84,30 @@ class TestSbConsultPlanGate(unittest.TestCase):
             archived = archive_plan.archive_plan(good_plan, root, slug="good", skip_conflict_check=True)
             self.assertTrue(archived.is_file())
 
+    def test_missing_charter_emits_non_blocking_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plans_dir = root / ".agent" / "plans"
+            plans_dir.mkdir(parents=True)
+            (plans_dir / "sb-consult-plan.json").write_text(
+                json.dumps(
+                    {
+                        "charter_status": "missing",
+                        "explicit_approval_required": [],
+                        "deferred_prd_phases": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            plan_p = root / "draft.md"
+            plan_p.write_text("# Basit Plan\n\n## 1. [Goal Description]\nÖzellik.\n", encoding="utf-8")
+            res = archive_plan.check_sb_consult_plan_gate(
+                plan_p.read_text(encoding="utf-8"),
+                root,
+            )
+            self.assertEqual(res["errors"], [])
+            self.assertEqual([w["code"] for w in res["warnings"]], ["W_CHARTER_MISSING"])
+
 
 if __name__ == "__main__":
     unittest.main()

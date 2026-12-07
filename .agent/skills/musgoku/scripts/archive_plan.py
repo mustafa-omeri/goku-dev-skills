@@ -106,6 +106,20 @@ def check_sb_consult_plan_gate(
         return {"checked": False, "warnings": warnings, "errors": errors}
 
     data = json.loads(consult_p.read_text(encoding="utf-8", errors="replace"))
+    charter_status = str(data.get("charter_status") or "").strip().lower()
+    if charter_status in ("missing", "partial") and not allow_warnings:
+        warnings.append(
+            {
+                "code": "W_CHARTER_MISSING",
+                "severity": "WARN",
+                "message": (
+                    f"Proje Anayasası (Charter) durumu '{charter_status}'. Plan onayında `stage` / `default_tier` / "
+                    "`budget_ceiling` kararını <repo>/knowledge-base.md (`### Proje Anayasası (Charter) [scope: project]`) "
+                    "veya `init_project({ ensureCharter: true })` ile mühürleyin."
+                ),
+            }
+        )
+
     explicit_items = data.get("explicit_approval_required") or []
     if explicit_items:
         has_heading = bool(_EXPLICIT_APPROVAL_HEADING_RE.search(plan_content))
