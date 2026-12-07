@@ -86,6 +86,9 @@ def test_generated_tables_match():
     start = text.index("### 3.2")
     body = text[start:text.index("⛔ **Bir şeyi doğrulamadıysan", start)]
     check("AGENTS.md kapisiz kural listesi guncel", attitude in body)
+    agents_bytes = len(AGENTS.read_bytes())
+    check("AGENTS.md 24 KB butce siniri altinda (truncation yok)",
+          agents_bytes < 24000, f"{agents_bytes} B >= 24000 B")
 
 
 # --- 2. gecersiz fixture -------------------------------------------------------

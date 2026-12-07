@@ -197,6 +197,21 @@ class TestCliProfiles(unittest.TestCase):
         self.assertIn("KULLANICI_REHBERI.template.html", fe_templates)
         self.assertIn("rehber_design.md", fe_templates)
 
+    def test_cli_version_and_skills_manifest_parity(self):
+        import json
+        import re
+
+        pkg_version = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
+        res = subprocess.run(["node", str(CLI_PATH), "--version"], cwd=str(ROOT), capture_output=True, text=True, check=True)
+        self.assertIn(pkg_version, res.stdout, "CLI --version must match package.json version (SSOT)")
+
+        cli_text = CLI_PATH.read_text(encoding="utf-8")
+        disk_skills = {d.name for d in (ROOT / ".agent" / "skills").iterdir() if d.is_dir() and (d / "SKILL.md").is_file()}
+        m = re.search(r"const SKILLS_MANIFEST = \{(.*?)\n\};", cli_text, re.S)
+        self.assertIsNotNone(m)
+        manifest_skills = set(re.findall(r"^\s+'([a-z0-9-]+)':\s*\{", m.group(1), re.M))
+        self.assertEqual(disk_skills, manifest_skills, "SKILLS_MANIFEST must match .agent/skills/ on disk")
+
 
 if __name__ == "__main__":
     unittest.main()

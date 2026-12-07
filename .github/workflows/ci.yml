@@ -1,0 +1,45 @@
+name: CI — Goku Dev Skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python test dependencies
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Syntax check CLI
+        run: node --check bin/cli.js
+
+      - name: Verify skills catalog freshness
+        run: python scripts/generate_skills_catalog.py --check
+
+      - name: Run unified self-check gates
+        run: python .agent/skills/musgoku/scripts/run_all_gates.py --self-check
+
+      - name: Run full regression test suite (parallel)
+        run: python tests/run_all.py --jobs 4

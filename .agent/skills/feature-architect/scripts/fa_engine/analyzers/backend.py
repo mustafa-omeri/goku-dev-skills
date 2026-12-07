@@ -6,6 +6,7 @@ and OpenAPI endpoint/DTO extraction.
 """
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,124 @@ PYDANTIC_CLASS_RE = re.compile(
     re.MULTILINE,
 )
 PYDANTIC_FIELD_RE = re.compile(r"^[ \t]+([a-z_][A-Za-z0-9_]*)\s*:\s*([^\n=#]+)", re.MULTILINE)
+
+
+PY_HTTP_VERBS = {"get", "post", "put", "patch", "delete"}
+
+
+def _unparse_safe(node: ast.AST | None) -> str:
+    if node is None:
+        return ""
+    try:
+        return ast.unparse(node)
+    except Exception:
+        return ""
+
+
+def _extract_python_ast(txt: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | None:
+    """AST-based extractor for Python FastAPI/Flask endpoints and Pydantic BaseModel DTOs.
+
+    Returns `(raw_endpoints, raw_dtos)` on valid Python syntax, or `None` on `SyntaxError`
+    so callers can fall back to regex safely.
+    """
+    try:
+        tree = ast.parse(txt)
+    except SyntaxError:
+        return None
+
+    router_prefixes: dict[str, str] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+            fn_name = _unparse_safe(node.value.func).rsplit(".", 1)[-1]
+            if fn_name in {"APIRouter", "Blueprint"}:
+                prefix = ""
+                for kw in node.value.keywords:
+                    if kw.arg in {"prefix", "url_prefix"} and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                        prefix = kw.value.value.rstrip("/")
+                if prefix:
+                    for tgt in node.targets:
+                        if isinstance(tgt, ast.Name):
+                            router_prefixes[tgt.id] = prefix
+
+    raw_endpoints: list[dict[str, Any]] = []
+    raw_dtos: list[dict[str, Any]] = []
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            fn_has_depends = any(
+                isinstance(sub, ast.Call) and _unparse_safe(sub.func).rsplit(".", 1)[-1] == "Depends"
+                for sub in ast.walk(node.args)
+            )
+            for dec in node.decorator_list:
+                if not isinstance(dec, ast.Call) or not isinstance(dec.func, ast.Attribute):
+                    continue
+                attr = dec.func.attr.lower()
+                owner = _unparse_safe(dec.func.value).rsplit(".", 1)[-1]
+                if attr not in PY_HTTP_VERBS and attr != "route":
+                    continue
+                if not (owner in router_prefixes or owner.lower() in {"app", "router", "bp", "blueprint"} or owner.endswith("_router")):
+                    continue
+                if not dec.args or not isinstance(dec.args[0], ast.Constant) or not isinstance(dec.args[0].value, str):
+                    continue
+                ep_path = dec.args[0].value
+                prefix = router_prefixes.get(owner, "")
+                full_path = f"{prefix}{ep_path}" if prefix and not ep_path.startswith(prefix) else ep_path
+                if not full_path.startswith("/"):
+                    full_path = "/" + full_path
+
+                verbs: list[str] = [attr.upper()] if attr in PY_HTTP_VERBS else ["GET"]
+                ret_dto: str | None = None
+                dec_has_depends = False
+                for kw in dec.keywords:
+                    if kw.arg == "methods" and isinstance(kw.value, (ast.List, ast.Tuple, ast.Set)):
+                        parsed_verbs = [
+                            elt.value.upper()
+                            for elt in kw.value.elts
+                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+                        ]
+                        if parsed_verbs:
+                            verbs = parsed_verbs
+                    elif kw.arg == "response_model":
+                        rm_str = _unparse_safe(kw.value)
+                        m_rm = re.search(r"([A-Z][A-Za-z0-9_]*)", rm_str)
+                        if m_rm:
+                            ret_dto = m_rm.group(1)
+                    elif kw.arg == "dependencies" and "Depends" in _unparse_safe(kw.value):
+                        dec_has_depends = True
+
+                for verb in verbs:
+                    raw_endpoints.append(
+                        {
+                            "method": verb,
+                            "path": full_path,
+                            "line": dec.lineno,
+                            "return_dto": ret_dto,
+                            "authenticated": fn_has_depends or dec_has_depends,
+                        }
+                    )
+
+        elif isinstance(node, ast.ClassDef):
+            base_names = {_unparse_safe(b).rsplit(".", 1)[-1] for b in node.bases}
+            if "BaseModel" not in base_names:
+                continue
+            fields: list[dict[str, Any]] = []
+            for stmt in node.body:
+                if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+                    fname = stmt.target.id
+                    if fname.startswith("_") or fname == "model_config":
+                        continue
+                    ftype = _unparse_safe(stmt.annotation)
+                    fields.append(
+                        {
+                            "name": fname,
+                            "type": ftype,
+                            "nullable": "Optional" in ftype or "| None" in ftype or "None |" in ftype,
+                        }
+                    )
+            if fields:
+                raw_dtos.append({"name": node.name, "fields": fields})
+
+    return raw_endpoints, raw_dtos
 
 
 class BackendAnalyzer:
@@ -511,60 +630,50 @@ class BackendAnalyzer:
                             )
                         )
 
-            # 3. Python Backend (FastAPI / Flask + Pydantic DTOs)
+            # 3. Python Backend (FastAPI / Flask + Pydantic DTOs — AST-first with regex fallback)
             for pf in iter_repo_files(r, {".py"}):
                 rel = pf.relative_to(r).as_posix()
                 txt = pf.read_text(encoding="utf-8", errors="replace")
                 scanned += 1
-                for m in PY_ROUTE_RE.finditer(txt):
-                    if "nextjs-or-fastapi" not in be_stacks and "fastapi" not in be_stacks:
-                        be_stacks.append("fastapi")
-                    verb = m.group(1).upper()
-                    ep_path = m.group(2)
-                    decorator_args = m.group(3) or ""
-                    rm = re.search(r"response_model\s*=\s*([A-Z][A-Za-z0-9_]*)", decorator_args)
-                    ret_dto = rm.group(1) if rm else None
-                    eline = txt[: m.start()].count("\n") + 1
-                    ep_id = f"Endpoint:{verb}:{ep_path}"
-                    endpoints.append(
-                        {
-                            "id": ep_id,
-                            "method": verb,
-                            "path": ep_path,
-                            "normalized_path": normalize_api_path(ep_path),
-                            "file": pf.name,
-                            "rel_file": rel,
-                            "line": eline,
-                            "root_label": label,
-                            "return_dto": ret_dto,
-                            "request_dto": None,
-                            "allowed_roles": [],
-                            "authenticated": "Depends(" in txt[m.start() : m.end() + 260],
-                        }
-                    )
-                    nodes.append(
-                        Node(
-                            id=ep_id,
-                            kind="Endpoint",
-                            name=f"{verb} {ep_path}",
-                            file=rel,
-                            line=eline,
-                            root_label=label,
-                        )
-                    )
-                for pm in PYDANTIC_CLASS_RE.finditer(txt):
-                    mname = pm.group(1)
-                    fields = []
-                    for fm in PYDANTIC_FIELD_RE.finditer(pm.group(2)):
-                        ftype = fm.group(2).strip()
-                        fields.append(
+                ast_res = _extract_python_ast(txt)
+                if ast_res is not None:
+                    py_eps, py_dtos = ast_res
+                    for pe in py_eps:
+                        if "nextjs-or-fastapi" not in be_stacks and "fastapi" not in be_stacks:
+                            be_stacks.append("fastapi")
+                        verb = pe["method"]
+                        ep_path = pe["path"]
+                        eline = pe["line"]
+                        ep_id = f"Endpoint:{verb}:{ep_path}"
+                        endpoints.append(
                             {
-                                "name": fm.group(1),
-                                "type": ftype,
-                                "nullable": "Optional" in ftype or "| None" in ftype,
+                                "id": ep_id,
+                                "method": verb,
+                                "path": ep_path,
+                                "normalized_path": normalize_api_path(ep_path),
+                                "file": pf.name,
+                                "rel_file": rel,
+                                "line": eline,
+                                "root_label": label,
+                                "return_dto": pe["return_dto"],
+                                "request_dto": None,
+                                "allowed_roles": [],
+                                "authenticated": pe["authenticated"],
                             }
                         )
-                    if fields:
+                        nodes.append(
+                            Node(
+                                id=ep_id,
+                                kind="Endpoint",
+                                name=f"{verb} {ep_path}",
+                                file=rel,
+                                line=eline,
+                                root_label=label,
+                            )
+                        )
+                    for pd in py_dtos:
+                        mname = pd["name"]
+                        fields = pd["fields"]
                         dtos[mname] = {"name": mname, "file": rel, "root_label": label, "fields": fields}
                         nodes.append(
                             Node(
@@ -576,6 +685,67 @@ class BackendAnalyzer:
                                 attrs={"fields": fields},
                             )
                         )
+                else:
+                    for m in PY_ROUTE_RE.finditer(txt):
+                        if "nextjs-or-fastapi" not in be_stacks and "fastapi" not in be_stacks:
+                            be_stacks.append("fastapi")
+                        verb = m.group(1).upper()
+                        ep_path = m.group(2)
+                        decorator_args = m.group(3) or ""
+                        rm = re.search(r"response_model\s*=\s*([A-Z][A-Za-z0-9_]*)", decorator_args)
+                        ret_dto = rm.group(1) if rm else None
+                        eline = txt[: m.start()].count("\n") + 1
+                        ep_id = f"Endpoint:{verb}:{ep_path}"
+                        endpoints.append(
+                            {
+                                "id": ep_id,
+                                "method": verb,
+                                "path": ep_path,
+                                "normalized_path": normalize_api_path(ep_path),
+                                "file": pf.name,
+                                "rel_file": rel,
+                                "line": eline,
+                                "root_label": label,
+                                "return_dto": ret_dto,
+                                "request_dto": None,
+                                "allowed_roles": [],
+                                "authenticated": "Depends(" in txt[m.start() : m.end() + 260],
+                            }
+                        )
+                        nodes.append(
+                            Node(
+                                id=ep_id,
+                                kind="Endpoint",
+                                name=f"{verb} {ep_path}",
+                                file=rel,
+                                line=eline,
+                                root_label=label,
+                            )
+                        )
+                    for pm in PYDANTIC_CLASS_RE.finditer(txt):
+                        mname = pm.group(1)
+                        fields = []
+                        for fm in PYDANTIC_FIELD_RE.finditer(pm.group(2)):
+                            ftype = fm.group(2).strip()
+                            fields.append(
+                                {
+                                    "name": fm.group(1),
+                                    "type": ftype,
+                                    "nullable": "Optional" in ftype or "| None" in ftype,
+                                }
+                            )
+                        if fields:
+                            dtos[mname] = {"name": mname, "file": rel, "root_label": label, "fields": fields}
+                            nodes.append(
+                                Node(
+                                    id=f"Dto:{mname}",
+                                    kind="Dto",
+                                    name=mname,
+                                    file=rel,
+                                    root_label=label,
+                                    attrs={"fields": fields},
+                                )
+                            )
 
         ctx.shared_state["backend"] = {
             "endpoints": endpoints,

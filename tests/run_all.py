@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """skillSetWorks tum teslimat ve denetim testlerini kosturur."""
+import argparse
+import concurrent.futures
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 for _stream in (sys.stdout, sys.stderr):
@@ -60,29 +64,84 @@ TEST_SCRIPTS = [
 ]
 
 
+# Gerçek depo dosyalarına geçici enjeksiyon/geri-alma yapan testler çakışma önlemek için seri koşulur
+SERIAL_ONLY_NAMES = {"Test Rule Gates"}
+
+
+def _run_one(item: tuple[str, Path]) -> tuple[str, Path, int, str, float]:
+    name, script = item
+    started = time.monotonic()
+    res = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=str(HERE.parent),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    elapsed = time.monotonic() - started
+    out = (res.stdout + ("\n" + res.stderr if res.stderr else "")).strip()
+    return name, script, res.returncode, out, elapsed
+
+
 def main():
+    parser = argparse.ArgumentParser(description="skillSetWorks Denetim ve Regresyon Test Paketi")
+    parser.add_argument(
+        "--jobs",
+        "-j",
+        type=int,
+        default=min(6, os.cpu_count() or 4),
+        help="Paralel işçi sayısı (1 = seri)",
+    )
+    args = parser.parse_args()
+    jobs = max(1, args.jobs)
+
     print("=" * 60)
-    print("skillSetWorks Denetim ve Regresyon Test Paketi")
+    print(f"skillSetWorks Denetim ve Regresyon Test Paketi (jobs={jobs})")
     print("=" * 60)
 
+    started_all = time.monotonic()
     failed = []
     executed = 0
+
+    existing = []
     for name, script in TEST_SCRIPTS:
         if not script.exists():
             print(f"\n>>> Atlandı (yerel/opsiyonel paket): {name} ({script.name})")
             continue
-        executed += 1
-        print(f"\n>>> Koşuluyor: {name} ({script.name})")
-        res = subprocess.run([sys.executable, str(script)], cwd=str(HERE.parent))
-        if res.returncode != 0:
-            failed.append(name)
+        existing.append((name, script))
 
+    parallel_items = [x for x in existing if x[0] not in SERIAL_ONLY_NAMES]
+    serial_items = [x for x in existing if x[0] in SERIAL_ONLY_NAMES]
+
+    def _report(name: str, script: Path, rc: int, out: str, elapsed: float) -> None:
+        nonlocal executed
+        executed += 1
+        badge = "PASS" if rc == 0 else "FAIL"
+        print(f"  [{badge}] {name:42s} ({elapsed:5.2f}s)  {script.name}")
+        if rc != 0:
+            failed.append(name)
+            if out:
+                for line in out.splitlines()[-20:]:
+                    print(f"         | {line}")
+
+    if jobs == 1:
+        for item in existing:
+            _report(*_run_one(item))
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            for res in pool.map(_run_one, parallel_items):
+                _report(*res)
+        for item in serial_items:
+            _report(*_run_one(item))
+
+    total_elapsed = time.monotonic() - started_all
     print("\n" + "=" * 60)
     if failed:
-        print(f"SONUÇ: {len(failed)}/{executed} TEST BAŞARISIZ: {failed}")
+        print(f"SONUÇ: {len(failed)}/{executed} TEST BAŞARISIZ ({total_elapsed:.1f}s): {failed}")
         sys.exit(1)
     else:
-        print(f"SONUÇ: {executed}/{executed} TESTİN HEPSİ BAŞARIYLA GEÇTİ!")
+        print(f"SONUÇ: {executed}/{executed} TESTİN HEPSİ BAŞARIYLA GEÇTİ! ({total_elapsed:.1f}s)")
         sys.exit(0)
 
 

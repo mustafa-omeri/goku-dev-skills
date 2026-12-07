@@ -11,7 +11,9 @@ Kullanım:
   python .agent/skills/musgoku/scripts/run_all_gates.py --json
 """
 import argparse
+import concurrent.futures
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -442,60 +444,69 @@ FAST_PYTHON_GATES = [
 ]
 
 
+def _run_fast_python_gate(root: Path, gate_spec: tuple[str, str, List[str]]) -> Dict[str, Any]:
+    label, rel_script, extra_args = gate_spec
+    script_path = root / rel_script
+    if not script_path.is_file():
+        return {
+            "name": label,
+            "command": rel_script,
+            "status": "SKIPPED",
+            "reason": "script kurulu değil (profil kapsamı dışı)",
+            "exit_code": 0,
+        }
+
+    cmd = [sys.executable, str(script_path)] + extra_args
+    res = subprocess.run(
+        cmd,
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    out = (res.stdout + "\n" + res.stderr).strip()
+    last_line = out.splitlines()[-1] if out.splitlines() else ""
+    status = "PASS" if res.returncode == 0 else "FAIL"
+    if res.returncode == 0 and (
+        out.startswith("[SKIP]")
+        or out.startswith("[Kapsam")
+        or out.startswith("[KAPSAM_DISI]")
+        or "[kapsam_disi]" in last_line.lower()
+        or "kapsam dışı" in last_line.lower()
+        or "kapsam disi" in last_line.lower()
+        or "0 migration" in last_line.lower()
+        or "0 endpoint" in last_line.lower()
+    ):
+        status = "SKIPPED"
+    elif res.returncode == 2 and ("--locales ile belirt" in out or "sözlük klasörü bulunamadı" in out.lower()):
+        status = "SKIPPED"
+        last_line = "sözlük klasörü bulunamadı (i18n kapsam dışı)"
+    return {
+        "name": label,
+        "command": f"python {rel_script}" + (" " + " ".join(extra_args) if extra_args else ""),
+        "status": status,
+        "exit_code": 0 if status == "SKIPPED" else res.returncode,
+        "summary": last_line[:160],
+        "output": out if status == "FAIL" else "",
+    }
+
+
 def run_gates(
     root: Path,
     include_slow: bool = False,
     include_smoke: bool = False,
     self_check: bool = False,
+    serial: bool = False,
 ) -> Dict[str, Any]:
     root = root.resolve()
     scope = detect_changed_scope(root)
-    results: List[Dict[str, Any]] = []
-
-    for label, rel_script, extra_args in FAST_PYTHON_GATES:
-        script_path = root / rel_script
-        if not script_path.is_file():
-            results.append({
-                "name": label,
-                "command": rel_script,
-                "status": "SKIPPED",
-                "reason": "script kurulu değil (profil kapsamı dışı)",
-                "exit_code": 0,
-            })
-            continue
-
-        cmd = [sys.executable, str(script_path)] + extra_args
-        res = subprocess.run(
-            cmd,
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        out = (res.stdout + "\n" + res.stderr).strip()
-        last_line = out.splitlines()[-1] if out.splitlines() else ""
-        status = "PASS" if res.returncode == 0 else "FAIL"
-        if res.returncode == 0 and (
-            out.startswith("[SKIP]")
-            or out.startswith("[Kapsam")
-            or "kapsam dışı" in last_line.lower()
-            or "kapsam disi" in last_line.lower()
-            or "0 migration" in last_line.lower()
-            or "0 endpoint" in last_line.lower()
-        ):
-            status = "SKIPPED"
-        elif res.returncode == 2 and ("--locales ile belirt" in out or "sözlük klasörü bulunamadı" in out.lower()):
-            status = "SKIPPED"
-            last_line = "sözlük klasörü bulunamadı (i18n kapsam dışı)"
-        results.append({
-            "name": label,
-            "command": f"python {rel_script}" + (" " + " ".join(extra_args) if extra_args else ""),
-            "status": status,
-            "exit_code": 0 if status == "SKIPPED" else res.returncode,
-            "summary": last_line[:160],
-            "output": out if status == "FAIL" else "",
-        })
+    if serial:
+        results: List[Dict[str, Any]] = [_run_fast_python_gate(root, g) for g in FAST_PYTHON_GATES]
+    else:
+        max_workers = min(8, os.cpu_count() or 4)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            results = list(pool.map(lambda g: _run_fast_python_gate(root, g), FAST_PYTHON_GATES))
 
     # Skill sözleşme testi
     contracts_dir = root / ".agent" / "skills" / "ui-ux-pro-max" / "scripts" / "tests"
@@ -733,6 +744,7 @@ def main() -> int:
         action="store_true",
         help="Otonom öz-doğrulama modu: kapsam-duyarlı tsc, diff_triage, mvn, smoke ve kök neden onarım rehberi üretir",
     )
+    parser.add_argument("--serial", action="store_true", help="Kapıları paralel yerine seri koştur")
     parser.add_argument("--json", action="store_true", help="JSON çıktı üret")
     args = parser.parse_args()
 
@@ -741,6 +753,7 @@ def main() -> int:
         include_slow=args.include_slow,
         include_smoke=args.include_smoke,
         self_check=args.self_check,
+        serial=args.serial,
     )
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
