@@ -47,6 +47,42 @@ class PlanSecondBrainGateError(RuntimeError):
         self.report = report
 
 
+class PlanE2EStrategyGateError(RuntimeError):
+    """E2E Stratejik Planlama kapısı (§1.4) strict modda ihlal bulduğunda fırlatılır."""
+
+    def __init__(self, message: str, report: dict):
+        super().__init__(message)
+        self.report = report
+
+
+_E2E_TIER0_BYPASS_RE = re.compile(
+    r"(?:Tier\s*0\s*[:\-–].*(?:kapsam\s+dışı|bypass|atlandı|gerekmiyor)|Stratejik\s+değerlendirme\s+kapsam\s+dışı)",
+    re.IGNORECASE,
+)
+_E2E_SECTION_HEADING_RE = re.compile(
+    r"^#{2,4}\s+.*?(?:1\.4|E2E\s+Stratejik\s+Değerlendirme)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_E2E_AXES_PATTERNS = {
+    "next_state": re.compile(
+        r"(?:next[\s\-]?state|hedef\s+kullanım|bundan\s+sonra\s+kullanım|target\s+operating\s+model|to[\-\s]be)",
+        re.IGNORECASE,
+    ),
+    "best_practice_gaps": re.compile(
+        r"(?:best[\s\-]?practice|eksik\s+tespit|gap\s+discovery|must[\-\s]have)",
+        re.IGNORECASE,
+    ),
+    "vision_theme": re.compile(
+        r"(?:vizyon|vision|tema\s+uyumu|design\.md|product\.md)",
+        re.IGNORECASE,
+    ),
+    "cost_impact": re.compile(
+        r"(?:maliyet|finops|cost\s+impact|bütçe|cost\s+trigger|free[\-\s]tier)",
+        re.IGNORECASE,
+    ),
+}
+
+
 _EXPLICIT_APPROVAL_HEADING_RE = re.compile(
     r"^#{2,4}\s+.*?(?:Açık Onay|Tek Yönlü Kapı|User Review Required|needs_explicit_approval)",
     re.IGNORECASE | re.MULTILINE,
@@ -162,6 +198,94 @@ def check_sb_consult_plan_gate(
                     break
 
     return {"checked": True, "warnings": warnings, "errors": errors}
+
+
+def _extract_e2e_strategy_section(plan_text: str) -> str:
+    """§1.4 E2E Stratejik Değerlendirme bölümünün gövdesini ayıklar."""
+    lines = plan_text.splitlines()
+    in_section = False
+    section_level = 3
+    collected: List[str] = []
+    for line in lines:
+        heading_match = re.match(r"^(#{2,4})\s+", line)
+        if heading_match:
+            level = len(heading_match.group(1))
+            if not in_section and _E2E_SECTION_HEADING_RE.match(line):
+                in_section = True
+                section_level = level
+                collected.append(line)
+                continue
+            if in_section and level <= section_level:
+                break
+        if in_section:
+            collected.append(line)
+    return "\n".join(collected)
+
+
+def check_e2e_strategic_plan_gate(
+    plan_content: str,
+    strict: bool = False,
+    allow_warnings: bool = False,
+) -> dict:
+    """Tier 1+ planlarda §1.4 E2E Stratejik Değerlendirme (4 eksen) bütünlüğünü doğrular."""
+    if allow_warnings:
+        return {
+            "checked": False,
+            "skipped": True,
+            "missing_axes": [],
+            "has_placeholders": False,
+            "warnings": [],
+            "errors": [],
+        }
+
+    section = _extract_e2e_strategy_section(plan_content)
+    if _E2E_TIER0_BYPASS_RE.search(section or plan_content):
+        return {
+            "checked": True,
+            "skipped": True,
+            "missing_axes": [],
+            "has_placeholders": False,
+            "warnings": [],
+            "errors": [],
+        }
+
+    warnings: List[dict] = []
+    errors: List[dict] = []
+
+    if not section:
+        missing_axes = list(_E2E_AXES_PATTERNS.keys())
+        has_placeholders = False
+    else:
+        missing_axes = [
+            axis for axis, pattern in _E2E_AXES_PATTERNS.items() if not pattern.search(section)
+        ]
+        has_placeholders = "<doldur" in section.lower()
+
+    if missing_axes or has_placeholders:
+        details = []
+        if missing_axes:
+            details.append(f"eksik eksenler: {', '.join(missing_axes)}")
+        if has_placeholders:
+            details.append("doldurulmamış '<doldur' yer tutucusu mevcut")
+        finding = {
+            "code": "E2E-STRATEGY-MISSING",
+            "severity": "CRITICAL" if strict else "WARN",
+            "message": (
+                "Tier 1+ planda §1.4 E2E Stratejik Değerlendirme eksik veya taslak kaldı "
+                f"({'; '.join(details)}). Küçük/bugfix işlerde 'Tier 0: Stratejik değerlendirme kapsam dışı' "
+                "yazın veya --allow-no-e2e-strategy kullanın."
+            ),
+        }
+        (errors if strict else warnings).append(finding)
+
+    return {
+        "checked": True,
+        "skipped": False,
+        "missing_axes": missing_axes,
+        "has_placeholders": has_placeholders,
+        "warnings": warnings,
+        "errors": errors,
+    }
 
 
 def _sanitize_token(value: str) -> str:
@@ -466,6 +590,8 @@ def archive_plan(
     allow_no_wireframe: bool = False,
     sb_consult_plan: Optional[Path | str] = None,
     allow_sb_plan_warnings: bool = False,
+    allow_no_e2e_strategy: bool = False,
+    strict_e2e: bool = False,
 ) -> Path:
     """Onaylanan plan dosyasını <project_root>/docs/plans/<prefix>_<slug>_<YYYYMMDD_HHMMSS>.md olarak arşivler.
 
@@ -500,6 +626,19 @@ def archive_plan(
             f"Second Brain plan bütünlük kapısı (P-SB) {len(sb_gate['errors'])} kritik bulgu tespit etti. "
             "Kasıtlı istisna için --allow-sb-plan-warnings kullanın.",
             sb_gate,
+        )
+
+    e2e_gate = check_e2e_strategic_plan_gate(
+        raw_content,
+        strict=strict_e2e,
+        allow_warnings=allow_no_e2e_strategy,
+    )
+    for warn in e2e_gate["warnings"]:
+        print(f"[WARN] [{warn['code']}] {warn['message']}", file=sys.stderr)
+    if e2e_gate["errors"]:
+        raise PlanE2EStrategyGateError(
+            "E2E Stratejik Planlama kapısı (§1.4) strict modda eksik/taslak stratejik değerlendirme tespit etti.",
+            e2e_gate,
         )
 
     conflict_report = None
@@ -637,6 +776,16 @@ def main() -> int:
         help="Second Brain P-SB kapısı (MISSING_EXPLICIT_APPROVAL_BLOCK / DEFERRED_PHASE_BREACH) uyarılarını/bloklarını sustur",
     )
     parser.add_argument(
+        "--allow-no-e2e-strategy",
+        action="store_true",
+        help="Tier 1+ planda §1.4 E2E Stratejik Değerlendirme eksikse çıkarılan [WARN] uyarısını sustur",
+    )
+    parser.add_argument(
+        "--strict-e2e",
+        action="store_true",
+        help="§1.4 E2E Stratejik Değerlendirme eksikliğini WARN yerine CRITICAL (exit 1) olarak blokla",
+    )
+    parser.add_argument(
         "--walkthrough",
         action="store_true",
         help="Plan yerine tamamlanan işin walkthrough.md özetini docs/plans/ veya docs/plans/walkthrough/ altına arşivle",
@@ -688,8 +837,10 @@ def main() -> int:
             allow_no_wireframe=args.allow_no_wireframe,
             sb_consult_plan=args.sb_consult_plan,
             allow_sb_plan_warnings=args.allow_sb_plan_warnings,
+            allow_no_e2e_strategy=args.allow_no_e2e_strategy,
+            strict_e2e=args.strict_e2e,
         )
-    except (PlanConflictError, PlanSecondBrainGateError) as exc:
+    except (PlanConflictError, PlanSecondBrainGateError, PlanE2EStrategyGateError) as exc:
         print(f"[BLOCKED] {exc}", file=sys.stderr)
         findings = exc.report.get("findings") or exc.report.get("errors") or []
         for f in findings:

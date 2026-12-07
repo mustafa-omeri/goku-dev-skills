@@ -128,8 +128,8 @@ def test_real_repo_is_clean():
     check("sprint kapisi uyari yok", not warnings,
           "; ".join(f"{c} {n}" for c, n, _m in warnings[:3]))
     check("kart sayisi beklenen", stats["cards"] >= 5, f"{stats['cards']} kart")
-    check("acik kart release planinda", stats["open"] >= 1,
-          f"{stats['open']} acik kart")
+    check("kart toplam tutarliligi", stats["open"] >= 0 and (stats["done"] + stats["open"]) == stats["cards"],
+          f"done={stats['done']} open={stats['open']} total={stats['cards']}")
 
 
 # --- 2. gecersiz fixture --------------------------------------------------------

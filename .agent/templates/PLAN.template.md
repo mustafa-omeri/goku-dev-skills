@@ -40,6 +40,28 @@ Feature: <doldur: Özellik Adı>
 |---|---|---|
 | <Örn. Harici Redis Cluster / Çoklu Oturum Senkronu> | <Örn. `SessionStore` arayüzü> | <Örn. Yatay pod sayısı ≥ 2 veya DAU > 5.000> |
 
+### 🎯 1.4 E2E Stratejik Değerlendirme (Hedef Kullanım, Best-Practice Eksikleri, Vizyon, Tema & Maliyet)
+> *Tier 0 önemsiz iş/bugfix (1-2 dosya, typo, minor rötuş) için yalnızca `Tier 0: Stratejik değerlendirme kapsam dışı` yazılır. Tier 1+ özellik, süreç ve mimari planlarda aşağıdaki 4 boyut zorunludur (`archive_plan.py` `check_e2e_strategic_plan_gate`).*
+
+#### 1.4.1 Bundan Sonra Kullanım Kararı (Target Operating Model / Next-State)
+- **Mevcut Durum (As-Is) -> Hedef Kullanım (To-Be):** <doldur: Bu iş bittikten sonra kullanıcı/sistem bu süreci bundan sonra nasıl kullanacak, giriş noktası (entry point) neresi olacak?>
+- **Eski Akış / Veri Geçişi & Kaldırma (Migration / Deprecation):** <doldur: Eski ekran/rota/veri nasıl taşınacak veya kaldırılacak; yetim bırakılmayacak?>
+
+#### 1.4.2 Proaktif Best-Practice Eksik Tespiti (Gap Discovery)
+| Tespit Edilen Eksik / Kör Nokta | Karar | Gerekçe / Bağlantı |
+|---|---|---|
+| <doldur: Kullanıcının söylemediği ama sektörel best-practice gereği kritik eksik (audit, yetki, rate-limit, geri alma, boş durum vb.)> | `Plana Dahil (Must-Have)` / `Ertelendi (Seam+Trigger)` / `Reddedildi` | <doldur: Neden bu karar verildi?> |
+
+#### 1.4.3 Proje Vizyonu & Tema Uyumu (`PRODUCT.md` + `DESIGN.md`)
+- **Vizyon Uyumu:** <doldur: Bu özellik projenin ana vizyonuyla (`PRODUCT.md` / `PRD`) nasıl örtüşüyor; kapsamı dağıtma riski var mı?>
+- **Tema & Tasarım Dili Bütünlüğü:** <doldur: `DESIGN.md` Living Surface / bileşen dili / mobil ergonomiyle bütünlük kararı veya 'Tier 0 / UI Kapsam Dışı'>
+
+#### 1.4.4 Maliyet & Bütçe Değerlendirmesi (FinOps / Cost Impact)
+| Maliyet Boyutu | Mevcut / Planlanan Etki | Bütçe / Charter Uyumu | Maliyet Eşiği (`Cost Trigger`) |
+|---|---|---|---|
+| **Altyapı / Cloud / Harici API** | <doldur: DB/storage büyümesi, LLM/SMS/e-posta/Edge Function birim maliyeti veya `$0`> | <doldur: Charter `budget_ceiling` / Free-Tier uyumu> | <doldur: Ücretli kademeye geçiş eşiği> |
+| **Operasyon & Bakım Yükü** | <doldur: Yeni bağımlılık, cron/queue, vendor lock-in veya bakım etkisi> | <doldur: Düşük / Orta / Yüksek> | <doldur: Yeniden mimari eşiği> |
+
 ---
 
 ## 2. 🏛️ Council Deliberation & Alternatif Yaklaşımlar (2+ Seçenek İncelemesi)
