@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "second-brain-vault": {
+      "command": "node",
+      "args": [
+        "C:\\devtools\\myProjectsAreaWS\\toolsWS\\SecondBrainVaultMCP\\dist\\index.js"
+      ],
+      "env": {
+        "VAULT_ROOT": "C:\\MyBrainZarbulat\\MyBrainForDev"
+      }
+    },
+    "myFilesystem": {
+      "command": "node",
+      "args": [
+        "C:\\devtools\\myProjectsAreaWS\\toolsWS\\MyFileSystemMCP\\dist\\index.js"
+      ],
+      "env": {
+        "ALLOWED_DIRS": "C:\\devtools\\myProjectsAreaWS\\toolsWS\\skillSetWorks",
+        "ENABLE_WRITE": "true"
+      }
+    }
+  }
+}
