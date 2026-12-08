@@ -9,7 +9,7 @@ kapi:
 
 # 📄 API Dokümantasyonu Zorunluluğu
 
-> Bu kural **backend projesinde** geçerlidir. Frontend-only projede uygulanmaz.
+> Bu kural **API / endpoint / Edge Function barındıran tüm projelerde** (Java Spring Boot, Next.js App/Pages Router, Supabase Edge Functions, FastAPI/Flask, Express/Fastify/Hono, NestJS) geçerlidir. Salt statik frontend-only projede uygulanmaz.
 
 ---
 

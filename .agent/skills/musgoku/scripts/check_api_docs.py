@@ -257,10 +257,26 @@ FASTAPI_ROUTE_RE = re.compile(
     r"@(?:app|router)\.(get|post|put|patch|delete)\(\s*[\"']([^\"']+)[\"']",
     re.IGNORECASE,
 )
+EXPRESS_ROUTE_RE = re.compile(
+    r"\b(?:app|router|fastify|server)\.(get|post|put|patch|delete)\(\s*[\"']([^\"']+)[\"']",
+    re.IGNORECASE,
+)
+NEST_CTRL_RE = re.compile(r"@Controller\(\s*(?:[\"']([^\"']*)[\"'])?\s*\)")
+NEST_METHOD_RE = re.compile(r"@(Get|Post|Put|Patch|Delete)\(\s*(?:[\"']([^\"']*)[\"'])?\s*\)")
+FLASK_ROUTE_RE = re.compile(r"@(?:app|bp|blueprint)\.route\(\s*[\"']([^\"']+)[\"']([^)]*)\)", re.IGNORECASE)
+REQ_METHOD_RE = re.compile(r"\b(?:req|request)\.method\s*===?\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']", re.IGNORECASE)
+TEST_PATH_RE = re.compile(r"(?:^|/)(?:tests?|__tests__|spec)/|\.(?:test|spec)\.|(?:^|/)test_[^/]+\.py$", re.IGNORECASE)
+
+
+def _normalize_param_syntax(route_path: str) -> str:
+    """`:id` ve `[id]` parametre biçimlerini `{id}` standardına çevirir."""
+    out = re.sub(r"\[([^\]]+)\]", r"{\1}", route_path)
+    out = re.sub(r"/:([A-Za-z_][A-Za-z0-9_]*)", r"/{\1}", out)
+    return out
 
 
 def scan_multi_stack_routes(root: Path):
-    """Next.js App Router (app/api/**/route.ts) ve FastAPI rotalarini tarar."""
+    """Next.js App/Pages Router, FastAPI, Flask, Supabase Edge, Express/Fastify/Hono ve NestJS rotalarini tarar."""
     endpoints = []
 
     # 1. Next.js App Router: app/api/**/route.{ts,js,tsx,jsx} veya src/app/api/**
@@ -275,35 +291,146 @@ def scan_multi_stack_routes(root: Path):
             if any(part in IGNORE_DIRS for part in route_file.parts):
                 continue
             rel_dir = route_file.parent.relative_to(app_root).as_posix()
-            # Next.js [id] -> {id}
-            norm_route = "/" + re.sub(r"\[([^\]]+)\]", r"{\1}", rel_dir)
+            norm_route = "/" + _normalize_param_syntax(rel_dir)
             text = route_file.read_text(encoding="utf-8", errors="replace")
             for m in NEXT_EXPORT_RE.finditer(text):
                 method = (m.group(1) or m.group(2)).upper()
                 endpoints.append((method, norm_route, route_file.name))
 
-    # 2. FastAPI: routers/ veya app/ altindaki .py dosyalari
-    for py_dir_name in ("app", "routers", "src/api"):
+    # 2. Next.js Pages Router: pages/api/**/*.{ts,js} veya src/pages/api/**
+    for base_rel in ("pages/api", "src/pages/api"):
+        api_dir = root / base_rel
+        if not api_dir.is_dir():
+            continue
+        pages_root = api_dir.parent
+        for route_file in sorted(api_dir.rglob("*")):
+            if not route_file.is_file() or route_file.suffix not in {".ts", ".js"}:
+                continue
+            rel_posix = route_file.relative_to(root).as_posix()
+            if any(part in IGNORE_DIRS for part in route_file.parts) or TEST_PATH_RE.search(rel_posix):
+                continue
+            rel_no_ext = route_file.relative_to(pages_root).with_suffix("").as_posix()
+            if rel_no_ext.endswith("/index"):
+                rel_no_ext = rel_no_ext[:-6]
+            norm_route = join_paths("/", _normalize_param_syntax(rel_no_ext))
+            text = route_file.read_text(encoding="utf-8", errors="replace")
+            methods = sorted(set(m.group(1).upper() for m in REQ_METHOD_RE.finditer(text))) or ["GET"]
+            for method in methods:
+                endpoints.append((method, norm_route, route_file.name))
+
+    # 3. Supabase Edge Functions: supabase/functions/<fn-name>/index.{ts,js}
+    sb_fn_dir = root / "supabase" / "functions"
+    if sb_fn_dir.is_dir():
+        for entry in sorted(sb_fn_dir.iterdir()):
+            if not entry.is_dir() or entry.name.startswith("_") or entry.name in IGNORE_DIRS:
+                continue
+            for idx_name in ("index.ts", "index.js"):
+                idx_file = entry / idx_name
+                if idx_file.is_file():
+                    text = idx_file.read_text(encoding="utf-8", errors="replace")
+                    route_path = f"/functions/v1/{entry.name}"
+                    methods = set(m.group(1).upper() for m in REQ_METHOD_RE.finditer(text))
+                    if not methods:
+                        methods.add("POST")
+                    for method in sorted(methods):
+                        endpoints.append((method, route_path, f"{entry.name}/{idx_name}"))
+                    break
+
+    # 4. Express / Fastify / Hono (TS/JS)
+    for js_dir_name in ("src/routes", "routes", "src/api", "server/routes", "backend/src/routes"):
+        js_dir = root / js_dir_name
+        if not js_dir.is_dir():
+            continue
+        for js_file in sorted(js_dir.rglob("*")):
+            if not js_file.is_file() or js_file.suffix not in {".ts", ".js", ".mjs", ".cjs"}:
+                continue
+            rel_posix = js_file.relative_to(root).as_posix()
+            if any(part in IGNORE_DIRS for part in js_file.parts) or TEST_PATH_RE.search(rel_posix):
+                continue
+            text = js_file.read_text(encoding="utf-8", errors="replace")
+            for m in EXPRESS_ROUTE_RE.finditer(text):
+                endpoints.append((
+                    m.group(1).upper(),
+                    join_paths(_normalize_param_syntax(m.group(2))),
+                    js_file.name,
+                ))
+
+    # 5. NestJS (*.controller.ts)
+    for base_name in ("src", "apps", "backend/src"):
+        nest_dir = root / base_name
+        if not nest_dir.is_dir():
+            continue
+        for ctrl_file in sorted(nest_dir.rglob("*.controller.ts")):
+            rel_posix = ctrl_file.relative_to(root).as_posix()
+            if any(part in IGNORE_DIRS for part in ctrl_file.parts) or TEST_PATH_RE.search(rel_posix):
+                continue
+            text = ctrl_file.read_text(encoding="utf-8", errors="replace")
+            ctrl_m = NEST_CTRL_RE.search(text)
+            prefix = ctrl_m.group(1) if (ctrl_m and ctrl_m.group(1)) else ""
+            for m in NEST_METHOD_RE.finditer(text):
+                method = m.group(1).upper()
+                sub = m.group(2) or ""
+                full_path = join_paths(prefix, _normalize_param_syntax(sub))
+                endpoints.append((method, full_path, ctrl_file.name))
+
+    # 6. FastAPI & Flask: routers/, app/, src/api/, api/ altindaki .py dosyalari
+    for py_dir_name in ("app", "routers", "src/api", "api"):
         py_dir = root / py_dir_name
         if not py_dir.is_dir():
             continue
         for py_file in sorted(py_dir.rglob("*.py")):
-            if any(part in IGNORE_DIRS for part in py_file.parts):
+            rel_posix = py_file.relative_to(root).as_posix()
+            if any(part in IGNORE_DIRS for part in py_file.parts) or TEST_PATH_RE.search(rel_posix):
                 continue
             text = py_file.read_text(encoding="utf-8", errors="replace")
             for m in FASTAPI_ROUTE_RE.finditer(text):
                 endpoints.append((m.group(1).upper(), join_paths(m.group(2)), py_file.name))
+            for m in FLASK_ROUTE_RE.finditer(text):
+                route_path = join_paths(re.sub(r"<(?:[^:>]+:)?([^>]+)>", r"{\1}", m.group(1)))
+                rest = m.group(2) or ""
+                methods = [mm.upper() for mm in re.findall(r"[\"'](GET|POST|PUT|PATCH|DELETE)[\"']", rest, re.IGNORECASE)] or ["GET"]
+                for method in methods:
+                    endpoints.append((method, route_path, py_file.name))
 
     return endpoints
 
 
-def check_git_diff_api_drift(root: Path) -> list[str]:
-    """Git calisma agacinda API controller/route degisip docs/APIs guncellenmemisse yakalar."""
+def _is_route_file(norm: str) -> bool:
+    norm_lower = norm.lower()
+    if TEST_PATH_RE.search(norm_lower):
+        return False
+    return bool(
+        (re.search(r"(?:Controller|Resource|Endpoint)\.java$", norm) and "src/main/java" in norm)
+        or re.search(r"(?:^|/)(?:src/)?app/api/.+/route\.(?:ts|js|tsx|jsx)$", norm_lower)
+        or re.search(r"(?:^|/)(?:src/)?pages/api/.+\.(?:ts|js)$", norm_lower)
+        or re.search(r"^supabase/functions/(?!_shared/)[^/]+/index\.(?:ts|js)$", norm_lower)
+        or norm_lower.endswith(".controller.ts")
+        or re.search(r"(?:^|/)(?:src/|server/|backend/src/)?(?:routes|routers|controllers|endpoints)/.+\.(?:ts|js|mjs|cjs|py|go)$", norm_lower)
+    )
+
+
+def _is_api_doc_file(norm: str) -> bool:
+    norm_lower = norm.lower()
+    return (
+        norm_lower.startswith("docs/apis/")
+        or norm_lower.startswith("docs/api/")
+        or norm_lower.endswith("api_docs.md")
+        or norm_lower.endswith("openapi.yaml")
+        or norm_lower.endswith("openapi.yml")
+        or norm_lower.endswith("openapi.json")
+        or norm_lower.endswith("swagger.json")
+        or norm_lower.endswith("swagger.yaml")
+    )
+
+
+def check_git_diff_api_drift(root: Path, since: str | None = None) -> list[str]:
+    """Git calisma agacinda (veya --since <ref>..HEAD icinde) API controller/route degisip docs/APIs guncellenmemisse yakalar."""
     if not (root / ".git").exists():
         return []
     try:
+        changed_files: list[str] = []
         proc = subprocess.run(
-            ["git", "status", "--porcelain"],
+            ["git", "status", "--porcelain", "-uall"],
             cwd=str(root),
             capture_output=True,
             text=True,
@@ -311,41 +438,41 @@ def check_git_diff_api_drift(root: Path) -> list[str]:
             errors="replace",
             timeout=5,
         )
-        if proc.returncode != 0:
-            return []
+        if proc.returncode == 0:
+            for raw_line in proc.stdout.splitlines():
+                if len(raw_line) < 4:
+                    continue
+                file_part = raw_line[3:].strip().strip('"')
+                if " -> " in file_part:
+                    file_part = file_part.split(" -> ", 1)[1].strip().strip('"')
+                norm = file_part.replace("\\", "/")
+                if norm:
+                    changed_files.append(norm)
+
+        if since:
+            diff_proc = subprocess.run(
+                ["git", "diff", "--name-only", f"{since}..HEAD"],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=5,
+            )
+            if diff_proc.returncode == 0:
+                for raw_line in diff_proc.stdout.splitlines():
+                    norm = raw_line.strip().strip('"').replace("\\", "/")
+                    if norm and norm not in changed_files:
+                        changed_files.append(norm)
 
         changed_routes: list[str] = []
         docs_updated = False
 
-        for raw_line in proc.stdout.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            parts = line.split(maxsplit=1)
-            if len(parts) < 2:
-                continue
-            file_part = parts[1].strip().strip('"')
-            if " -> " in file_part:
-                file_part = file_part.split(" -> ", 1)[1].strip().strip('"')
-            norm = file_part.replace("\\", "/")
-            norm_lower = norm.lower()
-
-            if (
-                norm_lower.startswith("docs/apis/")
-                or norm_lower.endswith("api_docs.md")
-                or norm_lower.endswith("openapi.yaml")
-                or norm_lower.endswith("openapi.json")
-                or norm_lower.endswith("swagger.json")
-            ):
+        for norm in changed_files:
+            if _is_api_doc_file(norm):
                 docs_updated = True
                 continue
-
-            is_route = (
-                (norm.endswith("Controller.java") and "src/main/java" in norm)
-                or re.search(r"(?:^|/)app/api/.+/route\.(?:ts|js|tsx|jsx)$", norm)
-                or (norm_lower.startswith("routers/") and norm_lower.endswith(".py"))
-            )
-            if is_route:
+            if _is_route_file(norm):
                 changed_routes.append(norm)
 
         if docs_updated:
@@ -359,8 +486,22 @@ def strip_decorators(path: str) -> str:
     return path.rstrip(".,;)`*_ \t")
 
 
+def find_api_doc_dirs(root: Path) -> list[Path]:
+    """docs/APIs (birincil) ve docs/api (alternatif) dizinlerini tekil olarak dondurur."""
+    dirs: list[Path] = []
+    seen: set[Path] = set()
+    for rel in ("docs/APIs", "docs/api"):
+        cand = root / rel
+        if cand.is_dir():
+            rp = cand.resolve()
+            if rp not in seen:
+                seen.add(rp)
+                dirs.append(cand)
+    return dirs
+
+
 def collect_doc_paths(root: Path):
-    """docs/APIs altinda yazili (METHOD, path) ciftleri.
+    """docs/APIs (veya docs/api) altinda yazili (METHOD, path) ciftleri.
 
     Iki yazim desteklenir:
       a) satir ici      `POST /api/v1/auth/login`
@@ -368,24 +509,22 @@ def collect_doc_paths(root: Path):
     (b) ocai'nin gercek bicimidir; yalniz (a) desteklemek 223 yanlis
     pozitif uretiyordu.
     """
-    docs_dir = root / "docs" / "APIs"
     found = []
-    if not docs_dir.is_dir():
-        return found
-    for path in sorted(docs_dir.rglob("*.md")):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        pending = None
-        for line in text.split("\n"):
-            url_match = DOC_URL_LINE_RE.search(line)
-            if url_match:
-                pending = strip_decorators(url_match.group(1))
-            method_match = DOC_METHOD_LINE_RE.search(line)
-            if method_match and pending:
-                found.append((method_match.group(1).upper(), pending))
-                pending = None
-                continue
-            for method, api_path in DOC_ENDPOINT_RE.findall(line):
-                found.append((method, strip_decorators(api_path)))
+    for docs_dir in find_api_doc_dirs(root):
+        for path in sorted(docs_dir.rglob("*.md")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            pending = None
+            for line in text.split("\n"):
+                url_match = DOC_URL_LINE_RE.search(line)
+                if url_match:
+                    pending = strip_decorators(url_match.group(1))
+                method_match = DOC_METHOD_LINE_RE.search(line)
+                if method_match and pending:
+                    found.append((method_match.group(1).upper(), pending))
+                    pending = None
+                    continue
+                for method, api_path in DOC_ENDPOINT_RE.findall(line):
+                    found.append((method, strip_decorators(api_path)))
     return found
 
 
@@ -482,7 +621,7 @@ def scan_soft_delete_warnings(root: Path) -> list[tuple[str, str]]:
     return warnings
 
 
-def check(root: Path):
+def check(root: Path, since: str | None = None):
     errors = []
     warnings = []
 
@@ -490,7 +629,7 @@ def check(root: Path):
     other_endpoints = scan_multi_stack_routes(root)
     endpoints = java_endpoints + other_endpoints
     documented = collect_doc_paths(root)
-    docs_dir = root / "docs" / "APIs"
+    api_doc_dirs = find_api_doc_dirs(root)
     allowed_methods = collect_allowed_legacy_methods(root)
     fe_violations = scan_frontend_forbidden_methods(root, allowed_methods)
     soft_delete_warns = scan_soft_delete_warnings(root)
@@ -503,6 +642,17 @@ def check(root: Path):
 
     for fname, msg in soft_delete_warns:
         warnings.append(("W3", fname, msg))
+
+    # E3: Git calisma agacinda (veya --since <ref>..HEAD) API controller/route degisip docs/APIs guncellenmedi.
+    # Erken donus oncesinde calisir: regex ile parse edilemeyen route dosyalarinda da sapmayi yakalar.
+    drift_routes = check_git_diff_api_drift(root, since=since)
+    if drift_routes:
+        errors.append((
+            "E3",
+            "docs/APIs",
+            f"Git calisma agacinda API rotasi/controller degisti ({', '.join(drift_routes[:2])}) "
+            f"ancak docs/APIs/ dokumantasyonu guncellenmedi!",
+        ))
 
     if not endpoints and not errors and not warnings:
         return errors, warnings, {"endpoints": 0, "documented": len(documented),
@@ -518,7 +668,7 @@ def check(root: Path):
                     f"(Yalniz GET ve fiil tabanli POST kullanilmalidir)",
                 ))
 
-        if not docs_dir.is_dir():
+        if not api_doc_dirs:
             errors.append(("E2", "docs/APIs",
                            f"{len(code_index)} endpoint var ama docs/APIs dizini yok"))
         else:
@@ -528,16 +678,6 @@ def check(root: Path):
                            for m, p in doc_index):
                     errors.append(("E1", "docs/APIs",
                                    f"{method} {api_path} belgelenmemis ({source})"))
-
-    # E3: Git çalışma ağacında API controller/route değişti ama docs/APIs güncellenmedi
-    drift_routes = check_git_diff_api_drift(root)
-    if drift_routes:
-        errors.append((
-            "E3",
-            "docs/APIs",
-            f"Git calisma agacinda API rotasi/controller degisti ({', '.join(drift_routes[:2])}) "
-            f"ancak docs/APIs/ dokumantasyonu guncellenmedi!",
-        ))
 
     for name in missing_tag:
         warnings.append(("W1", name, "controller sinifinda @Tag yok"))
@@ -557,13 +697,15 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="API dokumantasyonu ve POST-Only / Soft-Delete kapisi")
     parser.add_argument("--root", type=Path, default=None,
                         help="Hedef proje kok dizini (varsayilan: mevcut proje)")
+    parser.add_argument("--since", type=str, default=None,
+                        help="Commit sonrasi diff kontrolu icin git ref (orn. HEAD~1)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--verbose", action="store_true",
                         help="@Operation eksiklerini tam liste olarak yaz")
     args = parser.parse_args(argv)
 
     root = args.root.resolve() if args.root else find_project_root()
-    errors, warnings, stats = check(root)
+    errors, warnings, stats = check(root, since=args.since)
 
     if args.json:
         print(json.dumps({

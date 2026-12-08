@@ -69,6 +69,11 @@ REMEDIATION_HINTS: Dict[str, Dict[str, str]] = {
         "target_skill": "auto-heal",
         "remediation_hint": "Yeni veya değişen endpoint'i `docs/APIs/` altına ekle ve POST-Only mutasyon kuralını doğrula.",
     },
+    "PRD Senkronizasyonu (PRODUCT.md / PRD)": {
+        "root_cause_category": "DOC_SYNC",
+        "target_skill": "auto-heal",
+        "remediation_hint": "Yeni/güncellenen özellik veya tamamlanan sprint/plan durumunu `PRODUCT.md` (veya `docs/*-prd.md`) dosyasına işle (bilinçli muafiyet: `[PRD-NO-CHANGE: gerekçe]`).",
+    },
     "Tasarım Sözleşmesi (DESIGN.md)": {
         "root_cause_category": "UI_CRAFT",
         "target_skill": "ui-polish",
@@ -247,7 +252,9 @@ def detect_changed_scope(root: Path) -> Dict[str, Any]:
             ui_changed = True
         if low.endswith((".sql", ".prisma")) or "migration" in low or low.endswith("entity.java"):
             db_changed = True
-        if not is_test and any(tok in low for tok in ("/api/", "controller", "router", "routes", "endpoint", "handler")):
+        if not is_test and any(
+            tok in low for tok in ("/api/", "pages/api/", "supabase/functions/", "controller", "router", "routes", "endpoint", "handler")
+        ):
             api_changed = True
         if low.endswith(APP_CODE_EXTENSIONS) or base in APP_MANIFEST_NAMES:
             app_code_changed = True
@@ -431,6 +438,7 @@ FAST_PYTHON_GATES = [
     ("Canlı Proje Mimarisi (PROJECT_BRIEF.md)", ".agent/skills/musgoku/scripts/check_project_brief.py", []),
     ("Veritabanı Migration (DB_MIGRATIONS.md)", ".agent/skills/musgoku/scripts/check_db_migrations.py", []),
     ("API Dokümantasyonu", ".agent/skills/musgoku/scripts/check_api_docs.py", []),
+    ("PRD Senkronizasyonu (PRODUCT.md / PRD)", ".agent/skills/musgoku/scripts/check_prd_sync.py", []),
     ("Tasarım Sözleşmesi (DESIGN.md)", ".agent/skills/musgoku/scripts/check_design_contract.py", []),
     ("Tasarım Skill Sahipliği", ".agent/skills/musgoku/scripts/check_design_skills.py", []),
     ("Tasarım Anti-Slop", ".agent/skills/musgoku/scripts/check_design_slop.py", []),

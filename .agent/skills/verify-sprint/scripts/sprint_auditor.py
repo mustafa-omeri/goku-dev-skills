@@ -232,6 +232,35 @@ def audit_sprint(
                 "issues": code_issues,
             })
 
+    # 3.5. PRD ve API Dokümantasyonu Senkron Denetimi (check_prd_sync & check_api_docs)
+    musgoku_scripts_dir = Path(__file__).resolve().parents[2] / "musgoku" / "scripts"
+    for gate_file, mod_name, card_id, card_title in (
+        ("check_prd_sync.py", "_sprint_check_prd_sync", "PRD_SYNC", "PRD Senkronizasyon Denetimi"),
+        ("check_api_docs.py", "_sprint_check_api_docs", "API_DOCS_SYNC", "API Dokümantasyonu Denetimi"),
+    ):
+        gate_path = musgoku_scripts_dir / gate_file
+        if not gate_path.is_file():
+            continue
+        try:
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location(mod_name, gate_path)
+            if spec and spec.loader:
+                gate_mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(gate_mod)
+                g_errors, _g_warnings, _g_stats = gate_mod.check(root)
+                if g_errors:
+                    findings.append({
+                        "card_id": card_id,
+                        "title": card_title,
+                        "issues": [
+                            {"type": code, "msg": f"{target}: {msg}"}
+                            for code, target, msg in g_errors
+                        ],
+                    })
+        except Exception:
+            pass
+
     if run_smoke:
         smoke_script = Path(__file__).resolve().parents[2] / "smoke-test" / "scripts" / "smoke_runner.py"
         if smoke_script.is_file():

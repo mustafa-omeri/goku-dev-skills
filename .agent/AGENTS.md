@@ -35,7 +35,7 @@
 | HTML Rehberi / Süreç | `.agent/rules/development-workflow.md` | `check_user_guide.py` |
 | Frontend Bundle / SPA | `.agent/rules/frontend-bundle-limits.md` | `check_bundle_limits.py`, `check_vite_spa.py` |
 | Bug / Hata Ayıklama | `.agent/rules/bug-diagnosis-enforcement.md` | Önce kırmızı döngü |
-| Yeni Özellik / Sprint | `.agent/rules/sprint-delivery-workflow.md` | `check_sprint_board.py` |
+| Yeni Özellik / Sprint | `.agent/rules/sprint-delivery-workflow.md` | `check_sprint_board.py`, `check_prd_sync.py` |
 | Tek Dosya Gherkin Test Spec | `.agent/skills/test-spec-generator/SKILL.md` | `check_test_spec.py` |
 | Refactor / Ölü Kod | `.agent/rules/no-unused-code.md` | `tsc`, `mvn`, `check-unused.ps1` |
 | Kılavuz / Yanıt Standardı | `.agent/rules/aviation-documentation-standard.md` | `check_aviation_docs.py` |
@@ -67,7 +67,7 @@
 3. **İnteraktif HTML Rehberi (`docs/kullanici-rehberi.html`):** Anlamlı özellik sonrası güncel Command Deck şablonuna uygun güncelle; placeholder bırakma; `check_user_guide.py` yeşil olmalı.
 4. **Yanıt Standardı (`/caveman` + `FAA AC 121-24C`):** Ana ekran yanıtları ve planlar telegrafik, dolgusuz ve deterministiktir; bitmiş otonom işlem makbuzlarında (ör. `/commitx`) acil durum tablosu basılmaz (bkz. `aviation-documentation-standard.md`).
 5. **Sahte Bitti (Phantom Done) Yasağı:** 5 Katmanlı Dikey Dilim (DB → Backend/API → İstemci → UI + Skeleton → Döngü Kapanışı) kanıtlanmadan "BİTTİ" denmez; eksikse "YARIM" yaz ve `HANDOFF.md` §3 1. sıraya al. Sprint bitiminde kullanıcıya `/verify-sprint` çalıştırmayı sor (`sprint_auditor.py`, bkz. `sprint-delivery-workflow.md`).
-6. **Canlı Dosya Senkronu:** Bağımlılık/DB/altyapı değiştiyse `PROJECT_BRIEF.md` ve `DB_MIGRATIONS.md` güncelle (sahte "stabil" beyanı yasak). `knowledge-base.md` ve `HANDOFF.md`'yi güncelle.
+6. **Canlı Dosya Senkronu:** Bağımlılık/DB/altyapı değiştiyse `PROJECT_BRIEF.md` ve `DB_MIGRATIONS.md`, API/Edge Function değiştiyse `docs/APIs/`, özellik/plan/sprint teslim edildiyse PRD (`PRODUCT.md` / `docs/*-prd.md`) güncelle (sahte "stabil" beyanı yasak). `knowledge-base.md` ve `HANDOFF.md`'yi güncelle.
 7. **Sıfır-Buharlaşma & Tekillik:** Sözlü hafıza vaadi yasak; tüm görevler `HANDOFF.md` §3'e ID ile mühürlenir, araya giren iş eski planı silmez. Tamamlanan işe "Sıradaki İş" başlığı konmaz; "Sıradaki İş" yalnız bir sonraki açık işi gösterir (bkz. `handoff-session-continuity.md`).
 8. **Şeffaf Devir Raporu & Commit Teklifi:** Görev bitiminde aşağıdaki bloğu bas; çalışma ağacı kirliyse commit mesajı + tag önererek kullanıcıdan onay iste (onaysız commit/push yasak).
 
@@ -76,6 +76,7 @@
 - **Kullanıcı Test Rehberi / HTML Rehberi:** [Güncellendi mi veya "Minor rötüş / kapsam dışı"]
 - **Katman Bütünlüğü & Sprint Denetimi:** [5 Katman durumu · /verify-sprint sonucu veya "Kapsam dışı"]
 - **PROJECT_BRIEF / DB_MIGRATIONS / KB:** [Güncellenen başlıklar veya "Değişiklik yok"]
+- **PRD & API Docs Senkronu:** [Güncellenen `PRODUCT.md`/`docs/*-prd.md` & `docs/APIs/` veya "Kapsam dışı / [PRD-NO-CHANGE: ...]"]
 - **HANDOFF.md:** Kanıt metrikleri · Nerede kaldık · Yeni hata/karar
 - **Sıradaki İşler (Canlı Görev Panosu):** [1. ⏭️ ..., 2. ⬜ ... veya "Açık iş yok"]
 - **MCP / Aktif Skill / Uygulanan Kurallar:** [Kullanılanlar veya "kullanılmadı"]
@@ -111,6 +112,7 @@ Her kural front matter'da `sinif:` taşır: `OLCULEBILIR` (komut + exit kodu), `
 | Skill sözleşmesi / tetikleyici sözlüğü | `cd .agent/skills/ui-ux-pro-max/scripts/tests && python -m unittest test_skill_contracts` | [`skill-trigger-routing.md`](rules/skill-trigger-routing.md) |
 | Sprint / kanban / MVP | `python .agent/skills/musgoku/scripts/check_sprint_board.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
 | Dokümantasyon / İnteraktif Özellik HTML Rehberi | `python .agent/skills/musgoku/scripts/check_user_guide.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
+| Ürün Şartnamesi / PRD Senkronu | `python .agent/skills/musgoku/scripts/check_prd_sync.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
 | Frontend / Vite SPA | `python .agent/skills/musgoku/scripts/check_vite_spa.py` | [`vite-spa-enforcement.md`](rules/vite-spa-enforcement.md) |
 <!-- GATE-TABLE:END -->
 

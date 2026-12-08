@@ -475,7 +475,9 @@ def derive_verification_contract(plan_text: str) -> dict:
         has_app_code = True
         if low.endswith((".sql", ".prisma")) or "migration" in low or low.endswith("entity.java"):
             has_db = True
-        if any(tok in low for tok in ("/api/", "controller", "router", "routes", "endpoint", "handler", "service")):
+        if any(
+            tok in low for tok in ("/api/", "pages/api/", "supabase/functions/", "controller", ".controller.", "router", "routes", "endpoint", "handler", "service")
+        ):
             has_api = True
         if low.endswith((".tsx", ".jsx", ".vue", ".svelte", ".css", ".scss")) or "components/" in low or "pages/" in low:
             has_ui = True
@@ -500,7 +502,7 @@ def derive_verification_contract(plan_text: str) -> dict:
             if s not in required_syncs:
                 required_syncs.append(s)
     if has_app_code:
-        for s in ("HANDOFF.md", "docs/KULLANICI_TEST_REHBERI.md"):
+        for s in ("HANDOFF.md", "PRODUCT.md (veya docs/*-prd.md)", "docs/KULLANICI_TEST_REHBERI.md"):
             if s not in required_syncs:
                 required_syncs.append(s)
     else:

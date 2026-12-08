@@ -7,6 +7,8 @@ kapi:
     komut: "python .agent/skills/musgoku/scripts/check_sprint_board.py"
   - yigin: "Dokümantasyon / İnteraktif Özellik HTML Rehberi"
     komut: "python .agent/skills/musgoku/scripts/check_user_guide.py"
+  - yigin: "Ürün Şartnamesi / PRD Senkronu"
+    komut: "python .agent/skills/musgoku/scripts/check_prd_sync.py"
 ---
 
 # ⛔ KESİN KURAL: Sprint → Gherkin → Kanban → Release
@@ -166,8 +168,8 @@ Sprintteki son kartın `Yapıldı`'ya taşınması veya sprintin tamamlandığı
    - **4. Onarım Doğrulama Testleri:** 🧪 [Çalıştırılan yeni/regresyon testleri ve komutları] -> ✅ PASS.
    - **5. İkinci Denetim Sonucu:** 🎯 Yeni `/verify-sprint` çalıştırıldı -> Sıfır bulgu (Zero Findings), kart resmen `Yapıldı` sütununa taşındı ve sprint onaylandı.
    ```
-5. 🏁 **Resmi Kapanış:**
-   Audit Trail işlendikten sonra kart `Yapıldı`'ya taşınır ve kullanıcıya devir raporunda şeffaf olarak sunulur.
+5. 🏁 **Resmi Kapanış & PRD Senkronu:**
+   Audit Trail işlendikten sonra projenin PRD dosyası (`PRODUCT.md` veya `docs/**/*prd*.md`) tamamlanan `FR`/`US`/`AC` durumu ve yeni/değişen kapsamla güncellenir (`check_prd_sync.py` yeşil olmalıdır); kart `Yapıldı`'ya taşınır ve kullanıcıya devir raporunda şeffaf olarak sunulur.
 
 ---
 
@@ -372,6 +374,13 @@ Sprinti veya ilgili kartı kapatmadan önce ajan şu matrisi çıkarmak ve doğr
 ⛔ **Matriste tek bir `❌ Yok` veya `⚠️ Mock/Yarım` katman dahi varsa:**
 Kart `Yapıldı` sütununa TAŞINAMAZ. Sprint "BİTTİ" İLAN EDİLEMEZ.
 Durum `YARIM` olarak bildirilir ve eksik katman `HANDOFF.md` §3 Sıradaki İşler ve `RELEASE_PLAN.md`'ye derhal işlenir.
+
+### 6.3 PRD Senkronizasyonu Zorunluluğu (Plan & Sprint Kapanışı — `check_prd_sync.py`)
+
+Projede `PRODUCT.md` veya `docs/**/*prd*.md` dosyası varsa; yeni özellik/modül/migration eklenen, plan/walkthrough arşivlenen veya `KANBAN.md` kartı `Yapıldı` sütununa taşınan her teslimatta PRD güncellenmek **zorundadır**:
+- Tamamlanan `FR`/`US`/`AC` maddelerinin durumu (`✅ Done` / sürüm / tarih `YYYY-MM-DD`) güncellenir; yeni eklenen veya değişen kullanıcı davranışı/kapsam ilgili bölüm altına işlenir.
+- Ölçülebilir kapı: `python .agent/skills/musgoku/scripts/check_prd_sync.py` (commit sonrası denetim için `--since HEAD~1`).
+- 💡 **Bilinçli Muafiyet (Minor / Dahili Refactor):** Ürün kapsamını ve kullanıcı davranışını hiç değiştirmeyen dahili refactor veya teknik temizlik işlerinde `HANDOFF.md` içine `[PRD-NO-CHANGE: <kısa gerekçe>]` notu düşülür.
 
 ---
 

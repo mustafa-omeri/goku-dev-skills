@@ -169,7 +169,7 @@ Geliştirmeye başlamadan önce ajan sırasıyla şu adımları işletmek zorund
    - **Faz 2 (KIRMIZI TEST KANITI - Red Loop):** Önceden belirlenen dikiş noktasında (`seam`) başarısız olan test dosyası (`*.test.ts`, `*Test.java` vb.) yazılır. Test komutu terminalde çalıştırılır ve testin **KIRMIZI (FAIL)** olduğu çıktı ile kanıtlanır. Test yazılmadan ve fail ettiği gösterilmeden üretim koduna geçmek **SİSTEMATİK YASAKTIR**.
    - **Faz 3 (MİNİMAL YEŞİL KOD - Green Loop):** Yalnızca o kırmızı testi yeşile çevirecek kadar minimal üretim kodu yazılır (spekülatif/hayali kod eklenmez). Test tekrar çalıştırılır ve **YEŞİL (PASS)** olduğu kanıtlanır.
    - **Faz 4 (5 Katman Tamamlama, Tema İskeleti & UX Durumları):** Varsa DB, View/RPC, API ve UI katmanları bağlanır; seçilen `component-themes/` (`get_component.py`) veya `dashboard-theme/` şablonu uygulanır. Sayfa ve veri yükleme durumlarında **Zero-CLS Skeleton Screens UI** uygulanır (spinner yasaktır).
-   - **Faz 5 (Refactor, Sessiz Öz-Doğrulama & Kapanış):** Kod sadeleştirilir; kullanıcıya *"bitti"* demeden veya commit onayı istemeden önce `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` sessizce çalıştırılır (kapsam-duyarlı `diff_triage`, `tsc`, `mvn`, belge senkronu ve `smoke_runner`). Herhangi bir kapı `[FAIL]` dönerse ajan çıktıyı kullanıcıya ham hata olarak yansıtmadan, raporlanan `target_skill` + `remediation_hint` ile kök nedeni içeride en fazla **2 tur** onarır (2 turda kapanmazsa veya `doubt_isolation_recommended: true` ise şeffaf eskalasyon / bağımsız `code-review` devreye girer). Ardından `docs/KULLANICI_TEST_REHBERI.md` ve `HANDOFF.md` §1/§2/§3 güncellenir, KANBAN kartı `Yapıldı`'ya taşınır; çıktı olarak `walkthrough.md` üretildiğinde `python .agent/skills/musgoku/scripts/archive_plan.py --plan <walkthrough-yolu> --walkthrough --for-plan <arşivli-plan>` (plana bağlıysa `docs/plans/<plan_stem>_walkthrough.md`; sprint veya bağımsız işse `--slug <slug> --walkthrough-subdir` ile `docs/plans/walkthrough/`) çalıştırılarak repo içine mühürlenir.
+   - **Faz 5 (Refactor, Sessiz Öz-Doğrulama & Kapanış):** Kod sadeleştirilir; kullanıcıya *"bitti"* demeden veya commit onayı istemeden önce `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` sessizce çalıştırılır (kapsam-duyarlı `diff_triage`, `tsc`, `mvn`, `check_prd_sync.py`, `check_api_docs.py`, belge senkronu ve `smoke_runner`). Herhangi bir kapı `[FAIL]` dönerse ajan çıktıyı kullanıcıya ham hata olarak yansıtmadan, raporlanan `target_skill` + `remediation_hint` ile kök nedeni içeride en fazla **2 tur** onarır (2 turda kapanmazsa veya `doubt_isolation_recommended: true` ise şeffaf eskalasyon / bağımsız `code-review` devreye girer). Ardından varsa PRD (`PRODUCT.md` / `docs/*-prd.md`) ve değişen API/Edge Function için `docs/APIs/`, `docs/KULLANICI_TEST_REHBERI.md` ve `HANDOFF.md` §1/§2/§3 güncellenir, KANBAN kartı `Yapıldı`'ya taşınır; çıktı olarak `walkthrough.md` üretildiğinde `python .agent/skills/musgoku/scripts/archive_plan.py --plan <walkthrough-yolu> --walkthrough --for-plan <arşivli-plan>` (plana bağlıysa `docs/plans/<plan_stem>_walkthrough.md`; sprint veya bağımsız işse `--slug <slug> --walkthrough-subdir` ile `docs/plans/walkthrough/`) çalıştırılarak repo içine mühürlenir.
 
 ---
 
@@ -182,11 +182,12 @@ Geliştirmeye başlamadan önce ajan sırasıyla şu adımları işletmek zorund
    - **Aşama 3 (Yeşil Doğrulama):** Test çalıştırılır ve yeşile döndüğü kanıtlanır. Döngü başına tek dikey dilim (tracer bullet) ilerlenir.
 3. Kodu yaz — DRY, guard clauses, erken return, tip güvenliği.
 4. Frontend projesi ise i18n anahtarlarını **her iki dil dosyasına** ekle.
-5. Backend projesi ise API dokümantasyon dosyasını aynı değişiklikte güncelle.
+5. Backend, Next.js API, FastAPI, Express/NestJS veya Supabase Edge Function endpoint'i eklendi/güncellendiyse `docs/APIs/` dokümantasyonunu aynı değişiklikte güncelle (`check_api_docs.py` yeşil olmalı).
 6. Veritabanı şeması, tablo, kolon veya entity revizyonu yapıldıysa `DB_MIGRATIONS.md` dosyasını VE canlı mimari belgesi olan `PROJECT_BRIEF.md` (Veritabanı Modeli / Şema) dosyasını eşzamanlı (İkili Eşleme - Dual Mapping) güncelle.
 7. Yeni paket/bağımlılık (`package.json`, `pom.xml`, `requirements.txt`), yeni altyapı bileşeni veya sunucusuz işlev (Edge Function, worker, Lambda) eklendiyse `PROJECT_BRIEF.md` dosyasını aynı değişiklikte güncelle.
-8. Mevcut kodun akışını ve iş mantığını bozma; refactor'ı ayrı adımda yap (`code-review` ve `codebase-design` ilkeleriyle).
-9. Frontend projesinde yeni veya güncellenen bir arayüz (sayfa, dashboard, form, tablo, bileşen) üretiliyorsa; `frontend-design`, `ui-ux-pro-max` ve (Tailwind ise) `ui-styling` kurallarına uymak zorunludur. Tekdüze "AI-slop" arayüzler testler geçse dahi teslim edilemez (bkz. `sprint-delivery-workflow.md` §6.1).
+8. Projede PRD (`PRODUCT.md` / `docs/**/*prd*.md`) varsa ve yeni özellik, kapsam değişikliği veya sprint/plan teslimatı yapıldıysa PRD'yi aynı oturumda güncelle (`check_prd_sync.py` yeşil olmalı; kapsam dışı dahili refactor'da `HANDOFF.md` içine `[PRD-NO-CHANGE: gerekçe]` yaz).
+9. Mevcut kodun akışını ve iş mantığını bozma; refactor'ı ayrı adımda yap (`code-review` ve `codebase-design` ilkeleriyle).
+10. Frontend projesinde yeni veya güncellenen bir arayüz (sayfa, dashboard, form, tablo, bileşen) üretiliyorsa; `frontend-design`, `ui-ux-pro-max` ve (Tailwind ise) `ui-styling` kurallarına uymak zorunludur. Tekdüze "AI-slop" arayüzler testler geçse dahi teslim edilemez (bkz. `sprint-delivery-workflow.md` §6.1).
 
 ---
 
@@ -216,6 +217,7 @@ front matter `sinif:` / `kapi:` alanları.
 | Skill sözleşmesi / tetikleyici sözlüğü | `cd .agent/skills/ui-ux-pro-max/scripts/tests && python -m unittest test_skill_contracts` | [`skill-trigger-routing.md`](./skill-trigger-routing.md) |
 | Sprint / kanban / MVP | `python .agent/skills/musgoku/scripts/check_sprint_board.py` | [`sprint-delivery-workflow.md`](./sprint-delivery-workflow.md) |
 | Dokümantasyon / İnteraktif Özellik HTML Rehberi | `python .agent/skills/musgoku/scripts/check_user_guide.py` | [`sprint-delivery-workflow.md`](./sprint-delivery-workflow.md) |
+| Ürün Şartnamesi / PRD Senkronu | `python .agent/skills/musgoku/scripts/check_prd_sync.py` | [`sprint-delivery-workflow.md`](./sprint-delivery-workflow.md) |
 | Frontend / Vite SPA | `python .agent/skills/musgoku/scripts/check_vite_spa.py` | [`vite-spa-enforcement.md`](./vite-spa-enforcement.md) |
 <!-- GATE-TABLE:END -->
 
