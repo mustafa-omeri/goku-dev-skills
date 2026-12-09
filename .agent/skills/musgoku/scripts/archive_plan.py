@@ -670,6 +670,9 @@ def archive_plan(
         content = _inject_conflict_audit(content, conflict_report)
     dest_p.write_text(content, encoding="utf-8")
 
+    # T139: /plan -> Testunex makine kabul sözleşmesi (.agent/plans/acceptance-contract.json)
+    emit_acceptance_contract(content, root_p, slug=clean_slug or dest_p.stem, archived_plan_path=dest_p)
+
     src_norm = str(src_p).replace("\\", "/").lower()
     if move and src_p != dest_p and "docs/plans/" not in src_norm:
         try:
@@ -681,6 +684,65 @@ def archive_plan(
         seal_plan_to_handoff(dest_p, root_p, sprint_label=sprint_label)
 
     return dest_p
+
+
+def emit_acceptance_contract(
+    plan_content: str,
+    project_root: Path,
+    slug: str,
+    archived_plan_path: Optional[Path] = None,
+) -> Path:
+    """T139: Onaylanan plandan Testunex için makinece okunabilir `.agent/plans/acceptance-contract.json` üretir."""
+    title_m = re.search(r"^#\s+(.+)$", plan_content, re.MULTILINE)
+    feature = title_m.group(1).strip() if title_m else slug
+
+    must_behaviors: List[str] = []
+    negative_cases: List[str] = []
+    ui_states: List[str] = []
+    forbidden_patterns: List[str] = []
+
+    for line in plan_content.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        scen_m = re.match(r"^(?:Scenario(?:\s+Outline)?|Then|And)\s*:?\s*(.+)$", s, re.IGNORECASE)
+        if scen_m:
+            val = scen_m.group(1).strip()
+            if len(val) >= 8:
+                if re.search(r"(?:400|401|403|404|429|hata|error|redded|yasak|bos|empty|invalid|negatif|brute|fail)", val, re.IGNORECASE):
+                    if val not in negative_cases and len(negative_cases) < 20:
+                        negative_cases.append(val)
+                else:
+                    if val not in must_behaviors and len(must_behaviors) < 25:
+                        must_behaviors.append(val)
+        if re.search(r"\b(?:loading|skeleton|empty\s+state|error\s+state|retry|success|4\s+ux\s+durum)\b", s, re.IGNORECASE):
+            for st in ("loading", "empty", "error", "success"):
+                if re.search(rf"\b{st}\b", s, re.IGNORECASE) and st not in ui_states:
+                    ui_states.append(st)
+        if re.search(r"(?:window\.confirm|hard[\s-]?delete|localStorage|expectVisible.*body)", s, re.IGNORECASE):
+            for pat in ("window.confirm", "hard-delete", "localStorage", 'expectVisible: "body"'):
+                if pat.lower() in s.lower() and pat not in forbidden_patterns:
+                    forbidden_patterns.append(pat)
+
+    if not ui_states:
+        ui_states = ["loading", "empty", "error", "success"]
+
+    contract_data = {
+        "schema": "sb-acceptance-contract@1",
+        "project": project_root.name,
+        "feature": feature,
+        "slug": slug,
+        "plan_path": str(archived_plan_path.relative_to(project_root)).replace("\\", "/") if archived_plan_path else "",
+        "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "must_behaviors": must_behaviors,
+        "ui_states": ui_states,
+        "negative_cases": negative_cases,
+        "forbidden_patterns": forbidden_patterns,
+    }
+    out_path = project_root / ".agent" / "plans" / "acceptance-contract.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(contract_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return out_path
 
 
 def archive_walkthrough(
