@@ -40,7 +40,18 @@ if ($ProjectRoot) {
 } else {
     $root = (Resolve-Path "$PSScriptRoot\..\..\..\..").Path
 }
-Set-Location $root
+
+$javaRoot = $root
+if (-not (Test-Path (Join-Path $root "pom.xml"))) {
+    foreach ($sub in @("backend", "server", "api")) {
+        $cand = Join-Path $root $sub
+        if (Test-Path (Join-Path $cand "pom.xml")) {
+            $javaRoot = $cand
+            break
+        }
+    }
+}
+Set-Location $javaRoot
 
 function Strip-JavaComments([string]$Text) {
     return [regex]::Replace($Text, '/\*[\s\S]*?\*/|//[^\r\n]*', {
@@ -62,7 +73,7 @@ function Invoke-SpringStaticChecks([string]$RootDir, [bool]$IncludeTests, [bool]
 
     $mainFiles = if (Test-Path $mainDir) { @(Get-ChildItem -Path $mainDir -Recurse -Filter "*.java" -File) } else { @() }
     $testFiles = if ($IncludeTests -and (Test-Path $testDir)) { @(Get-ChildItem -Path $testDir -Recurse -Filter "*.java" -File) } else { @() }
-    $allJavaFiles = @($mainFiles + $testFiles)
+    $allJavaFiles = @($mainFiles) + @($testFiles)
 
     # Tum dosya iceriklerini (yorumsuz) ve kaynak dosya metinlerini tek geciste hazirla
     $fileContents = @{}
@@ -168,7 +179,7 @@ function Invoke-SpringStaticChecks([string]$RootDir, [bool]$IncludeTests, [bool]
 }
 
 if ($StaticOnly) {
-    $staticFindings = Invoke-SpringStaticChecks -RootDir $root -IncludeTests (-not $MainOnly) -CheckSlf4j $true
+    $staticFindings = Invoke-SpringStaticChecks -RootDir $javaRoot -IncludeTests (-not $MainOnly) -CheckSlf4j $true
     if ($staticFindings.Count -gt 0) {
         Write-Host "`n[FAIL] $($staticFindings.Count) kullanilmayan kod / gereksiz @Autowired bulgusu (-StaticOnly):" -ForegroundColor Red
         $staticFindings | ForEach-Object { Write-Host "  $_" }
@@ -197,7 +208,11 @@ if (-not (Test-Path $ecjJar)) {
 }
 
 # Lombok surumunu pom.xml'deki annotationProcessorPaths'ten oku
-$lombokVersion = ([xml](Get-Content pom.xml -Raw)).project.build.plugins.plugin |
+$pomPath = Join-Path $javaRoot "pom.xml"
+if (-not (Test-Path $pomPath)) {
+    throw "pom.xml bulunamadi (aranan: $root, backend/, server/, api/)"
+}
+$lombokVersion = ([xml](Get-Content $pomPath -Raw)).project.build.plugins.plugin |
     ForEach-Object { $_.configuration.annotationProcessorPaths.path } |
     Where-Object { $_.artifactId -eq "lombok" } | Select-Object -First 1 -ExpandProperty version
 $lombokJar = Join-Path $m2 "org\projectlombok\lombok\$lombokVersion\lombok-$lombokVersion.jar"
@@ -295,7 +310,7 @@ if ($result.ToolError) {
     exit 3
 }
 
-$staticFindings = Invoke-SpringStaticChecks -RootDir $root -IncludeTests (-not $MainOnly) -CheckSlf4j $false
+$staticFindings = Invoke-SpringStaticChecks -RootDir $javaRoot -IncludeTests (-not $MainOnly) -CheckSlf4j $false
 $allFindings = @($result.Findings) + @($staticFindings)
 
 if ($allFindings.Count -gt 0) {

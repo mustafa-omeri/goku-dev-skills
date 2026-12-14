@@ -1136,6 +1136,76 @@ class CouncilMergerUnitTests(unittest.TestCase):
         self.assertIn("CONDITIONAL", md)
         self.assertIn("RESEARCH_REQUIRED", md)
 
+    def test_shadcn_ui_and_cache_services_not_flagged_as_phantom(self) -> None:
+        import fa_scan
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fe = Path(tmp) / "frontend"
+            (fe / "src" / "pages").mkdir(parents=True)
+            (fe / "src" / "components" / "ui").mkdir(parents=True)
+            (fe / "src" / "services").mkdir(parents=True)
+
+            (fe / "src" / "pages" / "HomePage.tsx").write_text(
+                "import { DropdownMenu } from '../components/ui/dropdown-menu';\n"
+                "export function HomePage() { return <div><DropdownMenu /></div>; }\n",
+                encoding="utf-8",
+            )
+            (fe / "src" / "components" / "ui" / "dropdown-menu.tsx").write_text(
+                "export function DropdownMenu() { return <div />; }\n"
+                "export function DropdownMenuShortcut() { return <span />; }\n",
+                encoding="utf-8",
+            )
+            (fe / "src" / "components" / "OrphanWidget.tsx").write_text(
+                "export function OrphanWidget() { return <div>orphan</div>; }\n",
+                encoding="utf-8",
+            )
+            (fe / "src" / "services" / "settings.service.ts").write_text(
+                "export const settingsService = {\n"
+                "  load: async () => {\n"
+                "    const cached = localStorage.getItem('settings_cache');\n"
+                "    const res = await apiClient.get('/api/settings');\n"
+                "    return res ?? cached;\n"
+                "  },\n"
+                "};\n",
+                encoding="utf-8",
+            )
+            (fe / "src" / "services" / "tenant-context.service.ts").write_text(
+                "export const tenantContextService = {\n"
+                "  getActive: () => localStorage.getItem('active_tenant_id'),\n"
+                "};\n",
+                encoding="utf-8",
+            )
+            (fe / "src" / "services" / "demo-permissions.service.ts").write_text(
+                "export const demoPermissionsService = {\n"
+                "  getPerms: () => localStorage.getItem('demo_perms'),\n"
+                "};\n",
+                encoding="utf-8",
+            )
+            (fe / "src" / "services" / "phantom-prefs.service.ts").write_text(
+                "export const phantomPrefsService = {\n"
+                "  getPrefs: () => localStorage.getItem('user_prefs'),\n"
+                "};\n",
+                encoding="utf-8",
+            )
+
+            snap = fa_scan.run_scan(fe)
+            unmounted = [
+                f["attrs"]["component"]
+                for f in snap["facts"]
+                if f["code"] == "UNMOUNTED_COMPONENT"
+            ]
+            ls_locs = [
+                f["location"]
+                for f in snap["facts"]
+                if f["code"] == "LOCALSTORAGE_PHANTOM_PERSISTENCE"
+            ]
+            self.assertNotIn("DropdownMenuShortcut", unmounted)
+            self.assertIn("OrphanWidget", unmounted)
+            self.assertTrue(any("phantom-prefs.service.ts" in loc for loc in ls_locs))
+            self.assertFalse(any("settings.service.ts" in loc for loc in ls_locs))
+            self.assertFalse(any("tenant-context.service.ts" in loc for loc in ls_locs))
+            self.assertFalse(any("demo-permissions.service.ts" in loc for loc in ls_locs))
+
 
 if __name__ == "__main__":
     unittest.main()

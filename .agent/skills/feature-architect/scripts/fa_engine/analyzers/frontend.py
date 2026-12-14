@@ -566,9 +566,21 @@ class FrontendAnalyzer:
 
             # LocalStorage phantom persistence in domain services (Notification Matrix, Settings, Preferences)
             stem_low = Path(rel).stem.lower()
+            has_backend_api = bool(
+                HTTP_CALL_TYPED_RE.search(text)
+                or FETCH_CALL_RE.search(text)
+                or re.search(r"\b(?:supabase\.(?:from|rpc)|apiRequest|httpClient|apiClient)\b", text)
+            )
             if (
                 ("service" in rel.lower() or "store" in rel.lower())
-                and not any(tok in stem_low for tok in ("auth", "token", "session", "api-client", "theme", "logger", "storage"))
+                and not any(
+                    tok in stem_low
+                    for tok in (
+                        "auth", "token", "session", "api-client", "theme", "logger", "storage",
+                        "cache", "context", "demo",
+                    )
+                )
+                and not has_backend_api
             ):
                 ls_m = re.search(r"\blocalStorage\.(?:getItem|setItem)\s*\(\s*([^,\)]+)", text)
                 if ls_m:
@@ -1131,9 +1143,15 @@ class FrontendAnalyzer:
                 if cmeta["kind"] != "Component":
                     continue
                 crel = cmeta["file"]
-                if "/components/" not in f"/{crel.lower()}" or cname in {
-                    "App", "Main", "Root", "Layout", "ErrorBoundary", "Index",
-                }:
+                crel_low = f"/{crel.lower()}"
+                if (
+                    "/components/" not in crel_low
+                    or "/components/ui/" in crel_low
+                    or "/components/primitives/" in crel_low
+                    or cname in {
+                        "App", "Main", "Root", "Layout", "ErrorBoundary", "Index",
+                    }
+                ):
                     continue
                 cname_re = re.compile(rf"\b{re.escape(cname)}\b")
                 referenced_elsewhere = any(
