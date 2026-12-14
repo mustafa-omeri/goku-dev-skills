@@ -712,39 +712,49 @@ async function promptProfileSelection() {
   });
 }
 
-// Helper: Auto-detect profile from repository files
+// Helper: Auto-detect profile from repository files (including monorepo subdirs)
 function detectProjectProfile(cwd) {
   let hasBackend = false;
   let hasFrontend = false;
 
-  try {
-    const files = fs.readdirSync(cwd);
-    hasBackend = files.some((f) =>
-      f === 'pom.xml' ||
-      f === 'build.gradle' ||
-      f === 'build.gradle.kts' ||
-      f.endsWith('.csproj') ||
-      f.endsWith('.sln') ||
-      f === 'go.mod'
-    );
-
-    const pkgPath = path.join(cwd, 'package.json');
-    if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-      const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-      if (
-        deps['react'] ||
-        deps['vue'] ||
-        deps['next'] ||
-        deps['vite'] ||
-        deps['svelte'] ||
-        deps['tailwindcss'] ||
-        deps['@angular/core']
-      ) {
-        hasFrontend = true;
+  const inspectDir = (dir) => {
+    try {
+      if (!fs.existsSync(dir)) return;
+      const files = fs.readdirSync(dir);
+      if (files.some((f) =>
+        f === 'pom.xml' ||
+        f === 'build.gradle' ||
+        f === 'build.gradle.kts' ||
+        f.endsWith('.csproj') ||
+        f.endsWith('.sln') ||
+        f === 'go.mod'
+      )) {
+        hasBackend = true;
       }
-    }
-  } catch (_) {}
+
+      const pkgPath = path.join(dir, 'package.json');
+      if (fs.existsSync(pkgPath)) {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+        const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+        if (
+          deps['react'] ||
+          deps['vue'] ||
+          deps['next'] ||
+          deps['vite'] ||
+          deps['svelte'] ||
+          deps['tailwindcss'] ||
+          deps['@angular/core']
+        ) {
+          hasFrontend = true;
+        }
+      }
+    } catch (_) {}
+  };
+
+  inspectDir(cwd);
+  for (const sub of ['backend', 'server', 'api', 'frontend', 'client', 'web']) {
+    inspectDir(path.join(cwd, sub));
+  }
 
   if (hasBackend && hasFrontend) return 'fullstack';
   if (hasBackend) return 'backend';

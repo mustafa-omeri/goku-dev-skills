@@ -400,11 +400,19 @@ def _run_diff_triage_gate(root: Path, scope: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _find_manifest_dir(root: Path, filenames: tuple[str, ...], subdirs: tuple[str, ...]) -> Path | None:
+    """Kök veya monorepo alt dizinlerinde belirtilen manifest/config dosyasını arar."""
+    for base in (root, *(root / s for s in subdirs)):
+        if base.is_dir() and any((base / f).is_file() for f in filenames):
+            return base
+    return None
+
+
 def _run_tsc_gate(root: Path, scope: Dict[str, Any]) -> Dict[str, Any]:
     name = "TypeScript Tip Kontrolü (tsc)"
     cmd_str = "npx tsc --noEmit"
-    has_tsconfig = (root / "tsconfig.json").is_file()
-    if not has_tsconfig:
+    ts_dir = _find_manifest_dir(root, ("tsconfig.json",), ("frontend", "client", "web"))
+    if ts_dir is None:
         return {"name": name, "command": cmd_str, "status": "SKIPPED", "reason": "tsconfig.json yok", "exit_code": 0}
     if not scope.get("ts_changed"):
         return {"name": name, "command": cmd_str, "status": "SKIPPED", "reason": "TS dosyası değişmedi (kapsam dışı)", "exit_code": 0}
@@ -415,7 +423,7 @@ def _run_tsc_gate(root: Path, scope: Dict[str, Any]) -> Dict[str, Any]:
 
     res = subprocess.run(
         [npx_exe, "tsc", "--noEmit"],
-        cwd=str(root),
+        cwd=str(ts_dir),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -538,7 +546,8 @@ def run_gates(
         })
 
     # Java / Spring Boot kullanilmayan kod & gereksiz @Autowired kapisi (pom.xml varsa)
-    has_pom = (root / "pom.xml").is_file()
+    pom_dir = _find_manifest_dir(root, ("pom.xml",), ("backend", "server", "api"))
+    has_pom = pom_dir is not None
     check_unused_ps1 = root / ".agent" / "skills" / "musgoku" / "scripts" / "check-unused.ps1"
     if not has_pom:
         results.append({
@@ -569,7 +578,7 @@ def run_gates(
         else:
             res = subprocess.run(
                 [pwsh_exe, "-NoProfile", "-File", str(check_unused_ps1)],
-                cwd=str(root),
+                cwd=str(pom_dir),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -592,7 +601,12 @@ def run_gates(
 
     # PRD & 5 Katman Bütünlüğü (verify_prd_auditor) — yalnız uygulama kodu değiştiğinde veya --include-slow ile
     verify_prd_script = root / ".agent" / "skills" / "verify-prd" / "scripts" / "verify_prd_auditor.py"
-    is_meta_tooling_repo = (root / ".agent" / "skills-catalog.html").is_file() and not (root / "src").is_dir()
+    is_meta_tooling_repo = (
+        (root / ".agent" / "skills-catalog.html").is_file()
+        and not (root / "src").is_dir()
+        and not (root / "frontend" / "src").is_dir()
+        and not (root / "backend" / "src").is_dir()
+    )
     if (include_slow or self_check) and verify_prd_script.is_file():
         if is_meta_tooling_repo or (self_check and not scope.get("app_code_changed")):
             results.append({
@@ -635,12 +649,12 @@ def run_gates(
                     "exit_code": 0,
                 })
             else:
-                mvnw_cmd = root / ("mvnw.cmd" if sys.platform.startswith("win") else "mvnw")
+                mvnw_cmd = pom_dir / ("mvnw.cmd" if sys.platform.startswith("win") else "mvnw")
                 mvn_exe = str(mvnw_cmd) if mvnw_cmd.is_file() else (shutil.which("mvn") or "mvn")
                 mvn_args = [mvn_exe, "-B", "clean", "test-compile"]
                 res = subprocess.run(
                     mvn_args,
-                    cwd=str(root),
+                    cwd=str(pom_dir),
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
@@ -657,7 +671,8 @@ def run_gates(
                 })
 
         # Bundle limits (only if vite config exists; self_check'te yalniz ui_changed veya ts_changed ise kosar)
-        has_vite = any((root / f).is_file() for f in ("vite.config.ts", "vite.config.js", "vite.config.mjs"))
+        vite_dir = _find_manifest_dir(root, ("vite.config.ts", "vite.config.js", "vite.config.mjs"), ("frontend", "client", "web"))
+        has_vite = vite_dir is not None
         bundle_script = root / ".agent" / "skills" / "musgoku" / "scripts" / "check_bundle_limits.py"
         if has_vite and bundle_script.is_file():
             if self_check and not (scope.get("ui_changed") or scope.get("ts_changed")):

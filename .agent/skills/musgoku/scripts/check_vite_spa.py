@@ -78,10 +78,28 @@ def iter_sources(root: Path):
             yield path
 
 
+def resolve_frontend_root(root: Path) -> Path:
+    """Monorepo alt klasörlerinde (frontend/, client/, web/) package.json arar."""
+    if (root / "package.json").is_file():
+        try:
+            pkg = json.loads((root / "package.json").read_text(encoding="utf-8"))
+            deps = {**(pkg.get("dependencies") or {}), **(pkg.get("devDependencies") or {})}
+            if "vite" in deps or "next" in deps:
+                return root
+        except json.JSONDecodeError:
+            return root
+    for sub in ("frontend", "client", "web"):
+        candidate = root / sub
+        if (candidate / "package.json").is_file():
+            return candidate
+    return root
+
+
 def check(root: Path):
     errors = []
     warnings = []
 
+    root = resolve_frontend_root(root)
     package_json = root / "package.json"
     if not package_json.is_file():
         return errors, warnings, {"stack": "yok", "files": 0}

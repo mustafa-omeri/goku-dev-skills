@@ -100,6 +100,17 @@ def is_frontend_project(project_root: Path) -> bool:
     return False
 
 
+def resolve_frontend_root(project_root: Path) -> Path:
+    """Monorepo alt klasörlerinde (frontend/, client/, web/) frontend kökü arar."""
+    if is_frontend_project(project_root):
+        return project_root
+    for sub in ("frontend", "client", "web"):
+        candidate = project_root / sub
+        if candidate.is_dir() and is_frontend_project(candidate):
+            return candidate
+    return project_root
+
+
 def detect_build_command(project_root: Path) -> list[str]:
     if (project_root / "pnpm-lock.yaml").is_file():
         return ["pnpm", "build"]
@@ -211,7 +222,7 @@ def main(argv=None) -> int:
     parser.add_argument("--limit", type=float, default=None, help="Özel ham chunk boyutu sınırı (kB)")
     args = parser.parse_args(argv)
 
-    project_root = find_project_root()
+    project_root = resolve_frontend_root(find_project_root())
 
     if not is_frontend_project(project_root):
         if args.json:
