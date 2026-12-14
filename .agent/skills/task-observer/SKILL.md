@@ -245,6 +245,15 @@ This file serves as a checklist during any skill creation or updating. Before de
 
 ---
 
+## Skill Evaluation (5 Eksen)
+
+Yeni bir skill eklemeden veya mevcut bir skill'i güncellemeden önce **5 eksenli denetim**
+yapılır: kalite, güvenlik, örtüşme (overlap), uyumluluk ve etki. Örtüşme taraması
+`scout/repos.json` ve `.agent/skills/` üzerinden yürütülür; statik denetimler öncelikli,
+LLM gerektiren ağır analiz opsiyoneldir. Detay: `references/transferred_skill_evaluator.md`.
+
+---
+
 ## Periodic Comprehensive Review (Weekly Review)
 
 Every 7 days, a review can be triggered:

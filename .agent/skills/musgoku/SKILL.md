@@ -97,6 +97,8 @@ Tespit yapamazsan **kullanıcıya sor.** Tahmin yürütme.
 | Kod mimarisi / derin modül / silme testi | [`skills/codebase-design/`](../codebase-design/SKILL.md) |
 | İki eksenli kod inceleme (Standartlar vs Şartname) | [`skills/code-review/`](../code-review/SKILL.md) |
 | İş kavramı modelleme / sözlük / ADR kararı | [`skills/domain-modeling/`](../domain-modeling/SKILL.md) |
+| Bağlam çürümesi / temiz bağlamlı executor / faz döngüsü | [references/transferred_gsd_core.md](./references/transferred_gsd_core.md) |
+| Otonom döngü (ralph loop) / bitene kadar çalış / durma koşulu | [references/transferred_ralph_loop.md](./references/transferred_ralph_loop.md) → [transferred_ralph_iannuttall.md](./references/transferred_ralph_iannuttall.md) + [transferred_claude_plugins_ralph_loop.md](./references/transferred_claude_plugins_ralph_loop.md) |
 | Goku skill güncelleme / cerrahi update (`npx goku-dev-skills update`) | [`references/skill-set-update.md`](./references/skill-set-update.md) |
 
 > **Birden fazla referans gerekiyorsa hepsini oku.**

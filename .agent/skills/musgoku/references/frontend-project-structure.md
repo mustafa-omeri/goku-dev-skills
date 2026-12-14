@@ -141,6 +141,7 @@ ihtiyacı yoktur.
   (Araç seçimi projeye aittir; kural, kontrolün **otomatik** olmasıdır.)
 - Bu kurallar araç adına değil, **davranışa** bağlıdır; araç değişse de kural
   geçerlidir.
+- **Paket ekleme / güncelleme öncesi canlı sürüm teyidi:** `package.json`'a yeni JS/TS bağımlılığı eklemeden veya sürüm yükseltmeden önce hafızadan sürüm yazılmaz; `npm view <paket> version` ile güncel sürüm doğrulanır ve mevcut React/TypeScript/Vite peer uyumluluğu kontrol edilir.
 
 ## 11. Test
 
@@ -160,6 +161,7 @@ ihtiyacı yoktur.
 | Hook'un içinde doğrudan API çağrısı | Servis katmanına taşı; hook mantık yürütsün |
 | Dizin adlarında `PascalCase` veya `kebab-case` yerine karışık kullanım | Küçük harf + tire |
 | Aynı dosyanın hem `shared/` hem `features/` altında olması | Bir yer seç |
+| `package.json`'a hafızadan eski/uyumsuz paket sürümü yazmak | Kurulum öncesi `npm view <paket> version` ile doğrula |
 
 ## 13. Doğrulama
 

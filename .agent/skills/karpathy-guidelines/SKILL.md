@@ -137,6 +137,8 @@ Derived from [headroomlabs-ai/headroom](https://github.com/headroomlabs-ai/headr
 2. **Live-Zone Target:** Sıkıştırma geçmiş konuşmaları silerek değil, yalnızca en son araç çıktısına (`tool_result`, terminal stdout/stderr) ve kullanıcı komutuna uygulanır.
 3. **Pre-Context Admission Control:** Devasa ham loglar veya komut çıktıları context'e sokulmadan önce `grep` ve satır filtreleriyle upstream'de filtrelenir.
 4. **Byte-Accurate Fatal Lines:** Hata çıktıları sıkıştırılırken `FATAL`, `FAIL`, `Error:`, `Exception` ve satır numaraları karakteri karakterine korunur.
+5. **Büyük Araç Çıktısı Politikası:** Eşik üzeri (ör. 8 KB) ham çıktı bağlama alınmaz; yakala-özetle-kısalt uygulanır; görüntü/doküman/ek muaf tutulur (`references/transferred_antigravity_context_mode.md`).
+6. **Toplu Araç Çağrısı & Oturum Snapshot:** Arama/okuma/düzenlemeleri mümkün olduğunca tek çağrıda topla; oturum başında bir kez hafif workspace snapshot'ı al (`references/transferred_agy_fast.md`).
 
 Detaylı rehber:
 - **Context Compression & Headroom:** `references/context-compression-headroom.md`
