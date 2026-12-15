@@ -11,7 +11,7 @@ Bu yetenek, projenin **aktif sprinti** (`SPRINT_PLAN.md`) ve hemen öncesinde ta
 
 ## Ne Zaman Kullanılır?
 
-- **🔒 Sprint Sonu Otomatik `/verify-sprint` Sorusu (Sprint-Done Prompt):** Her sprint bittiğinde (sprintteki son kart `Yapıldı` sütununa ulaştığında veya sprintin tamamlandığı bildirildiğinde) ajan **otomatik olarak kullanıcıya `/verify-sprint` çalıştırmayı sorar** (*"Sprint tamamlandı — `/verify-sprint` kabul denetimini çalıştırayım mı?"*); kullanıcı onayladığında `sprint_auditor.py` ve denetim protokolünü yürütür.
+- **🔒 Sprint Sonu Otomatik `/verify-sprint` & Birleşik Kapanış Menüsü (Sprint-Done Prompt):** Her sprint bittiğinde (sprintteki son kart `Yapıldı` sütununa ulaştığında) ajan uzun soru yerine **numaralı tek-tuş menüsü** sunar: `[1]` önce `/verify-sprint`, yeşilse hemen `/commitx` *(Önerilen)* · `[2]` yalnız `/commitx` · `[3]` yalnız `/verify-sprint` · `[4]` bekle; kullanıcı `1` veya `3` dediğinde `sprint_auditor.py` protokolünü yürütür (`1` seçildiyse sıfır bulguda doğrudan `/commitx` ile yayını tamamlar).
 - Kullanıcı *"bu sprint bitti mi"*, *"sprinti doğrula"*, *"/verify-sprint"* veya *"sprint kabul denetimi"* dediğinde.
 - Bir sprintteki kartlar `Yapılıyor`'dan `Yapıldı`'ya taşınmadan hemen önce.
 - `RELEASE_PLAN.md` hazırlanırken ve sprint kapanış devri yapılırken.

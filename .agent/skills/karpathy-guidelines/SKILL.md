@@ -87,6 +87,10 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+**Post-Approval Completeness (Planlama ≠ İcra Dengesi):**
+- Planlama aşamasında §2 (*Simplicity First*) ve §3 (*Surgical Changes*) ile kapsamı daralt; ancak **onaylı kapsamın icrasında** karmaşıklık veya uzunluk bahanesiyle yarım teslim / tembel erteleme (*"kalanını sonraya bırakalım"*) yapma.
+- Kalıcı çözüm erişilebilirken geçici *workaround* sunma; bilinçli bir tavan seçilmesi gerekiyorsa mutlaka §2'deki `// shortcut: <tavan>, <yükseltme tetikleyicisi>` sözleşmesini kullan (`code-review/references/transferred_gstack.md` §5).
+
 ---
 
 ## 5. Council Deliberation (3-Aşamalı Konsensüs & Kör Hakemlik)

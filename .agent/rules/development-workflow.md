@@ -189,6 +189,7 @@ Geliştirmeye başlamadan önce ajan sırasıyla şu adımları işletmek zorund
 8. Projede PRD (`PRODUCT.md` / `docs/**/*prd*.md`) varsa ve yeni özellik, kapsam değişikliği veya sprint/plan teslimatı yapıldıysa PRD'yi aynı oturumda güncelle (`check_prd_sync.py` yeşil olmalı; kapsam dışı dahili refactor'da `HANDOFF.md` içine `[PRD-NO-CHANGE: gerekçe]` yaz).
 9. Mevcut kodun akışını ve iş mantığını bozma; refactor'ı ayrı adımda yap (`code-review` ve `codebase-design` ilkeleriyle).
 10. Frontend projesinde yeni veya güncellenen bir arayüz (sayfa, dashboard, form, tablo, bileşen) üretiliyorsa; `frontend-design`, `ui-ux-pro-max` ve (Tailwind ise) `ui-styling` kurallarına uymak zorunludur. Tekdüze "AI-slop" arayüzler testler geçse dahi teslim edilemez (bkz. `sprint-delivery-workflow.md` §6.1).
+11. ⛔ **Onaylı Kapsamda Tam İcra & Workaround Yasağı (Post-Approval Completeness):** Adım 2.1/2.2 onayı alındıktan sonra (veya tek atışlık `Tier 0` görevlerde) ajan, uzunluk veya karmaşıklık bahanesiyle işi yarıda bırakıp *"testleri/kalan ucu sonraya bırakalım, siz bağlayın"* diyemez; onaylı dilimi test ve dokümantasyonuyla tek seferde kapatır. Kalıcı çözüm erişilebilirken geçici yama (*workaround*) önerilmez; bilinçli mimari kısayol zorunluysa mutlaka `// shortcut: <tavan>, <yükseltme tetikleyicisi>` sözleşmesiyle işaretlenir (`karpathy-guidelines` §2 & §4). Bu ilke yalnızca **onaylı aktif kapsam/faz** içinde geçerlidir; Plan-Before-Code kapısını, `Surgical Changes` sınırını ve fazlı PRD kilitlerini (`G0..G4`) asla aşamaz.
 
 ---
 

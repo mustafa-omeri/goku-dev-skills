@@ -28,7 +28,7 @@ related_docs:
 
 ## 1. Teknoloji Yığını & Altyapı
 - **Proje Adı / Slug:** skillSetWorks (`skillSetWorks`)
-- **Paket / Sürüm:** `goku-dev-skills` v1.59.0 (`package.json`)
+- **Paket / Sürüm:** `goku-dev-skills` v1.61.0 (`package.json`)
 - **Birincil Dil:** Python 3.11 / Node.js 18+ / Markdown
 - **Frameworkler & Kütüphaneler:** Python `unittest`, `pytest`, `pytest-cov`, `argparse`, Node.js CLI runtime
 - **Veritabanı / Altyapı:** Yok (Uygulama kodu içermez; kural, skill ve dağıtım motorudur)
@@ -44,7 +44,7 @@ related_docs:
 | `.agent/rules/` | Ajan kuralları ve anayasal sözleşmeler (sinif: OLCULEBILIR/TUTUM/SUREC) | 22 kural (12 ölçülebilir, 10 kapısız) |
 | `.agent/templates/` | Projelerde açılacak living markdown ve HTML şablonları | Kök şablonları (`PROJECT_SUMMARY`, `ACCEPTANCE_TEST_SPEC` ve `KULLANICI_REHBERI.html` dahil) |
 | `bin/` | `goku-dev-skills` npm CLI paket yürütücüsü (`cli.js`) | `init`, `update`, `add`, `sync-agy` |
-| `tests/` | Depo bütünlüğü, drift, sızıntı, altın benchmark ve kural kapısı regresyon testleri | 41 test paketi (`test_self_check_gates.py`, `test_smoke_runner.py`, `test_sprint_auditor.py`, `test_gsap_init.py` ve `test_skill_pytest_suites.py` dahil) |
+| `tests/` | Depo bütünlüğü, drift, sızıntı, altın benchmark ve kural kapısı regresyon testleri | 46 test paketi (`test_ethos_completeness.py`, `test_prd_and_api_sync.py`, `test_e2e_strategic_plan.py`, `test_self_check_gates.py`, `test_smoke_runner.py`, `test_sprint_auditor.py` dahil) |
 | `scripts/` | Skill kataloğu (`generate_skills_catalog.py`) ve global Antigravity plugin senkronu (`sync_agy_global.py`) | Otomasyon araçları |
 
 ---
@@ -53,7 +53,7 @@ related_docs:
 
 | Eylem | Komut | Not |
 |---|---|---|
-| **Tam Test Paketi** | `python tests/run_all.py` | 41 regresyon paketi |
+| **Tam Test Paketi** | `python tests/run_all.py` | 46 regresyon paketi |
 | **Birleşik Kural Kapıları** | `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` | Kapsam-duyarlı öz-doğrulama |
 | **Brief Kapısı** | `python .agent/skills/musgoku/scripts/check_project_brief.py` | Mimari & diff drift denetimi |
 | **Projelere Dağıtım** | `python delivery.py` | Hedef repolara `.agent/` dağıtımı |
@@ -85,4 +85,4 @@ related_docs:
 
 ## 5. Yaşatma & Operasyonel Döngü
 - **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`, `test_self_check_gates.py`, `test_skills_catalog.py`, `test_project_summary.py`, `test_feature_architect.py`, `test_feature_architect_council.py`, `test_feature_architect_bench.py`, `test_council_workflow_integration.py`, `test_theme_skeleton_integration.py`, `test_prelaunch_security.py`, `test_clean_url_routing.py`, `test_cognitive_counsel.py`, `test_test_spec_generator.py`, `test_plan_conflict_guard.py`, `test_ui_predesign_gate.py`, `test_walkthrough_archive.py`, `test_smoke_runner.py`
-- **Son Başarılı Doğrulama:** 2026-11-30 · 40/41 test paketi (`tests/run_all.py`; `Check AGENTS Parity` dağıtım bekliyor) · `test_self_check_gates.py` 6/6 OK · `test_skill_contracts` 11/11 OK · `run_all_gates.py --self-check` 12 PASS / 8 SKIP / 0 FAIL · Skill kataloğu (53 skill, 25 slash komutu) PASS
+- **Son Başarılı Doğrulama:** 2026-12-15 · 46/46 test paketi (`tests/run_all.py`, `test_ethos_completeness.py` 5/5 ve `check_agents_parity.py` 5/5 dahil) · `run_all_gates.py --self-check` 12 PASS / 10 SKIP / 0 FAIL · `sprint_auditor.py` 38/38 kart 0 bulgu · Skill kataloğu (53 skill, 25 slash komutu, `v1.61.0`) PASS

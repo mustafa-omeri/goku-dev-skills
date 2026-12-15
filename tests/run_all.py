@@ -63,6 +63,7 @@ TEST_SCRIPTS = [
     ("Test Verify PRD Auditor", HERE / "test_verify_prd_auditor.py"),
     ("Test E2E Strategic Plan", HERE / "test_e2e_strategic_plan.py"),
     ("Test PRD & API Sync", HERE / "test_prd_and_api_sync.py"),
+    ("Test ETHOS Completeness", HERE / "test_ethos_completeness.py"),
 ]
 
 

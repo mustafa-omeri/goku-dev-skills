@@ -1254,7 +1254,7 @@ function buildOpenCodeAgentsMd(baseDirPosix, ruleNames) {
 - Resolve full rules referenced as \`.agent/rules/<file>\` from \`${baseDirPosix}/references/rules/<file>\`
 ## 3. Core Principles
 - **Plan Before Code:** Produce a clear plan before major edits; never guess when architecture has 2+ valid options.
-- **TDD & 5-Layer Vertical Slice:** Write failing seam tests first; verify DB/API/Client/UI/Loop-Closure end-to-end.
+- **TDD, 5-Layer Vertical Slice & Post-Approval Completeness:** Write failing seam tests first; verify DB/API/Client/UI/Loop-Closure end-to-end. Within approved scope, never lazily defer remaining work or ship a workaround when the real fix is within reach; mark intentional ceilings with \`// shortcut: <ceiling>, <trigger>\`.
 - **UI Craft Floor:** Follow \`DESIGN.md\`, use Skeleton screens for loading states, avoid AI slop.
 - **Strict Git Approval:** Never run \`git commit\` or \`git push\` without explicit user approval.
 - **Concise Output:** Keep prose crisp; give copy-paste commands with expected output and warnings before destructive steps.

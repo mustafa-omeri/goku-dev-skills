@@ -8,6 +8,7 @@ import argparse
 import json
 import shutil
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List
@@ -81,7 +82,7 @@ When the current working directory does **not** contain a local `./.agent/` fold
 
 - **MCP-First:** Query `second-brain-vault` (`bootstrap`, `get_project_state`, `ask`) before scanning local history files; use `context7` for library/API docs and `sequential-thinking` for 3+ step or ambiguous architecture decisions.
 - **Plan Before Code (`/plan`, `/council`):** Never write production code without a physical `.md` plan (when planning is triggered) and explicit user approval (`Proceed` vs `/seal-plan`). Use `council_ranker.py` when 2+ valid architectural options exist.
-- **TDD & 5-Layer Vertical Slice:** Write failing seam tests before implementation; verify DB/API/Client/UI/Loop-Closure completeness (never claim "done" on mock-only UI).
+- **TDD, 5-Layer Vertical Slice & Post-Approval Completeness:** Write failing seam tests before implementation; verify DB/API/Client/UI/Loop-Closure completeness (never claim "done" on mock-only UI). Within approved scope, never lazily defer remaining work or ship a workaround when the real fix is within reach; mark intentional ceilings with `// shortcut: <ceiling>, <trigger>`.
 - **UI Craft Floor:** For UI/frontend tasks, read `frontend-design` / `ui-ux-pro-max` / `ui-styling`, use Skeleton screens for data loading, and run `check_design_slop.py` when applicable.
 - **Strict Git Approval:** Never run `git commit` or `git push` without explicit user approval.
 - **Concise Output:** Use `/caveman` + `FAA AC 121-24C` (`[Step N]. [Action] -> [Expected Output]`, `⚠️ CRITICAL:` before destructive steps).
@@ -185,7 +186,19 @@ def sync_plugin(
             if dest.exists():
                 shutil.rmtree(dest)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            staging.rename(dest)
+            # Windows Defender/indexer may briefly lock a freshly populated staging dir (WinError 5).
+            last_err: PermissionError | None = None
+            for attempt in range(5):
+                try:
+                    staging.rename(dest)
+                    last_err = None
+                    break
+                except PermissionError as err:
+                    last_err = err
+                    time.sleep(0.3 * (attempt + 1))
+            if last_err is not None:
+                shutil.copytree(staging, dest, dirs_exist_ok=True)
+                shutil.rmtree(staging, ignore_errors=True)
         except Exception:
             if staging.exists():
                 shutil.rmtree(staging, ignore_errors=True)

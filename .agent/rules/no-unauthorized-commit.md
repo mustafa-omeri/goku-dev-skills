@@ -34,9 +34,12 @@ sinif: SUREC
    - Önerilen konvansiyonel commit mesajını (`feat(...)`, `fix(...)` vb.),
    - Yeni semantik tag önerisini (`vX.Y.Z`),
    - Manuel doğrulama test adımlarını
-   sunarak:
-   > *"Yapılan değişiklikler test edildi ve doğrulandı. Yukarıdaki commit mesajı ve sürüm etiketiyle commit/push işlemini başlatmamı onaylıyor musunuz?"*
-   sorusunu sormakla **YÜKÜMLÜDÜR**. Kullanıcıdan açık onay gelmeden komut çalıştırılamaz; ancak bu soru sorulmadan iş tamamlandı sayılamaz.
+   sunarak kullanıcıyı uzun yanıt yazmaya zorlamadan **numaralı tek-tuş kapanış menüsü** ile onay istemekle **YÜKÜMLÜDÜR** (kullanıcı yalnız rakamı yazarak onay verir):
+   - **`[1]` Önce `/verify-sprint`, yeşilse hemen `/commitx` (commit + tag + push)** *(Önerilen — sprint/görev kapanışı)*
+   - **`[2]` Yalnız `/commitx` (commit + tag + push)**
+   - **`[3]` Yalnız `/verify-sprint` (commit yapma)**
+   - **`[4]` Şimdilik bekle**
+   *(Sprint kapsamı olmayan ufak defect/hotfix işlerinde `[1]` yalnız `/commitx` olarak sadeleştirilebilir.)* Kullanıcıdan açık onay (`1`, `2`, `"evet"`, `"commitx"` vb.) gelmeden komut çalıştırılamaz; ancak bu menü sunulmadan iş tamamlandı sayılamaz.
 
 ## 1.1 Doğrudan Kesintisiz Yayınlama İstisnası (`commitx`, `commitle`)
 
