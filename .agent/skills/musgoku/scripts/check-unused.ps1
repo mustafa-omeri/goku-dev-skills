@@ -239,10 +239,29 @@ $FindingPattern = 'is never used|is not used|Unnecessary @SuppressWarnings'
 $NoticePattern  = 'unchecked|raw type'
 
 function Invoke-Ecj([string[]]$Sources, [string]$LogFile) {
-    & $javaExe "-javaagent:$lombokJar=ECJ" -jar $ecjJar `
-        -21 -encoding UTF-8 -proceedOnError -d none `
-        -warn:unusedImport,unusedLocal,unusedPrivate,warningToken,unchecked `
-        -cp "$lombokJar;$cp" @Sources 2>&1 | Out-File $LogFile -Encoding utf8
+    $argFile = "$LogFile.args"
+    $cpNorm = ("$lombokJar;$cp") -replace '\\', '/'
+    $argLines = @(
+        '-21'
+        '-encoding'
+        'UTF-8'
+        '-proceedOnError'
+        '-d'
+        'none'
+        '-warn:unusedImport,unusedLocal,unusedPrivate,warningToken,unchecked'
+        '-cp'
+        "`"$cpNorm`""
+    )
+    foreach ($src in $Sources) {
+        $srcNorm = $src -replace '\\', '/'
+        $argLines += "`"$srcNorm`""
+    }
+    [IO.File]::WriteAllLines($argFile, $argLines, [System.Text.UTF8Encoding]::new($false))
+    try {
+        & $javaExe "-javaagent:$lombokJar=ECJ" -jar $ecjJar "@$argFile" 2>&1 | Out-File $LogFile -Encoding utf8
+    } finally {
+        Remove-Item -Force -ErrorAction SilentlyContinue $argFile
+    }
     $log = @(Get-Content $LogFile)
     $findings = @()
     $notices = @()

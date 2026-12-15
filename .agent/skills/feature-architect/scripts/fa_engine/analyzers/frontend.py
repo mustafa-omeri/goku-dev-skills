@@ -575,10 +575,7 @@ class FrontendAnalyzer:
                 ("service" in rel.lower() or "store" in rel.lower())
                 and not any(
                     tok in stem_low
-                    for tok in (
-                        "auth", "token", "session", "api-client", "theme", "logger", "storage",
-                        "cache", "context", "demo",
-                    )
+                    for tok in ("auth", "token", "session", "api-client", "theme", "logger", "storage")
                 )
                 and not has_backend_api
             ):
@@ -1148,6 +1145,8 @@ class FrontendAnalyzer:
                     "/components/" not in crel_low
                     or "/components/ui/" in crel_low
                     or "/components/primitives/" in crel_low
+                    or "/animate-ui/" in crel_low
+                    or "/icons/" in crel_low
                     or cname in {
                         "App", "Main", "Root", "Layout", "ErrorBoundary", "Index",
                     }

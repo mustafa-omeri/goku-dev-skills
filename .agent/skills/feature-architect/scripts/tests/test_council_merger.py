@@ -1155,6 +1155,11 @@ class CouncilMergerUnitTests(unittest.TestCase):
                 "export function DropdownMenuShortcut() { return <span />; }\n",
                 encoding="utf-8",
             )
+            (fe / "src" / "components" / "animate-ui" / "icons").mkdir(parents=True)
+            (fe / "src" / "components" / "animate-ui" / "icons" / "inspection-panel.tsx").write_text(
+                "export function InspectionPanel() { return <svg />; }\n",
+                encoding="utf-8",
+            )
             (fe / "src" / "components" / "OrphanWidget.tsx").write_text(
                 "export function OrphanWidget() { return <div>orphan</div>; }\n",
                 encoding="utf-8",
@@ -1166,18 +1171,6 @@ class CouncilMergerUnitTests(unittest.TestCase):
                 "    const res = await apiClient.get('/api/settings');\n"
                 "    return res ?? cached;\n"
                 "  },\n"
-                "};\n",
-                encoding="utf-8",
-            )
-            (fe / "src" / "services" / "tenant-context.service.ts").write_text(
-                "export const tenantContextService = {\n"
-                "  getActive: () => localStorage.getItem('active_tenant_id'),\n"
-                "};\n",
-                encoding="utf-8",
-            )
-            (fe / "src" / "services" / "demo-permissions.service.ts").write_text(
-                "export const demoPermissionsService = {\n"
-                "  getPerms: () => localStorage.getItem('demo_perms'),\n"
                 "};\n",
                 encoding="utf-8",
             )
@@ -1200,11 +1193,10 @@ class CouncilMergerUnitTests(unittest.TestCase):
                 if f["code"] == "LOCALSTORAGE_PHANTOM_PERSISTENCE"
             ]
             self.assertNotIn("DropdownMenuShortcut", unmounted)
+            self.assertNotIn("InspectionPanel", unmounted)
             self.assertIn("OrphanWidget", unmounted)
             self.assertTrue(any("phantom-prefs.service.ts" in loc for loc in ls_locs))
             self.assertFalse(any("settings.service.ts" in loc for loc in ls_locs))
-            self.assertFalse(any("tenant-context.service.ts" in loc for loc in ls_locs))
-            self.assertFalse(any("demo-permissions.service.ts" in loc for loc in ls_locs))
 
 
 if __name__ == "__main__":
