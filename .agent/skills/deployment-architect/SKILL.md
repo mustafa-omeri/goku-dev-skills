@@ -1,7 +1,7 @@
 ---
 name: deployment-architect
 description: >-
-  Üretim ortamı dağıtım ve altyapı orkestratörü; VPS, PaaS, Cloud Container ve hibrit mimariler (React + Spring Boot vb.) için Nginx, SSL, .env.production, DB migration pre-deploy hook ve acil durum rollback playbook içeren 5 katmanlı DEPLOYMENT_PLAN.md üretir. Tetikleyiciler: "/deploy-plan", "deployment planı", "vps kurulumu", "prod config hazırla", "rollback planı", "hibrit dağıtım", "deploy plan". Tetiklenmez: salt imaj küçültme `production-docker-architect`'e, kod release `git-release-workflow`'e aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+  VPS/PaaS/Cloud ve hibrit mimariler için 5 katmanlı DEPLOYMENT_PLAN.md üretir. Tetikleyiciler: "/deploy-plan", "deployment planı", "vps kurulumu", "rollback planı", "deploy plan". Tetiklenmez: imaj küçültme `production-docker-architect`, release `git-release-workflow` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 ---
 
 # Dağıtım ve Altyapı Mimarı (Deployment Architect)

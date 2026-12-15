@@ -1,6 +1,7 @@
 ---
 name: design
-description: Tasarım yönlendiricisi ve çevrimdışı brief üreticisi. İstek birden fazla tasarım alanını kapsıyorsa doğru sahibi bulur; logo (55 stil, 30 palet, 25 sektör) ve kurumsal kimlik (50+ teslimat) için yazılı brief, ayrıca sosyal medya görseli akışı. Tetikleyiciler: "logo brief", "logo fikri", "kartvizit", "kurumsal kimlik", "CIP", "sosyal medya görseli", "logo brief", "corporate identity". Tetiklenmez: hazır banner ölçüsü `banner-design`'e aittir. Bu set görsel üretmez. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: >-
+  Tasarım yönlendiricisi; logo ve kurumsal kimlik briefleri ile sosyal medya akışı üretir. Tetikleyiciler: "logo brief", "kartvizit", "kurumsal kimlik", "CIP", "corporate identity". Tetiklenmez: sabit banner ölçüsü `banner-design` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 argument-hint: "[design-type] [context]"
 license: MIT
 metadata:

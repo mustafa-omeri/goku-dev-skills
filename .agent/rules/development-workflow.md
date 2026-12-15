@@ -49,128 +49,25 @@ Tetikleyici tablosu ve sınırlar: [mcp-usage-enforcement.md](./mcp-usage-enforc
 
 ## Adım 2.1 — Uygulama Planı, 3. Parti Açık Kaynak Araştırması ve Kullanıcı İnceleme/Onay Kapısı
 
-⛔ **KESİN VE NET KURAL:** İster bir sprint planı dahilinde olsun, ister sprint dışı küçük dilimlere (slice'lara) veya task listesine bölünmüş olsun:
-**"Ne yapılacağı" (what) bilinse dahi, "nasıl yapılacağı" (how) planlanmadan DOĞRUDAN KODA BAŞLAMAK KESİNLİKLE YASAKTIR.**
+> Tam detaylar (5 halka, §1.4 stratejik boyutlar, `--ui-preview` ve kardeş repo akışı): [`.agent/references/rules/development-workflow-details.md`](../references/rules/development-workflow-details.md)
 
-⛔ **Serbest Metin Plan Yasağı ve Otonom Beceri Devreye Alma (Anti-Adhoc-Planning Slop):**
-Kullanıcı işin nasıl yapılacağını sorduğunda, mimari plan istendiğinde veya yeni bir özellik geliştirme bağlamına girildiğinde; ajanın skillset kurallarından ve şablonlarından kopuk, ad-hoc, serbest metinli yüzeysel bir yapılacaklar listesi çıkarması **KESİNLİKLE YASAKTIR**.
-Ajan kullanıcının herhangi bir hatırlatma yapmasını beklemeden; `doc-coauthoring` (mimari plan ve şartname kurgusu), `musgoku` (5 katmanlı dikey dilim mimarisi), `tdd` (test odaklı faz ve dikiş noktası planlama) ve (varsa) `sprint-delivery-workflow` (Gherkin kabul kriterleri & Kanban kartları) yeteneklerini **otonom olarak (unprompted)** devreye sokar ve planını bu standart yapı taşlarıyla sunar.
+⛔ **KESİN KURAL:** "Nasıl yapılacağı" planlanmadan DOĞRUDAN KODA BAŞLAMAK YASAKTIR. Serbest metinli ad-hoc plan yasaktır; `doc-coauthoring`, `musgoku`, `tdd` ve `sprint-delivery-workflow` otonom devreye girer.
 
-Geliştirmeye başlamadan önce ajan sırasıyla şu adımları işletmek zorundadır:
-
-1. **Detaylı Uygulama Planı ("Nasıl Yapılacak?"):**
-   - 🏛️ **Mimari Alternatifler ve Konsey Eşiği (Council Deliberation Threshold):**
-     * **Eşik Kuralı (Tiered Threshold):** Geliştirilecek özellik veya modül için 2 veya daha fazla geçerli mimari yaklaşım, kütüphane seçimi veya veri modeli alternatifi varsa (örn. Zustand vs Context vs Redux, REST vs GraphQL, CSS Grid vs Flexbox layout omurgası, yeni DB şeması/ORM modeli), ajanın tek bir alternatifi dayatması **YASAKTIR**.
-     * **Körleme & Borda Oylaması:** Planda en az `Option A (Yalın/Minimalist)`, `Option B (Genişletilebilir)` ve gerekiyorsa `Option C (Hibrit)` alternatifleri çıkarılır; `council_ranker.py` / Kör Hakemlik mantığıyla artı/eksi ve Borda skoru analizi sunulur.
-     * **Eşik Altı İstisnası (Trivial Bypass):** Tek alternatifli basit bug fix'ler, tek bileşenli CSS/UI rötuşları, rutin CRUD tekrarları veya typo düzeltmeleri için Konsey toplanmaz; doğrudan `musgoku` + `tdd` icra edilir.
-     * **Birleşik Planlama Ekosistemi (Unified Planning Integration):** Planlama adımı izole bir ada değildir; Fikir Havuzu (`my-idea`) → Ürün Açığı Keşfi (`feature-architect` / `gap_scanner.py`) → Şartname & PRD (`doc-coauthoring`) → Mimari Alternatif Konseyi (`council`) → Görev Tahtası (`sprint-delivery-workflow.md` / `KANBAN.md`) → Uygulama Planı (`/plan`, `PLAN.template.md`) → TDD Dikiş Noktası & 5 Katmanlı Dilim (`development-workflow.md` Adım 2.2) zinciriyle birbirine mantıksal olarak bağlanır.
-   - **5 Katmanlı Dikey Dilim (Full-Stack Vertical Slice):** DB Şeması/Migration → Backend View/RPC → İstemci API Entegrasyonu → Arayüz/UX → Döngü Kapanışı / Admin Formu.
-   - **TDD Dikiş Noktaları (Seams) ve Kırmızı-Yeşil Fazları:** Hangi dikiş noktasında kırmızı test yazılacak, minimal geçiş kodu ne olacak.
-   - **Gherkin Kabul Kriterleri:** `Feature` ve `Scenario` (`Given ... When ... Then ...`) somut test adımları.
-   - **WIP Uyumlu Faz / Kart Dökümü:** `KANBAN.md` ve `SPRINT_PLAN.md` yapısına oturacak aşamalar (WIP limiti maksimum 3).
-   - Değişecek, oluşturulacak veya silinecek dosyalar, modül sınırları, state yönetimi ve veri akışı adımları çıkarılır.
-   - 🎯 **Reaktif Spec-Literalism Yasağı & Proaktif E2E Stratejik Planlama (`PLAN.template.md` §1.4):**
-     * Ajan yalnızca kullanıcının tarif ettiği dar kapsamı 5 katmana döküp bırakamaz. `Tier 0` (1-2 dosyalık bugfix/rötuş) dışındaki her özellik, süreç veya mimari planda 4 stratejik boyut kodlamadan önce karara bağlanır:
-       1. **Bundan Sonra Kullanım Kararı (`Next-State / Target Operating Model`):** Özellik devreye girince yeni normal kullanım akışı, kullanıcı giriş noktası (entry point) ve eski akışın/verinin geçiş veya kaldırma (migration/deprecation) kararı netleştirilir.
-       2. **Proaktif Best-Practice Eksik Tespiti (`Gap Discovery`):** Kullanıcının belirtmediği ama o iş alanında standart olması gereken kritik parçalar (audit, yetki sınırı, geri alma, rate-limit, boş durum, idempotency, erişilebilirlik vb.) tespit edilir; kapsam şişmesini önlemek için her biri 3 net karardan birine atanır: `Plana Dahil (Must-Have)` · `Ertelendi (Seam + Trigger → §1.3)` · `Reddedildi (Gerekçeli)`.
-       3. **Proje Vizyonu & Tema Uyumu (`PRODUCT.md` + `DESIGN.md`):** Özelliğin ürün vizyonuyla örtüşmesi, kapsam dağılma riski ve mevcut marka/tema/ekran diliyle stratejik bütünlüğü değerlendirilir.
-       4. **Maliyet & Bütçe Değerlendirmesi (`FinOps / Cost Impact`):** DB/depolama büyümesi, harici API/LLM/SMS/e-posta birim maliyeti, bakım/operasyon yükü, Charter `budget_ceiling` uyumu ve ücretli eşiğe geçiş tetikleyicisi (`Cost Trigger`) açıkça yazılır.
-
-2. ⛔ **Uçtan Uca Veri Döngüsü (E2E Data Lifecycle) ve 5 Zorunlu Halka:**
-   Veri üreten veya toplayan her özellik (form, bildirim, geri bildirim, kayıt vb.) için şu 5 halka planda eksiksiz tanımlanmalıdır:
-   - **Halka 1 (Üretim & UI):** Form alanları, tip kontrolü, UX durumları (submitting, success, error).
-   - **Halka 2 (Güvenlik & İstismar Kalkanı):** Public/anonim veri girişlerinde bot koruması (Honeypot / Turnstile), hız limiti (Rate Limiting), girdi sanitizasyonu (Zod) ve sınır ihlali denetimi (`security-audit` Guidance Mode — `WEB-PROTOCOL-AND-AUTH.md` & `CLIENT-SIDE.md`).
-   - **Halka 3 (İletim & API):** Verinin taşındığı endpoint, DTO/şema doğrulaması ve HTTP durum kodları (201 Created, 400 Bad Request, 429 Too Many Requests).
-   - **Halka 4 (Kalıcılık & Yetkilendirme):** Veritabanı tablosu, kolon kısıtları, migration dosyası ve RLS (Row Level Security) kuralları (ör. Anonim kullanıcılar için Strict Blind Insert: `FOR INSERT WITH CHECK (true)`, `FOR SELECT USING (false)`).
-   - **Halka 5 (Tüketim & Döngü Kapanışı - Loop Closure):** "Kullanıcıya 'Editörlerimiz inceleyecek' denip verinin unutulması yasaktır." Bu veriyi hangi rol (`content_approver`, `admin`), hangi ekrandan veya mekanizmayla (moderasyon masası, webhook, e-posta) karşılayacak?
-
-3. ⛔ **Sessiz Mock Yasağı (No Silent Mocking - Anti-Phantom Rule):**
-   - Ajanın gerçek bir backend/DB gerektiren özelliği kullanıcıya bildirmeden sessizce `localStorage`, `sessionStorage` veya in-memory state arkasına bağlayıp "bitti / çalışıyor" demesi **AĞIR İHLAL (Violation)** sayılır.
-   - Eğer sprint veya task kapsamında bilinçli olarak yalnızca UI prototip yapılıyorsa:
-     1. Kod içinde açıkça `// TODO: MOCK - NOT CONNECTED TO BACKEND` yazılmalıdır.
-     2. Arayüzde veya dev modunda açık bir "Demo/Mock Modu" uyarısı yer almalıdır.
-     3. Planda ve KANBAN kartında durum "Mock Prototip" olarak beyan edilmeli, kullanıcı onayı alınmadan asla "Tamamlandı / Canlı Özellik" olarak sunulmamalıdır.
-
-4. **Kabul Kriterleri (Acceptance Criteria & Derin Gherkin):**
-   - Yalnızca ekrandaki toast mesajını değil, ağ yanıtını (`HTTP 201`) ve veritabanı kaydını kapsayan derin kabul kriterleri belirlenir.
-
-5. **3. Parti Araç ve Kütüphane Araştırması:**
-   - Görevde harici bir kütüphane, araç, servis veya paket kullanılacaksa önceden araştırılır.
-   - ⛔ **Açık Kaynak (Open-Source) Önceliği Zorunludur:** Kapalı kaynak veya tescilli araçlar yerine öncelikle aktif geliştirilen, güvenilir lisanslı (MIT, Apache 2.0, BSD) açık kaynaklı alternatifler tercih edilir ve gerekçesi plana eklenir.
-
-6. ⛔ **Birleşik Tema/Bileşen İskeleti Sözleşmesi, UX Durumları ve 3 Cihaz Ergonomisi Planı (Theme & Responsive Viewport Contract):**
-   - Görev bir arayüz, sayfa veya bileşen içeriyorsa planda ([`theme-skeleton-matching.md`](../skills/feature-architect/references/theme-skeleton-matching.md) omurgasına uygun olarak) şu 4 unsur açıkça tanımlanmalıdır:
-     1. **Birleşik Tema ve Bileşen İskeleti Eşleşmesi:** Projenin Yaşayan Yüzey (`Living Surface` Light/Dark) modu + **16 Resmi Kilitli Tema** (`themes.css` `#01..#16`) + **55+ Doğrulanmış Bileşen Teması** (`python .agent/skills/frontend-design/scripts/get_component.py --list`: `logins`, `sidebars`, `navbars`, `menus`, `cards`, `footers`, `accordions`, `parallax`) + (varsa) **18 Doğrulanmış Dashboard Şablonu** (`catalog.json`).
-     2. **4 UX Durumu & Zero-CLS Skeleton Kasetleri:** Loading (hedef bileşen geometrisini birebir taklit eden zorunlu **Zero-CLS Skeleton Screen UI** kaseti — Profil, Metrik Kart, Tablo Satırı, Dashboard veya Form Kaseti; veri yüklemede spinner yasaktır, spinner yalnız form submit butonunda kullanılır), Empty (açıklayıcı ikon+CTA), Error (inline+çözüm) ve Action Feedback (toast/optimistic).
-     3. **3 Cihaz Ergonomisi:** Mobil (< 768px - tek sütun / Thumb Zone / Bottom Nav / kart listesi), Tablet (768px-1024px - 2 sütun / Split-View / dokunmatik aralıklar), Masaüstü (> 1024px - çok sütunlu zengin ızgara).
-     4. **Modal / Popup Davranışı:** Sayfa token'larıyla uyum, mobilde alttan açılan Bottom Sheet (Drawer) adaptasyonu ve `max-h-[85dvh]` kaydırma/klavye koruması.
-   - 🖼️ **6.1. Kod Öncesi UI/UX Ön-Tasarım Önizlemesi (`DESIGN.md` + `Before -> After` Wireframe & `--ui-preview` / `--ui-ux` 1:1 Kilit):**
-     * Frontend ekranı etkileyen her planda (`PLAN.template.md` §7.1), kod yazmadan önce `<repo-kök>/DESIGN.md` okunur (`mode`, `Surface Mode`, `colors`, `components`, `Reddedilen Varsayılanlar`) ve kapsama göre ön-tasarım taslağı kullanıcı onayına sunulur:
-       1. **Tier 0 (Bypass):** Pure backend veya tek satır CSS/typo rötuşu -> Wireframe atlanır (`Salt Backend / UI Kapsam Dışı`).
-       2. **Tier 1 — Wireframe (Tel Kafes — Varsayılan):** Plan `.md` dosyası içinde renksiz, sade **ASCII/Kutu `Before -> After` Tel Kafes** ile ekranın mevcut hali ve geliştirme sonrası yerleşimi + 4 UX durumu gösterilir.
-       3. **Tier 2 — User Flow / Site Haritası:** 2+ ekran geçişi veya yeni rota akışında `diagram-design` / Mermaid akış şeması eklenir.
-       4. **Tier 3 — Prototype / Mockup (`--ui-preview`, `--ui-ux` veya doğal dil `"--UI&UX"`):** Kullanıcı bu bayrağı belirttiğinde soyut kutu yerine **projenin mevcut gerçek ekran kodları ve `DESIGN.md` tokenları** kullanılarak tarayıcıda açılan canlı `Mevcut Gerçek Ekran <-> Planlanan Gerçek Ekran` HTML önizlemesi üretilir (`docs/plans/wireframes/`). Kullanıcı önizlemeyi onayladığında **`UI-PREVIEW-LOCK`** (hedef ekran, DOM/layout imzası ve tokenlar) plana mühürlenir ve kodlama aşamasında **birebir aynı ekran (1:1 sadakat)** garanti edilir.
-     * **Kardeş Frontend Aktarımı (`sync_sibling_handoff.py`):** Backend/diğer repodaki bir plan kardeş frontend ekranlarını etkiliyorsa kaynak planda UI etki özeti yazılır; `sync_sibling_handoff.py --ui-wireframe-expected` ile kardeş `HANDOFF.md` + `KANBAN.md` + `SPRINT_PLAN.md` görevine `[UI-ÖN-TASARIM ZORUNLU]` notu işlenir ve asıl `DESIGN.md` + Wireframe kardeş frontend reposunda çizilir.
-     * **Mühürleme Kontrolü (`/seal-plan` & `archive_plan.py`):** UI dosyası etkileyen planda `§7.1 Before -> After Wireframe` yoksa `archive_plan.py` `[WARN] [UI-WIREFRAME-MISSING]` uyarısı verir; uyarı istenmiyorsa `--allow-no-wireframe` ile geçilir.
-
-7. ⛔ **Ön Etki Analizi ve Patlama Yarıçapı Protokolü (Pre-Edit Impact Analysis & Blast Radius Scan - Sıfır Regresyon):**
-   Paylaşılan bir fonksiyon, sınıf, interface, bileşen (React/Vue/TSX component), DTO, enum, API endpoint'i veya veritabanı tablosunu/kolonunu değiştirmeden önce ajan:
-   1. İlgili sembolün adını kod tabanında aramakla (`grep` / codebase search),
-   2. Bu sembolü çağıran veya referans veren tüm dosyaları (patlama yarıçapını / blast radius) listelemekle,
-   3. Değişikliğin çağıran dosyaları kırıp kırmayacağını analiz etmekle ve kırıyorsa, tüm çağıranları **aynı çoklu-dosya düzenleme bloğunda (aynı işlemde)** güncellemekle YÜKÜMLÜDÜR.
-   4. "Derleyici zaten yakalar" diyerek körlemesine düzenleme yapmak yasaktır; semantik, tip ve çalışma zamanı (runtime) sözleşmeleri korunmalıdır.
-
-8. ⛔ **Dikiş Noktaları (Seams) ve Hata Teşhis / TDD Protokolü:**
-   - Testler yalnızca önceden belirlenen genel arayüz dikiş noktalarında (`seam`) yazılır; iç uygulama detaylarına bağlanamaz.
-   - Hata ayıklama veya çökme düzeltmelerinde kod değiştirmeden önce [`bug-diagnosis-enforcement.md`](./bug-diagnosis-enforcement.md) gereğince hatayı kanıtlayan kırmızı geri bildirim döngüsü (Aşama 1) zorunludur.
-   - Kod incelemelerinde [`code-review`](../skills/code-review/SKILL.md) iki eksenli (Standartlar vs Şartname) paralel denetim işletilir; sızma testi, zafiyet avcılığı ve güvenlik sınır denetimlerinde [`security-audit`](../skills/security-audit/SKILL.md) devreye girer.
-
-9. **Kullanıcıya Sunum, Değişiklik/Review Şansı ve Açık Onay:**
-   - Hazırlanan plan kullanıcıya sunulur.
-   - Kullanıcıya planı inceleme, revize etme veya değişiklik talep etme fırsatı verilir.
-   - ⛔ **Kullanıcıdan açık onay ("onay", "başla", "uygun" vb.) alınmadan Adım 3 (Geliştir) aşamasına KESİNLİKLE GEÇİLEMEZ.**
+1. **Uygulama Planı (Council Deliberation Threshold):** 2+ mimari alternatifte `council` (`Option A`, `Option B`, `Option C` + Borda; tek alternatifte trivial bypass). Plan şunları içerir: **5 Katmanlı Dikey Dilim** (DB → Backend → Client → UI → Loop Closure), **TDD Dikiş Noktaları (`seam`)**, **Gherkin Kabul Kriterleri**, **WIP ≤ 3 faz dökümü**, **E2E 5 Halka** ve **§1.4 Stratejik Boyutlar** (`Next-State`, `Gap Discovery`, `PRODUCT.md`/`DESIGN.md`, `FinOps`).
+2. **Sessiz Mock Yasağı:** Gerçek DB/backend gerektiren işi bildirmeden `localStorage`/mock arkasına bağlamak ihlaldir; prototipte `// TODO: MOCK - NOT CONNECTED TO BACKEND` zorunludur.
+3. **3. Parti & Açık Kaynak Önceliği:** MIT/Apache 2.0/BSD açık kaynak alternatifler önceliklidir.
+4. **Tema/UX/Wireframe Planı:** UI işlerinde `DESIGN.md`, `theme-skeleton-matching.md`, `get_component.py`, 4 UX durumu, Zero-CLS Skeleton Screen UI, 3 cihaz ergonomisi ve Tier 1 `Before -> After` Wireframe (veya `--ui-preview` Tier 3 `UI-PREVIEW-LOCK`) tanımlanır.
+5. **Pre-Edit Impact & Blast Radius:** Paylaşılan sembolü değiştirmeden önce `grep` ile tüm çağıranlar bulunur ve aynı işlemde güncellenir; bug fix'te önce kırmızı döngü kurulur.
+6. **Açık Onay Kapısı:** Plan sunulup kullanıcıdan açık onay alınmadan Adım 3'e geçilmez.
 
 ---
 
 ## Adım 2.2 — Çoklu Araç Plan Modu (`/plan` — Antigravity IDE, Antigravity CLI, Claude Code, OpenCode, Genel CLI) ve Proceed İcra Protokolü
 
-İster **Antigravity IDE** görsel arayüzünde, ister **Antigravity CLI (`agy`)**, **Claude Code (`claude`)**, **OpenCode (`opencode`)** veya **Genel Terminal/CLI** ortamlarında planlama modunda (`/plan`, `agy plan`, `opencode plan` veya plan talebiyle) çalışılsın; sistemin yerleşik planlama akışları ile codebase kurallarımız arasında tam deterministik ve araç-bağımsız (tool-agnostic) bir köprü kurması ZORUNLUDUR:
-
-1. **Zorunlu Plan Şablonu, Fiziksel `.md` Dosyası ve FAA AC 121-24C Standardı (`.agent/templates/PLAN.template.md`):**
-   - ⛔ **Sohbet Çıktısı Plan Yasağı (No Chat-Only Plan Rule):** Kullanıcı `/plan`, `/council` komutu verdiğinde veya plan istendiğinde plan **ASLA yalnız sohbet/terminal metni olarak basılıp bırakılamaz**; her plan mutlaka kendi fiziksel `.md` dosyasında üretilir ve ana ekrana `/caveman` + `FAA AC 121-24C` özeti ile dosya bağlantısı verilir.
-   - **FAA AC 121-24C Plan Yönergeleri:** Plan içindeki tüm uygulama ve doğrulama yönergeleri `FAA AC 121-24C Dokümantasyon Standardı` (`[Adım N]. [Eylem] -> [Beklenen Çıktı]`, yıkıcı adımdan önce `⚠️ CRITICAL:`, sonda `🚨 Ditching & Emergency Exit` tablosu) ile yazılır (`check_aviation_docs.py` ile doğrulanır).
-   - Standart alanları (`Goal Description`, `User Review Required`, `Open Questions`, `Proposed Changes`, `Verification Plan`), **Council Deliberation**, **5 Katmanlı Dikey Dilim Mimarisi**, **Tema ve Bileşen İskeleti Sözleşmesi**, **TDD Kırmızı-Yeşil Dikiş Noktaları**, **Deterministik `[DOM]-[TIP]-[NO]` Görev Kimlikleri** ve **Sprint/KANBAN Durumunu** içeren [`.agent/templates/PLAN.template.md`](../templates/PLAN.template.md) şablonuna göre üretilir.
-   - **Taslak Depolama Konumu Fallback'i:** Antigravity IDE/CLI altında taslak plan `<artifact-dir>/<plan_name>.md` olarak yazılır; Claude Code, OpenCode veya `<artifact-dir>` bulunmayan CLI ortamlarında `.agent/plans/<plan_name>.md` içine kaydedilir. **Plan kullanıcı tarafından onaylandığında ise aşağıdaki Faz 0 ile kesinlikle proje içi `docs/plans/` dizinine arşivlenir.**
-   - ⛔ **Serbest Metin, Tema İskeletsiz ve TDD'siz Plan Yasağı:** TDD fazları, dikiş noktası (`seam`), tema/bileşen iskeleti sözleşmesi ve 5 katmanlı dilim içermeyen bir plan üretmek **AĞIR İHLALDİR (Anti-Adhoc-Planning Slop)**.
-   - **Second Brain `/plan` Danışma ve Anayasal Geri Yazım Protokolü (`consult_plan` + `verify_plan_completeness`):**
-     1. *Tier 0 Trivial Bypass:* 1–2 dosyalık yazım hatası, salt CSS düzeltmesi veya tek satırlık deterministik bugfix için `consult_plan` atlanır.
-     2. *Sessiz Charter & Playbook Konsültasyonu:* Özellik/mimari planlarında `.mcp.json` içinde `second-brain-vault` varsa kullanıcıya soru bombardımanı yapılmadan önce `consult_plan` çağrılır ve çıktı `.agent/plans/sb-consult-plan.json` olarak kaydedilir.
-     3. *Yorgunluk Kalkanı & Tamlık Kapısı:* `PLAN.template.md` §1.1 (`Tek Yönlü Kapılar`), §1.2 (`[SB-Karar]` / `[SB-Çatışma]` / `[Varsayım]`) ve §1.3 (`Seam + Upgrade Trigger`) bölümleri doldurulur; kullanıcıya sunulmadan önce `verify_plan_completeness` çalıştırılır (`NEEDS_E2E_CLARITY` bulguları kapatılır).
-     4. *Anayasal 3 Katmanlı Geri Yazım (`SECONDBRAIN_READONLY` Korunur):* Kod ajanı Vault'a asla doğrudan yazmaz. Plan onaylandığında kararlar 3 katmanda filtrelenir (`Görev/UI Detayı = Atla`, `Proje ADR` ve `Global Playbook Kural Adayı`), kullanıcıya 3–4 satırlık diff onayı sunulur ve yalnızca `<repo-kök>/knowledge-base.md` dosyasına yapılandırılmış `### Mimari Karar (ADR)` / `### Playbook Kural Adayı` bloğu olarak işlenir (Vault hasadı `plan-karar-hasatcisi.py` sorumluluğundadır).
-     5. *Eksik veya Taslak Charter Kapanışı (`charter_status: missing | partial`):* `consult_plan` Charter'ı eksik/taslak dönerse `/plan` §1.1 `Tek Yönlü Kapılar` bölümüne **`CHARTER_ONAYI`** (`stage / default_tier / budget_ceiling`) eklenir. Onay alındığında ya kullanıcı onayıyla `init_project({ ensureCharter: true, stage, tier, budget })` çalıştırılır ya da `<repo-kök>/knowledge-base.md` içine `### Proje Anayasası (Charter) [scope: project]` bloğu işlenir (`plan-karar-hasatcisi.py` bunu Vault `PROJECT.md`'ye mühürler).
-     6. *Proaktif Bilgi-Boşluğu Mülakatı & Makine Kabul Sözleşmesi (`T136`/`T139`):* `consult_plan` / `diagnose_knowledge_gaps` çıktısında `CRITICAL` veya `HIGH` seviyede `knowledge_gaps` varsa ajan varsayım uydurmadan önce kullanıcıya 3–5 maddelik net mülakat sorularını sorar. Plan onaylandığında `archive_plan.py` otomatik olarak `.agent/plans/acceptance-contract.json` (`sb-acceptance-contract@1`) makine sözleşmesini üretir; Testunex taraması bu sözleşmedeki karşılanmayan maddeleri `PLAN_IMPLEMENTATION_GAP` olarak raporlar.
-
-2. ⛔ **2-MODLU PLAN ONAY & PROCEED İCRA PROTOKOLÜ (Dual-Mode Approval — `/seal-plan` vs `Proceed`):**
-   Plan kullanıcıya sunulduktan sonra kullanıcı iki farklı onay modundan birini seçebilir; her iki modda da kod yazılmadan önce **Faz 0** işletilir:
-   - **Mod A — Yalnızca Mühürle & Sıraya Al (`/seal-plan`, `"planı mühürle"`, `"mühürle"`, `"bunları plana dahil et"`, `"todo olarak ekle"`, `"listeye ekle"`, `"sıraya al"`, `"sonraya bırak"`, `"backlog'a al"`, `"kuyruğa ekle"`, `"kodlama yapma, yapıya dağıt"`):**
-     * Kullanıcı planı onaylayıp yapının içine dağıtmak istiyor ancak araya başka iş/sprint koyacağı için geliştirmeyi hemen başlatmak istemediğinde kullanılır.
-     * Yalnızca **Faz 0** çalıştırılır: `python .agent/skills/musgoku/scripts/archive_plan.py --plan <plan-yolu> --slug <slug> --seal-handoff --sprint-label "<Sprint/Faz>"` ile plan `docs/plans/` altına arşivlenir, görevler `HANDOFF.md` §3 `Gelecek Fazlar` panosuna `⬜ Bekliyor` olarak ve varsa `KANBAN.md` `Bekliyor` sütununa (ayrıca kardeş repo etkileniyorsa `sync_sibling_handoff.py` ile kardeş `HANDOFF.md`'ye) işlenir.
-     * **KODA DOKUNULMAZ:** Üretim kodu (`src/**`), migration veya Faz 1..5 adımları başlatılmaz ve ajan durur. Kullanıcı daha sonra istediği oturumda (`"Sprint X'i başlat"` / `"<ID> görevini başlat"`) tetiklediğinde `HANDOFF.md` ve `docs/plans/` referansından doğrudan Faz 1 ile yürütme başlatılır.
-   - **Mod B — Onayla & Hemen Geliştir (`Proceed`, `"planı uygula"`, `"onaylıyorum"`, `"devam et"`, `"başla"`):**
-     * Kullanıcı Antigravity IDE'de "Proceed" butonuna bastığında veya CLI/terminalde başlangıç onayı verdiğinde; ajan **ASLA VE KESİNLİKLE** doğrudan kaynak kod (`src/**`) yazmaya başlayamaz! Önce **Faz 0 (Onay Sonrası Mühürleme)**, ardından **Faz 1..5** sırasıyla işletilmek zorundadır:
-   - **Faz 0 (Onay Sonrası Plan Arşivi, HANDOFF & Sprint Mühürleme — Koda Dokunmadan Önce Zorunlu):**
-     1. **Ön-Mühürleme Çakışma, Wireframe & E2E Strateji Kalkanı (`plan_conflict_guard.py`, `check_ui_predesign_plan`, `check_e2e_strategic_plan_gate`) & `docs/plans/` Altına Arşivleme:** Onaylanan plan dosyası (`<artifact-dir>/<plan>.md` veya `.agent/plans/<plan>.md`) tek satır kod yazılmadan önce `python .agent/skills/musgoku/scripts/archive_plan.py --plan <plan-yolu> --slug <slug>` komutuyla `docs/plans/plan_<slug>_<YYYYMMDD_HHMMSS>.md` olarak kopyalanır (kaynak IDE artifact'ı korunur; UI planında wireframe yoksa `[WARN] [UI-WIREFRAME-MISSING]`, `Tier 1+` planda `§1.4` eksik/placeholder ise `[WARN] [E2E-STRATEGY-MISSING]` basılır — strict kilit için `--strict-e2e`, bilinçli istisna için `--allow-no-wireframe` / `--allow-no-e2e-strategy` kullanılır).
-     2. **`HANDOFF.md` §3 Canlı Görev Panosuna İşleme:** Plandaki tüm görev adımları deterministik `[DOM]-[TIP]-[NO]` kimlikleri ve taşınan `docs/plans/plan_<slug>_<YYYYMMDD_HHMMSS>.md` dosya referansı verilerek `HANDOFF.md` §3 canlı panosuna (WIP maks 3 aktif, kalanlar Gelecek Fazlar / Backlog tablosuna) kaydedilir.
-     3. **Sprint & KANBAN Açılışı / Güncellemesi:** Çok adımlı veya mimari kapsamlı planlarda (`>= 2` görev / migration / yeni modül) proje kökünde `SPRINT_PLAN.md`, `KANBAN.md` ve `RELEASE_PLAN.md` yoksa `.agent/templates/` altındaki şablonlardan oluşturulur; varsa plan referansıyla güncellenir.
-     4. **Kardeş Uygulama (Cross-Repo) Handoff, Süreç Senkronu & Topolojiye Göre Yürütme Sahipliği Kapısı:** Eğer onaylanan plan kardeş uygulamada (sibling/peer repo) da geliştirme gerektiriyorsa (dizin fark etmeksizin kardeş `HANDOFF.md` ve süreç dosyaları `KANBAN.md`/`SPRINT_PLAN.md`/`RELEASE_PLAN.md` güncellenir):
-        - `python .agent/skills/musgoku/scripts/sync_sibling_handoff.py --sibling-root <kardeş-yol> --source-root . --plan <arşivlenen-plan-yolu> --task-id <ID> --task-title "<Başlık>" --summary "<Sözleşme/Kapsam>"` (kardeş frontend UI etkiliyorsa `--ui-wireframe-expected` ekle) çalıştırılarak kardeş uygulamanın `HANDOFF.md` dosyasına **`<kaynak-proje> projesindeki <plan-yolu> plan dosyası referansına göre`** ibaresiyle gerekli bilgiler işlenir.
-        - **Aynı Dizin / Çalışma Alanında (`SAME_AGENT_ALLOWED`):** Skill'ler projelere göre yüklendiği için aynı kod ajanı süreci ilerletebilir.
-         - **Farklı Dizinde (`ASK_USER_PREFER_SIBLING_AGENT`):** Öncelik her projenin kendi kod ajanının ilgili geliştirmeyi yapmasıdır; kardeş reponun koduna dokunmadan önce kullanıcıya açıkça *"Kardeş proje farklı dizinde yer alıyor; öncelik kardeş projenin kendi kod ajanındadır. Kardeş uygulamadaki geliştirmeyi kendi kod ajanı mı yapsın, yoksa ben mi devralayım?"* sorulur; kardeş AI Agent seçilirse kardeş reponun koduna dokunulmaz.
-   - **Faz 1 (Gherkin & KANBAN Başlangıcı):** `docs/specs/<kart-id>.feature` senaryosu hazırlanır (veya doğrulanır); `KANBAN.md` kartı `Bekliyor`'dan `Yapılıyor`'a çekilir (WIP kontrolü yapılır).
-   - **Faz 2 (KIRMIZI TEST KANITI - Red Loop):** Önceden belirlenen dikiş noktasında (`seam`) başarısız olan test dosyası (`*.test.ts`, `*Test.java` vb.) yazılır. Test komutu terminalde çalıştırılır ve testin **KIRMIZI (FAIL)** olduğu çıktı ile kanıtlanır. Test yazılmadan ve fail ettiği gösterilmeden üretim koduna geçmek **SİSTEMATİK YASAKTIR**.
-   - **Faz 3 (MİNİMAL YEŞİL KOD - Green Loop):** Yalnızca o kırmızı testi yeşile çevirecek kadar minimal üretim kodu yazılır (spekülatif/hayali kod eklenmez). Test tekrar çalıştırılır ve **YEŞİL (PASS)** olduğu kanıtlanır.
-   - **Faz 4 (5 Katman Tamamlama, Tema İskeleti & UX Durumları):** Varsa DB, View/RPC, API ve UI katmanları bağlanır; seçilen `component-themes/` (`get_component.py`) veya `dashboard-theme/` şablonu uygulanır. Sayfa ve veri yükleme durumlarında **Zero-CLS Skeleton Screens UI** uygulanır (spinner yasaktır).
-   - **Faz 5 (Refactor, Sessiz Öz-Doğrulama & Kapanış):** Kod sadeleştirilir; kullanıcıya *"bitti"* demeden veya commit onayı istemeden önce `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` sessizce çalıştırılır (kapsam-duyarlı `diff_triage`, `tsc`, `mvn`, `check_prd_sync.py`, `check_api_docs.py`, belge senkronu ve `smoke_runner`). Herhangi bir kapı `[FAIL]` dönerse ajan çıktıyı kullanıcıya ham hata olarak yansıtmadan, raporlanan `target_skill` + `remediation_hint` ile kök nedeni içeride en fazla **2 tur** onarır (2 turda kapanmazsa veya `doubt_isolation_recommended: true` ise şeffaf eskalasyon / bağımsız `code-review` devreye girer). Ardından varsa PRD (`PRODUCT.md` / `docs/*-prd.md`) ve değişen API/Edge Function için `docs/APIs/`, `docs/KULLANICI_TEST_REHBERI.md` ve `HANDOFF.md` §1/§2/§3 güncellenir, KANBAN kartı `Yapıldı`'ya taşınır; çıktı olarak `walkthrough.md` üretildiğinde `python .agent/skills/musgoku/scripts/archive_plan.py --plan <walkthrough-yolu> --walkthrough --for-plan <arşivli-plan>` (plana bağlıysa `docs/plans/<plan_stem>_walkthrough.md`; sprint veya bağımsız işse `--slug <slug> --walkthrough-subdir` ile `docs/plans/walkthrough/`) çalıştırılarak repo içine mühürlenir.
+1. **Fiziksel `.md` Plan & FAA AC 121-24C:** Plan **ASLA yalnız sohbet çıktısı olarak** bırakılmaz; `.agent/templates/PLAN.template.md` + `FAA AC 121-24C` standardıyla `<artifact-dir>/` (IDE/CLI) veya `.agent/plans/` içine yazılır (`check_aviation_docs.py`). Tier 1+ işlerde `consult_plan` + `verify_plan_completeness` çalıştırılır (Vault'a yazılmaz, ADR/Playbook adayları `knowledge-base.md`'ye işlenir).
+2. **2-Modlu Onay (`/seal-plan` vs `Proceed`):**
+   - **Mod A (`/seal-plan`, `"mühürle"`, `"bunları plana dahil et"`, `"todo olarak ekle"`, `"sıraya al"`):** Yalnız Faz 0 (`archive_plan.py --plan <plan> --slug <slug> --seal-handoff`) çalışır; `docs/plans/` + `HANDOFF.md` §3 + `KANBAN.md` mühürlenir, **koda dokunulmaz**.
+   - **Mod B (`Proceed` / `"onaylıyorum"` / `"başla"`):** Önce **Faz 0** (`archive_plan.py`, `HANDOFF.md` §3, `KANBAN.md`, varsa `sync_sibling_handoff.py` — farklı dizinde `ASK_USER_PREFER_SIBLING_AGENT`), sonra sırasıyla **Faz 1** (Gherkin + KANBAN `Yapılıyor`), **Faz 2** (Red Loop — seam testi FAIL), **Faz 3** (Green Loop — minimal PASS), **Faz 4** (5 katman + Skeleton UI) ve **Faz 5** (`python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` maks 2 tur onarım, PRD/API docs/`HANDOFF.md` senkronu, `archive_plan.py --walkthrough`).
 
 ---
 
@@ -399,7 +296,7 @@ Ayrıntı: [no-unauthorized-commit.md](./no-unauthorized-commit.md) ·
 ## Her zaman geçerli kurallar
 
 1. Oturum köprüsü — `HANDOFF.md` okunmadan kod yazılmaz.
-2. Tasarım/UI talebi → üç tasarım skill'i birlikte okunur.
+2. Tasarım/UI talebi → görev tipine göre birincil tasarım skill'i okunur (yalnız `/ui-polish`/redesign'da birlikte).
 3. Frontend projesi → i18n ve bundle bütçesi kuralları atlanmaz.
 4. Backend projesi → `mvn test-compile` ve API dokümantasyonu atlanmaz.
 5. Mevcut kodun akışı ve iş mantığı bozulmadan revize edilir.

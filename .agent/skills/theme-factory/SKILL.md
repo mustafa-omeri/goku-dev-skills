@@ -1,6 +1,7 @@
 ---
 name: theme-factory
-description: Hazır renk ve font paleti sağlayıcısı: 10 küratörlü tema (hex paleti + başlık/gövde font eşleşmesi) her çıktıya uygulanabilir, gerekirse sıfırdan yeni tema de üretilir. Tetikleyiciler: "hangi tema", "palet öner", "renk seti uygula", "font eşleşmesi", "apply a theme", "color palette", "which fonts", "preset theme". Tetiklenmez: ürüne özel palet `ui-ux-pro-max`, token üretimi `design-system`, çıktının kendisi tasarım skill setine aittir — bu skill yalnız palet ve font sağlar. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: >-
+  Hazır 10 renk/font teması sağlar veya özel tema üretir. Tetikleyiciler: "hangi tema", "palet öner", "renk seti uygula", "apply a theme", "preset theme". Tetiklenmez: token üretimi `design-system`, ürüne özel palet `ui-ux-pro-max` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 license: Complete terms in LICENSE.txt
 ---
 

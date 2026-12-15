@@ -190,7 +190,7 @@ const handleSelect = (data: any) => onCompanyListChange(data);
 
 ## 📚 Bölüm 2 — Kural Kategorileri & Hiyerarşi (78 Kural Dizini)
 
-Detaylı kural dosyaları `rules/` klasöründe yer alır. Tam birleşik referans için `AGENTS.md` dosyasına bakınız.
+Detaylı kural dosyaları `rules/` klasöründe tek tek yer alır; bölüm dizini için `rules/_sections.md` dosyasına bakınız.
 
 | Kategori | Öncelik | Önek | Kapsam |
 |---|---|---|---|

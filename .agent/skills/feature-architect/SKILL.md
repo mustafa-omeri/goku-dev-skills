@@ -72,70 +72,18 @@ python .agent/skills/feature-architect/scripts/gap_scanner.py --root . --json
 
 ---
 
-## 2. Beş Boyutlu Eksik Tespiti (5D Gap Analysis)
+## 2–3. 5D Gap Analysis & Mimari Zenginleştirme Kuralları
 
-`gap_scanner.py` kanıtlarını ve kod okumalarını aşağıdaki 5 boyutta sınıflandır:
+> Tam 5D Gap detayları ve 6 zenginleştirme kuralı: [`references/gap-and-orchestration-details.md`](references/gap-and-orchestration-details.md)
 
-### A. Stub Sayfalar (`stub_pages`) ve İşlevsiz Kontroller (`stub_actions`)
-1. **Stub / Placeholder Ekranlar:** Doğrudan metin olarak veya i18n çeviri anahtarı (`t('...')`) üzerinden *"Bu sayfa geliştirme aşamasındadır"*, *"Yapım aşamasında"*, *"Coming Soon"*, *"Under Development"*, *"Under Construction"* basan veya içi boş bırakılmış sayfalar.
-2. **Ölü / Stub Eylemler (Dead Controls):** Tıklandığında gerçek işlem yapmak yerine *"Özellik yakında eklenecek / Coming soon"* toast mesajı gösteren butonlar veya işlevsiz kontroller.
-
-### B. Kırık ve 404 Rotaları (`broken_routes`)
-Sidebar, Header, Footer, menü dizileri veya `<Link to="...">` / `navigate(...)` çağrılarında tanımlı olup Router yapılandırmasında karşılığı bulunmayan, 404'e düşen rotalar.
-
-### C. Yetim Özellikler (`orphan_endpoints` & `orphan_fields`)
-1. **Yetim Backend Uç Noktaları:** Backend controller/router katmanında yazılmış ancak Frontend istemci kodunda hiçbir ekrana bağlanmamış API uç noktaları.
-2. **Yetim Veritabanı / Model Alanları:** Veritabanı şemasında (Prisma, SQL migration, JPA Entity vb.) tanımlı olup kullanıcı arayüzünde hiçbir formda veya görünümde yer almayan veriler.
-
-### D. Çekirdek Modül Zenginleştirme: Profil ve Ayarlar Denetimi
-`core_modules.profile`, `core_modules.settings` ve `core_modules.notifications` dosyalarını açarak kurumsal SaaS ve UX best-practice standartlarına göre denetle:
-- **Güvenlik & Oturum:** Şifre değiştirme, 2FA/MFA durumu, aktif oturumlar ve cihaz yönetimi, son giriş IP/zaman kayıtları.
-- **Bildirim & İletişim Matrisi:** Kanal bazlı (e-posta, uygulama içi, anlık) bildirim tercihleri.
-- **Görünüm & Yerelleştirme:** Tema (Açık/Koyu/Sistem), dil/bölge, saat dilimi ve erişilebilirlik tercihleri.
-- **Organizasyon / Rol & Denetim İzi:** Hesap özeti, abonelik/kota durumu ve kullanıcı aktivite/audit geçmişi.
-
-### E. Dashboard ve Analitik Denetimi
-`core_modules.dashboard` ekranlarını açarak eksik KPI kartlarını, aksiyon alınabilir iş kuyruklarını, filtreleme ergonomisini ve 4 UX durumunu (Ideal, Skeleton UI, Empty State, Error + Retry) denetle.
-
----
-
-## 3. Mimari Zenginleştirme ve Orkestrasyon Kuralları
-
-Tespit edilen her eksik sayfa, modül veya Beyond-PRD özellik için şu 6 kuralı **zorunlu** uygula:
-
-### 3.1 Üç Kademeli Çözüm Alternatifi (3-Tier Solution)
-- **Seçenek 1 — Hızlı & Temiz MVP:** Mevcut API ve verilerle en hızlı devreye alınabilecek yalın, sıfır-slop ve çalışır çözüm.
-- **Seçenek 2 — Endüstri Best-Practice:** Gelişmiş filtreleme/arama, geometry-matched Skeleton yükleme, aksiyonlu Empty State, Error Retry ve tam responsive ergonomi içeren kapsamlı UX.
-- **Seçenek 3 — PRD Vizyoner / Akıllı Özellikler:** Projenin iş modeline ve 6 uzman konseyinin RICE önerilerine özel fark yaratacak öngörüsel kartlar, büyüme kancaları veya otomasyon akışları.
-
-### 3.2 Veri ve API Hazırlık Kontrolü (Data Readiness & Anti-Phantom-Done)
-Her önerinin yanına backend hazırlık durumunu açıkça etiketle: `[Veri Hazır ✅]`, `[Kısmen Hazır ⚠️]` veya `[Yeni API/DB Gerekli 🔴]`.
-
-⛔ **Sessiz Mock Yasağı ve Mock-UI Politikası:**
-Backend verisi eksik olan bir özellikte asla gizlice `localStorage` veya sabit dizi yazıp işi "Bitti" ilan etme! Kullanıcıya **"Full-Stack (5 Katman: DB + Backend + API + UI + Döngü Kapanışı) mı örelim, yoksa şimdilik tipli servis dikiş noktasıyla (`*Service.ts`) Mock-UI olarak mı hazırlayalım?"** diye sor. `Mock-UI` seçilirse sahte veri servis dikiş noktasının arkasına izole edilir ve `HANDOFF.md` §3 Canlı Görev Panosuna **`YARIM (Eksik Katman: DB, Backend API)`** olarak kaydedilir.
-
-### 3.3 Rol ve Yetki (RBAC) Farkındalığı
-`gap_scanner.py` tarafından tespit edilen `roles` envanterini ve rota koruma (`AuthGuard`, `ProtectedRoute`, `@PreAuthorize`, RLS) yapılarını inceleyerek her önerilen ekranın hangi rollere görünür olacağını belirt.
-
-### 3.4 Skillset Birleşik Tema ve Bileşen İskeleti Eşleştirme Protokolü (16 Tema, 55+ Bileşen, 18 Dashboard ve İskelet Kasetleri)
-Ezbere ("AI-slop") arayüz yazma; [`references/theme-skeleton-matching.md`](./references/theme-skeleton-matching.md) ve [`references/dashboard-matching.md`](./references/dashboard-matching.md) protokollerini birlikte işlet:
-1. **16 Resmi Kilitli Tema & Yaşayan Yüzey (`themes.css`):** Projenin açık/koyu yüzey modunu (`Living Surface Supremacy`) koruyarak 16 kilitli temadan (`#01 Obsidian Velvet` .. `#16 Warm Alabaster`) uygun semantic token setini eşleştir.
-2. **55+ Doğrulanmış Bileşen Teması (`get_component.py`):** `python .agent/skills/frontend-design/scripts/get_component.py --list` CLI köprüsüyle 8 kategorideki (`logins` [16], `sidebars` [8], `navbars` [1], `menus` [2], `cards` [10], `footers` [15], `accordions` [2], `parallax` [2]) şablonlardan uygun olanları seç (Auth için `generate_auth_hero.py` ile proje görseli üret).
-3. **18 Doğrulanmış Dashboard Mimarisi (`catalog.json`):** Veri yoğunluğu ve yetim backend uçları için 18 dashboard şablonundan en uygun 2-3 adayı `.webp` önizlemeleriyle belirle.
-4. **Geometri-Uyumlu İskelet Kasetleri (`Zero-CLS Skeleton`):** Veri yüklenen her ekranda jenerik spinner yerine hedef bileşen geometrisini taklit eden kaseti ve 4 UX durumunu tanımla.
-
-### 3.5 Otomatik `/ui-polish` Zincirlemesi ve Mobil UX Kalkanı
-⛔ **Analiz Aşamasında Kaçak Kod Değiştirme Yasağı:** Raporlama/konsey fazında KESİNLİKLE hiçbir kaynak kod dosyasına girip gizlice stil veya markup değiştirilmez. Fiili kod dokunuşu yalnızca kullanıcı onayından sonra icra edilir:
-- **Living Surface Supremacy:** Projenin mevcut `DESIGN.md` token'ları ve yüzey modu birebir miras alınır.
-- **Mobil UX Kalkanı (W3 / A.13):** Mobil ekranlarda yatay kaydırmalı şeritler (`overflow-x: auto; white-space: nowrap`) yasaktır; `flex-wrap`, `bottom-sheet` veya segmentli yapılar kullanılır.
-- **4 Zorunlu UX Durumu ve Scroll Kilidi (W4 & W5):** Geometry-Matched Skeleton, CTA'lı Empty State, Retry'lı Error State ve modallarda çift katmanlı scroll kilidi zorunludur.
-
-### 3.6 Güvenlik Temeli ve OWASP Uyum Planlaması (Security Baseline by Design)
-Güvenliği prelaunch aşamasına erteleme; planlama anında [`security_checker.py`](../prelaunch-audit/scripts/security_checker.py) ve 20 maddelik güvenlik kontrol listesini (`../prelaunch-audit/references/security-compliance.md`) `06-snr-qa-security-auditor` şapkasıyla birlikte devreye sok:
-1. **Rotalar & Yetkilendirme (Madde 3, 4, 5):** Hassas sayfalar için `ProtectedRoute`, `AuthGuard` ve sunucu tarafı RBAC zorunluluğu.
-2. **Formlar & Girdi Temizliği (Madde 6, 7, 8):** Zod/Bean Validation ile input sanitization, bot koruması ve rate limiting.
-3. **API & Veritabanı Güvenliği (Madde 9, 10, 16):** Güvenli CORS politikası ve veritabanı tablolarında Row Level Security (RLS).
-4. **Gizli Anahtarlar & Env (Madde 1, 2, 12, 17):** Secret sızıntısı olmaması, Argon2id/bcrypt parola hash'leme ve kapalı debug modu.
+- **5 Boyut:** (A) Stub Sayfalar/Ölü Kontroller · (B) Kırık/404 Rotalar · (C) Yetim Endpoint/DB Alanları · (D) Profil/Ayar/Bildirim · (E) Dashboard/Analitik.
+- **6 Zenginleştirme Kuralı:**
+  1. **3-Tier Alternatif:** Hızlı MVP / Best-Practice / Vizyoner.
+  2. **Veri Hazırlığı & Sessiz Mock Yasağı:** `[Veri Hazır ✅]` / `[Kısmen ⚠️]` / `[Yeni API/DB 🔴]`; eksik backend'de Full-Stack vs `*Service.ts` Mock-UI sorulur (`YARIM` olarak `HANDOFF.md` §3'e yazılır).
+  3. **RBAC Farkındalığı:** `roles` envanteri ve `AuthGuard`/`@PreAuthorize`/RLS uyumu.
+  4. **Tema & İskelet (`theme-skeleton-matching.md`, `dashboard-matching.md`):** `themes.css` (16 kilitli tema), `python .agent/skills/frontend-design/scripts/get_component.py --list` (55+ bileşen), `catalog.json` (18 dashboard), Zero-CLS Skeleton kasetleri.
+  5. **Mobil UX Kalkanı:** Analizde koda dokunma; onay sonrası `Living Surface`, `W3` yatay kaydırmasız filtre, `W4` 4 UX durumu, `W5` scroll kilidi.
+  6. **Güvenlik Temeli:** `security_checker.py` (`../prelaunch-audit/scripts/security_checker.py`) ile RBAC, sanitizasyon, RLS.
 
 ---
 

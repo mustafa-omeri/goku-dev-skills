@@ -1,7 +1,7 @@
 ---
 name: test-spec-generator
 description: >-
-  Tüm projeyi (kod, kardeş repo, dokümanlar) artımlı tarayıp Second Brain MCP (get_project_prd, get_test_advisory, review_test_cases) desteğiyle insan-gözü derinliğinde Gherkin/AC üreten, PASS defterini (test-spec-state.json) ve E12 SB-QA kapısını koruyan, TestSprite MCP (/test-spec-run) koşup endpoint hatalarını ilgili repoya adresleyen orkestratör. Tetikleyiciler: "/test-spec", "/test-spec-run", "test spec", "gherkin testleri çıkar", "testsprite ile koş", "generate test spec", "run test spec". Tetiklenmez: sprint denetimi verify-sprint'e, PRD denetimi verify-prd'ye aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+  Projeyi artımlı tarayıp Gherkin/AC üretir ve TestSprite ile koşar. Tetikleyiciler: "/test-spec", "/test-spec-run", "test spec", "gherkin testleri çıkar", "generate test spec", "run test spec". Tetiklenmez: sprint denetimi `verify-sprint`, PRD denetimi `verify-prd` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 ---
 
 # Test Spec Generator v3 (`/test-spec` — Second Brain Destekli)

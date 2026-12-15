@@ -77,99 +77,14 @@ Boş bırakmak yerine kapının seni uyarmasını tercih et.
 
 ## 2. Akış (her yeni sprint ve işte zorunlu sıra)
 
-```
-1. Planla & Araştır -> Nasıl yapılacak? (Detaylı plan) + Kabul Kriterleri (Gherkin) + 3. Parti Araştırması (AÇIK KAYNAK ÖNCELİKLİ)
-2. Sun & Onay Al    -> Planı kullanıcıya sun, inceleme/değişiklik şansı ver; KULLANICI ONAYI OLMADAN KODA BAŞLAMA
-3. Sprint Aç & Kart -> SPRINT_PLAN.md + KANBAN.md (id + Gherkin + kapi + kullanıcı test adımı)
-4. Taşı             -> Yapılıyor → Sınırdı → Yapıldı (WIP limiti 3)
-5. Kapat & Doğrula  -> Kapı yeşil değilse ve kullanıcı test adımı yoksa Yapıldı olamaz
-6. Devret           -> RELEASE_PLAN.md: kapanmayan her kart ID'si burada
-```
+> Tam şablonlar, Audit Trail formatı ve Faz 0.1..0.4 detayları: [`.agent/references/rules/sprint-delivery-details.md`](../references/rules/sprint-delivery-details.md)
 
-⛔ **Sıra atlanmaz.** Detaylı uygulama planı çıkarılmadan, acceptance criteria belirlenmeden, 3. parti araçlar araştırılmadan ve kullanıcıdan açık onay alınmadan kart `Yapılıyor`'a alınamaz ve koda başlanamaz!
-
-### 2.1 Sprint Öncesi Detaylı Uygulama Planı ve 3. Parti Araç Araştırması (Açık Kaynak Önceliği)
-
-1. **"Ne" Değil, "Nasıl Yapılacak?" Planı:**
-   Sadece bir iş veya başlık listesi ("ne yapılacağı") bir plan değildir. Her yeni sprinte veya iş parçasına başlamadan önce:
-   - Mimari yaklaşım,
-   - Değişecek/oluşturulacak dosyalar ve modül sınırları,
-   - Veri modelleri, arayüzler ve entegrasyon adımları detaylı olarak planlanmalıdır.
-2. **Kabul Kriterleri (Acceptance Criteria):**
-   Her bir teslimat için test edilebilir, somut ve gözlenebilir kabul kriterleri (`Given / When / Then` formatında Gherkin senaryoları) önceden çıkarılmalıdır.
-3. **Üçüncü Parti Araç ve Kütüphane Araştırması:**
-   Uygulama içinde veya altyapısında kullanılacak herhangi bir 3. parti araç, paket, kütüphane veya servis varsa, doğrudan plana eklenmeden önce detaylıca araştırılmalıdır:
-   - ⛔ **Açık Kaynak (Open-Source) Önceliği Kesin Kuraldır:** Tescilli, kapalı veya ücretli araçlar yerine daima aktif bakımı yapılan, geniş topluluk desteği ve güvenilir lisansı (MIT, Apache 2.0, BSD) olan açık kaynaklı çözümler önceliklendirilmelidir.
-   - Planda kütüphanenin adı, lisansı, dokümantasyon linki, neden seçildiği ve açık kaynak gerekçesi belirtilmelidir.
-
-### 2.1.1 Çoklu Araç Plan Modu (/plan, /council — Fiziksel .md Dosyası & FAA AC 121-24C) ve KANBAN / TDD Köprüsü
-Antigravity IDE, Antigravity CLI (`agy`), Claude Code (`claude`), OpenCode (`opencode`) veya genel terminal CLI ortamlarında `/plan`, `/council` komutu veya planlama talebi çalıştırıldığında:
-1. ⛔ **Sohbet Çıktısı Plan Yasağı:** Plan sohbet çıktısı olarak basılamaz; her plan kendi fiziksel `.md` dosyasında (`<artifact-dir>/<plan_name>.md` veya `.agent/plans/<plan_name>.md`) ve **FAA AC 121-24C Dokümantasyon Standardı** ile [.agent/templates/PLAN.template.md](../templates/PLAN.template.md) şablonundan üretilir; deterministik `[DOM]-[TIP]-[NO]` görev kimliklerini, TDD dikiş noktalarını (`seam`), 5 katmanlı dikey dilimi, **Tema ve Bileşen İskeleti Sözleşmesini**, 2+ alternatifli mimari ikilemlerde Council Deliberation körlemesini ve ilgili KANBAN kartını açıkça belirtir.
-2. ⛔ **2-Modlu Onay & Proceed İcra Kilidi (Mod A: `/seal-plan` vs Mod B: `Proceed`):**
-   - **Mod A — Mühürle & Sıraya Al (`/seal-plan`, `"planı mühürle"`, `"mühürle"`, `"bunları plana dahil et"`, `"todo olarak ekle"`, `"listeye ekle"`, `"sıraya al"`, `"sonraya bırak"`, `"backlog'a al"`, `"kodlama yapma"`):** Yalnızca **Faz 0.1..0.4** çalıştırılır (`archive_plan.py --seal-handoff --sprint-label "<Sprint>"` öncesi `plan_conflict_guard.py` canlı kod ve sıralı plan çakışma/ezme kalkanı çalışır; `HANDOFF.md` §3 Gelecek Fazlar `⬜ Bekliyor`, `KANBAN.md` `Bekliyor`, varsa kardeş `HANDOFF.md` + süreçleri güncellenir). Üretim koduna dokunulmadan durulur; kullanıcı sonradan `"Sprint X'i başlat"` dediğinde Faz 1+'den devam edilir.
-   - **Mod B — Onayla & Hemen Başla (`Proceed`, `"başla"`, `"uygula"`):** Kullanıcı Antigravity IDE'de "Proceed" butonuna bastığında veya CLI/terminal ortamlarında başlama onayı verdiğinde ajan önce **Faz 0**'ı, ardından **Faz 1+** adımlarını icra eder:
-   - **Faz 0.1 (Plan Arşivleme `docs/plans/`):** Plan dosyası `python .agent/skills/musgoku/scripts/archive_plan.py --plan <plan-yolu> --slug <slug>` ile `docs/plans/plan_<slug>_<YYYYMMDD_HHMMSS>.md` olarak arşivlenir.
-   - **Faz 0.2 (`HANDOFF.md` §3 Mühürleme):** Plandaki görevler `[DOM]-[TIP]-[NO]` kimlikleri ve `docs/plans/plan_<slug>_...` dosya referansıyla `HANDOFF.md` §3 canlı panosuna (WIP maks 3 aktif, kalanlar Gelecek Fazlar / Backlog tablosuna) yazılır.
-   - **Faz 0.3 (Sprint & KANBAN Açılışı / Güncellemesi):** Çok adımlı veya mimari planlarda `SPRINT_PLAN.md`, `KANBAN.md` ve `RELEASE_PLAN.md` yoksa `.agent/templates/` altından oluşturulur; varsa güncellenir ve aktif kart `KANBAN.md` üzerinde `Yapılıyor`'a çekilir (WIP limiti maksimum 3 denetlenir).
-   - **Faz 0.4 (Kardeş Uygulama Handoff, Süreç Senkronu & Topoloji Sahiplik Kapısı):** Plan kardeş uygulamada geliştirme gerektiriyorsa dizin fark etmeksizin `python .agent/skills/musgoku/scripts/sync_sibling_handoff.py` ile kardeş reponun `HANDOFF.md` ve süreç dosyalarına (`KANBAN.md`, `SPRINT_PLAN.md`, `RELEASE_PLAN.md`) `<kaynak-proje> projesindeki <plan-yolu> plan dosyası referansına göre` bilgileri yazılır; aynı dizindeyse aynı kod ajanı süreci ilerletebilir, farklı dizindeyse öncelik kardeş projenin kendi kod ajanına verilerek koda dokunmadan önce kullanıcıya mutlaka sorulur.
-   - **Faz 1+ (TDD Kırmızı → Yeşil):** TDD Kırmızı Test yazılıp terminalde **KIRMIZI (FAIL)** olduğu kanıtlanmadan üretim koduna dokunulamaz!
-   - Test yeşile döndükten ve 5 katman (DB, API, UI, Tema/Bileşen İskeleti, Zero-CLS Skeleton Screen) tamamlandıktan sonra kart `Yapıldı`'ya taşınır ve `HANDOFF.md` güncellenir.
-
-### 2.2 Kullanıcı İnceleme (Review), Değişiklik ve Açık Onay Kapısı
-
-1. **Kullanıcıya Sunum:** Ajan hazırladığı detaylı uygulama planını, kabul kriterlerini ve 3. parti araç seçimlerini kullanıcıya şeffaf bir şekilde sunar.
-2. **Review ve Değişiklik Şansı:** Kullanıcıya plan üzerinde inceleme (review) yapma, kapsamı daraltma/genişletme veya alternatif araç/yöntem talep etme fırsatı verilir.
-3. ⛔ **Kullanıcı Onayı Olmadan Koda Başlanamaz:** Kullanıcıdan açık ve net onay ("onay", "başla", "plan uygun" vb.) alınmadan kartlar `Yapılıyor` sütununa taşınamaz ve tek bir satır dahi kod yazılamaz.
-
-### 2.3 Sprint Dışı Dilimlenmiş (Sliced/Task) İşlerde de Aynı Sistemin İşletilmesi Zorunluluğu
-
-⛔ **KURAL NET:** Geliştirme ister resmi bir sprint kapsamında olsun, ister sprint dışı küçük dilimlere (slice'lara) veya task listesine bölünmüş olsun:
-- Eğer işin yalnızca "ne yapılacağı" (what) biliniyor ama "nasıl yapılacağı" (how) detaylandırılmamışsa, ajanın "nasılsa küçük iş, hemen kodlayayım" diyerek doğrudan koda dalması **KESİNLİKLE YASAKTIR.**
-- Sprint dışındaki her task/slice için de:
-  1. Detaylı nasıl yapılacak planı çıkarılır,
-  2. Kabul kriterleri belirlenir,
-  3. Gerekli 3. parti bağımlılıklar açık kaynak önceliğiyle araştırılır,
-  4. Plan kullanıcıya sunulup review/değişiklik şansı verilir ve **kullanıcıdan açık onay alınır.** Onay geldikten sonra geliştirmeye geçilir.
-
-### 2.4 Sprint Ortası Major Değişiklik ve PRD/Gherkin Revizyon Protokolü (Mid-Sprint Scope Disruption)
-
-Sprint devam ederken kullanıcı tarafından talep edilen ve yapılması onaylanan, sprint hedefini veya sistem mimarisini değiştiren her **major talepte** şu 4 adımlı protokol tavizsiz işletilir:
-
-1. **PRD Güncellemesi (Gherkin Kabul Kriteri ile):**
-   Onaylanan talep, projenin `PRODUCT.md` (veya `docs/*-prd.md`) dokümanına ilgili özellik/modül altına doğrudan eklenir. Kabul kriterleri serbest metin olarak değil; `Feature` ve `Scenario` (`Given / When / Then`) formatında derin Gherkin senaryosu olarak kalıcı şekilde işlenir. Kod ile PRD dokümanının birbirinden kopması (spec drift) kesin olarak engellenir.
-2. **Sprint Planı Revizyonu (`SPRINT_PLAN.md` & `RELEASE_PLAN.md`):**
-   Sprint hedefi ve `**MVP Kapsam**` listesi revize edilir. Yeni işin plana dahil edilmesiyle birlikte, WIP limitini (maksimum 3 kart) ve sprint gerçekçiliğini korumak adına ötelenmesi gereken mevcut kartlar belirlenerek `RELEASE_PLAN.md`'ye aktarılır (**Kapsam Takası / Scope Trade-off**). Kullanıcıya hangi işin neden ötelendiği şeffafça bildirilir.
-3. **Feature Dosyası ve Kanban Kartı Açılışı:**
-   PRD'ye işlenen Gherkin senaryosu referans alınarak `docs/specs/<kart-id>.feature` dosyası oluşturulur. `KANBAN.md` üzerinde yeni kart açılır (`gherkin:`, `kapi:`, `test:` alanlarıyla) ve `Bekliyor` sütununa kaydedilir.
-4. **TDD Kırmızı → Yeşil Döngüsü:**
-   Yeni talep koda dökülürken doğrudan üretim kodu yazılmaz; [`tdd`](../skills/tdd/SKILL.md) disiplini gereğince belirlenen dikiş noktasında (`seam`) önce kırmızı test yazılır, minimal kodla yeşile çevrilir ve doğrulanır.
-
-### 2.5 Sprint Sonu Otomatik `/verify-sprint` Sorusu, Kapanış Kilidi ve Cerrahi Onarım İzlenebilirlik Protokolü (Auto-Remediation & Audit Trail Loop)
-
-Sprintteki son kartın `Yapıldı`'ya taşınması veya sprintin tamamlandığının bildirilmesi anında şu kapalı devre protokol işletilir:
-
-1. 🔒 **Sprint Sonu Otomatik `/verify-sprint` & Birleşik Kapanış Menüsü:**
-   Her sprint bittiğinde ajan kullanıcıyı uzun yanıt yazmaya zorlamadan **numaralı hızlı seçim menüsü** sunar (`[1]` önce `/verify-sprint`, yeşilse hemen `/commitx` *(Önerilen)* · `[2]` yalnız `/commitx` · `[3]` yalnız `/verify-sprint` · `[4]` şimdilik bekle). Kullanıcı `1` veya `3` (ya da doğrudan `/verify-sprint`) verdiğinde `python .agent/skills/verify-sprint/scripts/sprint_auditor.py --smoke --smoke-mode live` çalıştırılır (TestSprite limiti varsa otomatik Seçenek B yerel canlı E2E'ye düşer). Rapor yeşil (`ONAYLANDI` / Sıfır Bulgu) olmadan sprint kapanışı veya `[1]` zincirindeki `/commitx` adımına geçilemez.
-2. ⚠️ **Bulgu Tespiti ve Yapısal Mühürleme:**
-   Eğer bir kart ilk geliştirmede birim testlerinden geçmiş olsa bile, `/verify-sprint` ve `sprint_auditor.py` tarafından bir eksiklik (eksik 5 katman, mock kalıntısı, kullanıcı test senaryosu yokluğu veya şartname sapması) yakalanırsa:
-   - Kart `KANBAN.md` üzerinde derhal `Yapıldı`'dan `Yapılıyor` / `Bekliyor` sütununa geri çekilir.
-   - `HANDOFF.md` §3 canlı görev panosuna `1. ⏭️ [DOM]-US-XXX` formatıyla en üst sıradan eklenir.
-   - Ötelenmesi gerekenler `RELEASE_PLAN.md`'ye yansıtılır.
-3. 🛠️ **Tam Otonom Cerrahi Onarım Döngüsü (Auto-Remediation Loop - Seçenek A):**
-   Ajan ara onaylarla süreci bölmeden doğrudan ilgili cerrahi yetenekleri (`tdd`, `fix-bug`, `db-migration-enforcement`, `ui-polish`) devreye sokar. Eksik katmanları tamamlar, mock'ları gerçek view/endpoint'e bağlar, yeni/regresyon testlerini yazıp yeşile çevirir.
-4. 🛡️ **Uçtan Uca İzlenebilirlik ve Denetim Kaydı (Verification & Remediation Audit Trail):**
-   Onarım tamamlandıktan ve ikinci denetim (`re-audit`) sıfır bulgu verdikten sonra, `SPRINT_PLAN.md` (ve `RELEASE_PLAN.md`) dosyasına şu kalıcı izlenebilirlik günlüğü eklenir:
-   ```markdown
-   ### 🛡️ Sprint Doğrulama & Cerrahi Onarım İzlenebilirlik Kaydı (Audit Trail)
-   - **Kart / Madde:** `[Kart ID]` · `[Madde Başlığı]` (Sprint: S[X], Madde: [Y])
-   - **1. İlk Geliştirme Durumu:** ✅ Geliştirme tamamlandı, ilk birim/entegrasyon testleri yeşil (PASS).
-   - **2. /verify-sprint Denetim Bulgusu:** ❌ [Tespit edilen spesifik bulgu, eksik katman veya şartname sapması].
-   - **3. Planlanan ve Uygulanan Onarım:** 🛠️ [Yapılan cerrahi müdahale, açılan dosya/katman, kaldırılan mock].
-   - **4. Onarım Doğrulama Testleri:** 🧪 [Çalıştırılan yeni/regresyon testleri ve komutları] -> ✅ PASS.
-   - **5. İkinci Denetim Sonucu:** 🎯 Yeni `/verify-sprint` çalıştırıldı -> Sıfır bulgu (Zero Findings), kart resmen `Yapıldı` sütununa taşındı ve sprint onaylandı.
-   ```
-5. 🏁 **Resmi Kapanış & PRD Senkronu:**
-   Audit Trail işlendikten sonra projenin PRD dosyası (`PRODUCT.md` veya `docs/**/*prd*.md`) tamamlanan `FR`/`US`/`AC` durumu ve yeni/değişen kapsamla güncellenir (`check_prd_sync.py` yeşil olmalıdır); kart `Yapıldı`'ya taşınır ve kullanıcıya devir raporunda şeffaf olarak sunulur.
+1. **Planla & Araştır (Antigravity IDE, Antigravity CLI, Claude Code, OpenCode):** `.agent/templates/PLAN.template.md` + `FAA AC 121-24C` standardıyla fiziksel `.md` plan (`Sohbet çıktısı plan yasak`), Gherkin (`Given/When/Then`), açık kaynak öncelikli 3. parti araştırma, Tema/Bileşen İskeleti, 5 Katman ve Council Deliberation.
+2. **Onay Kapısı (`/seal-plan` vs `Proceed`):** Kullanıcı onayı olmadan koda başlanmaz.
+   - **Mod A (`/seal-plan`):** Yalnız Faz 0 (`archive_plan.py --seal-handoff`, `plan_conflict_guard.py`, `HANDOFF.md` §3, `KANBAN.md`), koda dokunulmaz.
+   - **Mod B (`Proceed`):** Faz 0 (`archive_plan.py`, `HANDOFF.md` §3, `SPRINT_PLAN.md`/`KANBAN.md`/`RELEASE_PLAN.md`, varsa `sync_sibling_handoff.py`) → Faz 1+ TDD Red Loop (FAIL kanıtı) → Green Loop → 5 Katman + Zero-CLS Skeleton Screen UI.
+3. **Sprint Dışı İşler & Mid-Sprint Değişiklik:** Küçük dilimlerde de plan+onay zorunludur. Major kapsam değişikliğinde PRD + `SPRINT_PLAN.md`/`RELEASE_PLAN.md` (WIP ≤ 3) + `.feature` + TDD güncellenir.
+4. **Sprint Sonu `/verify-sprint`:** Sprint bitiminde numaralı kapanış menüsü (`[1]` `/verify-sprint` + `/commitx` *(Önerilen)* · `[2]` `/commitx` · `[3]` `/verify-sprint` · `[4]` bekle) sunulur. `sprint_auditor.py --smoke --smoke-mode live` yeşil olmadan kapanış yapılmaz; bulgu varsa kart geri çekilir, otonom onarılır ve Audit Trail + PRD (`check_prd_sync.py`) güncellenir.
 
 ---
 
@@ -287,100 +202,13 @@ bilinçli olarak `sprint: S<n+1>` ile taşınmış olmalıdır. Üçüncü yol
 ---
 
 ## 6. Kullanıcı tarafından test edilebilirlik
- 
- Her bir çıktı kullanıcı tarafından test edilebilir olmalı ve nasıl test edeceğine
- dair `docs/KULLANICI_TEST_REHBERI.md` dosyası yoksa şablondan oluşturulmalı,
- varsa güncellenmelidir.
- 
- Her `Yapıldı` kartının `test:` alanı, kullanıcının **tarayıcıyı/terminali açıp
- yapacağı** adım olmalıdır. Proje genel rehberi: `docs/KULLANICI_TEST_REHBERI.md` (`docs/` altında,
- şablondan türetilir).
- 
- ⛔ **Otomasyon Yeşilliği Yanılgısı (Kritik Tuzak):**
- Otomasyon testlerinin (`pnpm test`, `typecheck`, `test:e2e`, `mvn test`) yeşil olması,
- kodun syntax ve birim seviyesinde çalıştığını kanıtlar; ancak kullanıcının kendi gözüyle
- tarayıcıda bu özellikleri adım adım nasıl doğrulayacağını göstermez.
- `docs/KULLANICI_TEST_REHBERI.md` güncellenmeden veya kullanıcıya adım adım test yöntemi
- sunulmadan kart `Yapıldı` sütununa taşınamaz ve commit onayı istenemez!
- 
- 💡 **İstisna (Minor Rötüş & Dahili İyileştirmeler):**
- Mevcut kullanıcı akışını, ekran bileşenlerini veya kabul senaryolarını değiştirmeyen minor
- rötüşlarda (küçük CSS/boşluk ayarı, dahili refactoring, tip düzeltmesi, typo) rehbere yapay
- satır eklenmez; mevcut senaryoların geçerli olduğu beyan edilir.
- 
- ⛔ **Veri Toplayan/Üreten Çıktılarda 3 Katmanlı Doğrulama:**
- Bir form veya veri akışı içeren kartın `test:` alanı ve rehber adımı yalnızca ekrandaki başarı mesajıyla (toast/modal) yetinemez; 3 katmanlı olmalıdır:
- 1. Görsel UX: Formu doldur, gönder, başarı toast'unu ve formun sıfırlandığını gör.
- 2. Ağ (Network): F12 Ağ sekmesinde giden API isteğinin `201 Created` / `200 OK` olduğunu ve giden payload'u doğrula.
- 3. Veritabanı (DB): Veritabanı sorgusu (`SELECT ...`) veya Admin panelinde yeni satırın oluştuğunu doğrula. DB kanıtı olmadan veri toplama işi "Yapıldı" yapılamaz.
 
-### 6.0 İnteraktif Özellik ve Kullanım HTML Rehberi Zorunluluğu (docs/kullanici-rehberi.html)
+> 3 katmanlı doğrulama detayları ve 5 Katmanlı Dikey Dilim matrisi: [`.agent/references/rules/sprint-delivery-details.md`](../references/rules/sprint-delivery-details.md) §2
 
-Her sprint çıktısı veya kart teslimatında, üretilen özelliklerin mimari yapılışını (5 katmanlı dilim) ve kullanıcıya yönelik adım adım kullanımını (butonlar, formlar, Skeleton ekranları) içeren `docs/kullanici-rehberi.html` (veya `docs/user-guide.html`) dosyasının güncellenmesi zorunlu kabul kriteridir (Definition of Done).
-
-### 6.1 UI/UX Kalite Kapısı ve Anti-Slop Zorunluluğu (Definition of Done)
-
-Bir kart veya sprint görevi yeni bir kullanıcı arayüzü (sayfa, dashboard, form, tablo, görünüm veya bileşen) üretiyorsa ya da mevcut bir arayüzü güncelliyorsa:
-
-1. **Zorunlu Tasarım Skilleri:** `frontend-design`, `ui-ux-pro-max` ve (Tailwind/CSS ise) `ui-styling` kurallarına uymak **ZORUNLUDUR**.
-2. ⛔ **Anti-Slop Kuralı (Generic UI Yasağı):** Yalnızca fonksiyonel testlerin (`pnpm test`, `typecheck`, Gherkin senaryoları) yeşil olması işin bittiğini kanıtlamaz. Standart, tekdüze ve çiğ "AI-slop" (ör. tekdüze `p-4 bg-white border rounded` kutuları, zayıf tipografi kontrastı, hiyerarşisiz düğmeler, nefes almayan padding'ler, okunaksız veri tabloları) içeren tasarımlar **Yapıldı (Done)** kabul edilemez.
-3. **Dashboard ve Yönetim Ekranı Standartları:** Yönetici (admin), onaylayıcı (approver) veya içerik sağlayıcı (provider) ekranlarında:
-   - Net görsel hiyerarşi ve KPI/metrik kartları,
-   - Hızlı tarama (rapid scanning): net durum rozetleri (status badges), diff/karşılaştırma alanları,
-   - Boş durumlar (empty states) ve eylemlerde tehlike/onay renk dengesi zorunludur.
-4. Bu görsel ve hiyerarşik standartlar sağlanmadan kart `Yapıldı` sütununa taşınamaz.
-
- ⛔ "Test edildi", "çalışıyor", "doğrulandı" bir test adımı **değildir**.
- Ölçülebilir sonuç içermeli: `178 test, 0 hata` · `4/4 proje doğrulandı` ·
- `[OK]` · `süre: 0:08`.
-
-### 6.2 Uçtan Uca Dikey Dilim & Sahte Bitti Yasağı (Full-Stack Vertical Slice & Anti-Phantom Done Gate)
-
-⛔ **TAVİZSİZ KESİN KURAL:** Bir kartın veya sprint hedefinin "Yapıldı (Done)" sütununa taşınabilmesi ve sprintin "BİTTİ / TAMAMLANDI" ilan edilebilmesi için şu 5 katmanlı **Dikey Dilim Bütünlüğü (Full-Stack Vertical Slice)** eksiksiz doğrulanmalıdır:
-
-1. **Katman 1 (Kalıcılık & DB Şeması):**
-   - Veri alanı (kolon, bayrak, sayaç, ilişki) veya yeni varlık gerektiren her özellikte fiziksel migration scripti yazılmış, uygulanmış ve `DB_MIGRATIONS.md`'ye işlenmiş olmalıdır.
-   - Sadece TypeScript/Java arayüzünde (ör. `is_sponsored?: boolean`) opsiyonel tip alanı tanımlayıp veritabanı şemasını açmamak KESİNLİKLE YASAKTIR.
-
-2. **Katman 2 (Sunucu / View / RPC / Sorgu Katmanı):**
-   - Veritabanı görünümleri (SQL view'ları), API endpoint'leri veya RPC fonksiyonları bu alanı gerçekte dönmeli veya işlemelidir.
-   - ⚠️ **Sessiz Render Olmamasının Önlenmesi:** SQL View'da seçilmeyen alan çalışma zamanında `undefined` geleceğinden, istemci arayüzünde bileşenin sessizce hiç çizilmemesi tuzağı (ör. `SponsoredBadge` bileşeninin canlıda asla görünmemesi) bu katmanda engellenir. View sorgularının ve RPC'lerin gerçek şemayla eşleştiği kanıtlanmalıdır.
-
-3. **Katman 3 (İstemci Entegrasyonu & Gerçek Veri Akışı):**
-   - Frontend API/servis katmanı veya React hook'u, gerçek endpoint/view ile konuşmalıdır.
-   - ⛔ **Mock Yanılgısı:** Birim testinde `render(<Badge isSponsored={true} />)` testinin %100 yeşil olması, özelliğin canlıda çalıştığını KANITLAMAZ. Gerçek view/API kontratı doğrulanmalıdır.
-
-4. **Katman 4 (Arayüz & Kullanıcı Eylemleri):**
-   - Arayüz bileşeni (rozet, kart, modal, sayaç vb.); veri varlığı, yokluğu, boş ve yükleme durumları ile eksiksiz render edilmelidir.
-   - Kabul kriterlerindeki (AC) tıklama sayacı, harici yönlendirme veya buton eylemleri doğrudan dummy link ile geçiştirilemez; RPC/izleme çağrısı bağlanmalı, `rel="sponsored noopener noreferrer"` gibi güvenlik/SEO etiketleri eksiksiz uygulanmalıdır.
-
-5. **Katman 5 (Yönetim / Giriş / Döngü Kapanışı - Loop Closure):**
-   - *"Bu veriyi sisteme kim, nereden ve nasıl girecek?"* sorusunun cevabı olmadan hiçbir veri tabanlı özellik bitmiş sayılamaz.
-   - İçerik sağlayıcı formu, admin yönetim ekranı (`/yonetim/...`), moderasyon masası veya otomatik ingestion hattı bulunmalıdır.
-   - "Kullanıcıya rozet gösterdik ama adminin veya sağlayıcının sponsorluk tanımlayacağı form sonraki sprintin TODO'su" deniyorsa, o iş BİTMEMİŞTİR; kart `Yapılıyor` veya `Bekliyor`'da tutulur ve durum açıkça **"YARIM (Yönetim Formu Eksik)"** ilan edilir.
-
-#### Zorunlu Katman Denetimi Matrisi (Layer Audit Matrix)
-
-Sprinti veya ilgili kartı kapatmadan önce ajan şu matrisi çıkarmak ve doğrulamakla yükümlüdür:
-
-| Katman | Durum | Kanıt |
-|---|---|---|
-| 1. DB / Şema / Migration | ✅ Var / ❌ Yok / ➖ Kapsam Dışı | [migration dosya adı veya salt UI gerekçesi] |
-| 2. Backend / View / RPC | ✅ Var / ❌ Yok / ➖ Kapsam Dışı | [view / RPC adı veya sorgu] |
-| 3. API & İstemci Entegrasyonu | ✅ Var / ❌ Yok | [hook / servis / DTO] |
-| 4. UI / UX & Eylemler | ✅ Var / ❌ Yok | [bileşen & event RPC / feedback] |
-| 5. Yönetim / Giriş Formu (Döngü Kapanışı) | ✅ Var / ❌ Yok | [form / ekran veya veri kaynağı] |
-
-⛔ **Matriste tek bir `❌ Yok` veya `⚠️ Mock/Yarım` katman dahi varsa:**
-Kart `Yapıldı` sütununa TAŞINAMAZ. Sprint "BİTTİ" İLAN EDİLEMEZ.
-Durum `YARIM` olarak bildirilir ve eksik katman `HANDOFF.md` §3 Sıradaki İşler ve `RELEASE_PLAN.md`'ye derhal işlenir.
-
-### 6.3 PRD Senkronizasyonu Zorunluluğu (Plan & Sprint Kapanışı — `check_prd_sync.py`)
-
-Projede `PRODUCT.md` veya `docs/**/*prd*.md` dosyası varsa; yeni özellik/modül/migration eklenen, plan/walkthrough arşivlenen veya `KANBAN.md` kartı `Yapıldı` sütununa taşınan her teslimatta PRD güncellenmek **zorundadır**:
-- Tamamlanan `FR`/`US`/`AC` maddelerinin durumu (`✅ Done` / sürüm / tarih `YYYY-MM-DD`) güncellenir; yeni eklenen veya değişen kullanıcı davranışı/kapsam ilgili bölüm altına işlenir.
-- Ölçülebilir kapı: `python .agent/skills/musgoku/scripts/check_prd_sync.py` (commit sonrası denetim için `--since HEAD~1`).
-- 💡 **Bilinçli Muafiyet (Minor / Dahili Refactor):** Ürün kapsamını ve kullanıcı davranışını hiç değiştirmeyen dahili refactor veya teknik temizlik işlerinde `HANDOFF.md` içine `[PRD-NO-CHANGE: <kısa gerekçe>]` notu düşülür.
+1. **Test Rehberi (`docs/KULLANICI_TEST_REHBERI.md` & `docs/kullanici-rehberi.html`):** Otomasyon yeşilliği tek başına yeterli değildir; her `Yapıldı` kartının `test:` alanı ölçülebilir sonuç ve kullanıcının gözle doğrulayacağı adımı içermelidir (`minor` CSS/refactor'da istisna beyan edilir). Veri toplayan işlerde 3 katmanlı (Görsel UX + Network `201/200` + DB kanıtı) doğrulama zorunludur.
+2. **UI/UX Kalite & Anti-Slop (DoD):** UI işlerinde `frontend-design`/`ui-ux-pro-max`/`ui-styling` kurallarına uyulur; generic AI-slop ve eksik durumlar (empty/loading/error) `Yapıldı` sayılmaz.
+3. **5 Katmanlı Dikey Dilim & Sahte Bitti Yasağı:** DB/Migration → Backend/View/RPC → İstemci/API → UI/UX + eylem RPC → Yönetim/Giriş Formu (Loop Closure) eksiksiz kanıtlanmadan kart `Yapıldı` olamaz (eksikse `YARIM` ilan edilip `HANDOFF.md` §3 ve `RELEASE_PLAN.md`'ye alınır).
+4. **PRD Senkronizasyonu (`check_prd_sync.py`):** Özellik/migration eklenen veya kart kapatılan her teslimatta `PRODUCT.md`/`docs/*prd*.md` güncellenir (`minor` refactor'da `HANDOFF.md` içinde `[PRD-NO-CHANGE: <gerekçe>]` yazılır).
 
 ---
 

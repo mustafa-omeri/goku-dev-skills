@@ -1,6 +1,7 @@
 ---
 name: ui-ux-pro-max
-description: Aranabilir tasarım/UX referans veritabanı: 79 stil, 192 ürün paleti, 74 font eşleşmesi, 119 UX kuralı, 105 ikon, 17 GSAP önayarı, 25 grafik tipi, 22 stack; `--design-system` ile ürün bazlı yön üretir. Tetikleyiciler: "tasarımını incele", "tasarımı yenile", "hangi palet", "hangi font", "ux kuralı", "erişilebilirlik denetimi", "review design", "refresh the design", "which palette", "ux guideline", "accessibility audit". Tetiklenmez: stil/renk **önerisi** verir, kod yazmaz — uygulama `frontend-design` + `ui-styling` aittir. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: >-
+  Tasarım/UX referans veritabanı (stil, palet, font, UX, ikon, grafik). Tetikleyiciler: "tasarımını incele", "hangi palet", "ux kuralı", "review design", "which palette", "accessibility audit". Tetiklenmez: kod yazmaz (`frontend-design` + `ui-styling`). Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 ---
 
 # UI/UX Pro Max - Design Intelligence

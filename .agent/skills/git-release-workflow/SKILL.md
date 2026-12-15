@@ -1,13 +1,7 @@
 ---
 name: git-release-workflow
 description: >-
-  Kullanıcı onayından sonra değişiklikleri hazırlama, semantik sürüm etiketi artırma,
-  commit oluşturma ve dal ile etiketleri uzak depoya gönderme akışını kesintisiz
-  otomatik yürütür. Tetikleyiciler: "/commitx", "commitx", "commitle", "commit yap", "sürüm yayınla",
-  "release çıkar", "tag at", "gönder", "push", "yayına al", "commit this", "tag a
-  release", "push to remote". Her commit/tag/push öncesi onay zorunludur; onaysız çalışmaz.
-  Tetiklenmez: "git durumu nedir", "diff göster", "log" gibi salt okuma istekleri.
-  Tam sözlük: .agent/rules/skill-trigger-routing.md
+  Onay sonrası semantik sürüm, commit, tag ve push akışını kesintisiz yürütür. Tetikleyiciler: "/commitx", "commitle", "sürüm yayınla", "commit this", "push to remote". Tetiklenmez: salt okuma ("git status", "diff", "log") istekleri. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 ---
 
 # Git Release Workflow

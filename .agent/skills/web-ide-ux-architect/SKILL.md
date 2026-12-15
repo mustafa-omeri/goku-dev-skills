@@ -1,14 +1,7 @@
 ---
 name: web-ide-ux-architect
 description: >-
-  IDE benzeri geliştirici arayüzleri tasarlar: kod editörü, terminal, ajan/asistan paneli,
-  dosya ağacı, komut paleti, split pane. React ve Next.js tabanlı, düşük gecikmeli ve
-  yüksek bilgi yoğunluğuna sahip arayüzler için mimari ve tasarım rehberi.
-  Tetikleyiciler: "IDE arayüzü", "editör arayüzü", "kod editörü tasarımı", "split pane",
-  "komut paleti", "monospace tema", "ide-like ui", "code editor ui", "command palette".
-  Tetiklenmez: dashboard ve marketing sayfaları `frontend-design` ile
-  `ui-ux-pro-max` kapsamındadır. Tam sözlük:
-  .agent/rules/skill-trigger-routing.md
+  IDE benzeri geliştirici arayüzleri (editör, terminal, split pane, komut paleti) tasarlar. Tetikleyiciler: "IDE arayüzü", "split pane", "komut paleti", "ide-like ui", "command palette". Tetiklenmez: dashboard ve marketing sayfaları `frontend-design` + `ui-ux-pro-max` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 ---
 
 # Web IDE Arayüz Mimarisi

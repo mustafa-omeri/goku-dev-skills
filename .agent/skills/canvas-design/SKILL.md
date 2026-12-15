@@ -1,6 +1,7 @@
 ---
 name: canvas-design
-description: Ölçüsüz görsel sanat üretir: poster, afiş, manifesto, kapak sayfası ve diğer tek kare statik parçalar, `.png` ve `.pdf` olarak. Tasarım felsefesi (estetik manifesti) üretip onu kanvas üzerine ifade eder; `canvas-fonts/` font setinin sahibidir. Tetikleyiciler: "poster yap", "afiş", "görsel sanat", "kapak sayfası", "manifesto", "poster", "visual art", "print piece", "art direction". Tetiklenmez: sabit px ölçülü web/sosyal banner `banner-design`'e aittir. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: >-
+  Ölçüsüz görsel sanat (.png/.pdf poster, afiş, manifesto) ve estetik felsefe üretir. Tetikleyiciler: "poster yap", "afiş", "manifesto", "poster", "visual art", "art direction". Tetiklenmez: sabit px banner `banner-design` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 license: Complete terms in LICENSE.txt
 ---
 
