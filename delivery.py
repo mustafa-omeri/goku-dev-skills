@@ -512,7 +512,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    target_config = Path(args.config) if args.config else (SCOUT_TARGETS_MD if SCOUT_TARGETS_MD.is_file() else DELIVERY_MD)
+    target_config = Path(args.config) if args.config else DELIVERY_MD
     config = load_config(target_config)
     source = resolve_source(config)
 
