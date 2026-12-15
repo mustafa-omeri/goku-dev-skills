@@ -23,7 +23,7 @@ SECURITY_CHECKER = PRELAUNCH_DIR / "scripts" / "security_checker.py"
 PRELAUNCH_CHECKER = PRELAUNCH_DIR / "scripts" / "prelaunch_checker.py"
 PRELAUNCH_SKILL = PRELAUNCH_DIR / "SKILL.md"
 SECURITY_REF = PRELAUNCH_DIR / "references" / "security-compliance.md"
-CHECK_SECURITY_SKILL = ROOT / ".agent" / "skills" / "check-security" / "SKILL.md"
+CHECK_SECURITY_SKILL = ROOT / ".agent" / "skills" / "security-audit" / "references" / "check-security-4ring.md"
 FA_SKILL = ROOT / ".agent" / "skills" / "feature-architect" / "SKILL.md"
 FA_REPORT_TEMPLATE = ROOT / ".agent" / "skills" / "feature-architect" / "references" / "report-template.md"
 

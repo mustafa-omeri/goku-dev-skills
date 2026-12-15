@@ -64,6 +64,11 @@ TEST_SCRIPTS = [
     ("Test E2E Strategic Plan", HERE / "test_e2e_strategic_plan.py"),
     ("Test PRD & API Sync", HERE / "test_prd_and_api_sync.py"),
     ("Test ETHOS Completeness", HERE / "test_ethos_completeness.py"),
+    ("Test Routing Regression", HERE / "test_routing_regression.py"),
+    ("Test Token Budget", HERE / "test_token_budget.py"),
+    ("Test Excuse Comments Gate", HERE / "test_excuse_comments.py"),
+    ("Test Independent Verifier", HERE / "test_independent_verifier.py"),
+    ("Test Feature Map", HERE / "test_feature_map.py"),
 ]
 
 

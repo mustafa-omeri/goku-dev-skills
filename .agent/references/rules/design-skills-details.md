@@ -65,3 +65,30 @@
   - Tier 1 (Varsayılan): Plan içinde ASCII `Before -> After` wireframe + 4 UX durumu.
   - Tier 2: 2+ ekran geçişinde User Flow (`diagram-design` / Mermaid).
   - Tier 3 (`--ui-preview` / `--ui-ux`): Gerçek ekran kodu + `DESIGN.md` tokenlarıyla `docs/plans/wireframes/` altında etkileşimli önizleme ve `UI-PREVIEW-LOCK` kilidi.
+
+
+---
+
+## 4. Detay Referansları (4 UX Durumu, Skeleton 5 İlke, 3 Cihaz, Modal Scroll Kilidi & Bileşen Matrisi)
+
+### 4.1 4 UX Durumu & Skeleton Screen 5 Mimari İlke
+1. **Loading:** Gri tonlu kaset/wireframe iskelet ekran zorunlu; spinner yalnız form submit (`isSubmitting` buton içi) alanında.
+   - Kaset sadakati (avatar/başlık/satır oranları), Zero-CLS (`min-h-*`/grid eşleşmesi), tema token'ı (`bg-muted` / `hsl(var(--muted))` — ham hex yasak), hafif animasyon (`animate-pulse` + `motion-reduce:animate-none`), ARIA (`aria-busy="true"`, `aria-live="polite"`, `sr-only`, görsel şekillerde `aria-hidden="true"`).
+2. **Empty State:** İkon + net başlık + açıklama + birincil CTA.
+3. **Error State:** Kullanıcı dilinde inline mesaj + sebep + "Yeniden Dene" (Retry).
+4. **Success / Feedback:** Toast / onay / optimistic UI.
+
+### 4.2 3 Cihaz Ergonomisi & Adaptif Modal Scroll Kilidi
+- **Mobil (`<768px`):** Başparmak bölgesi, `min-h-[44px] min-w-[44px]`, yatay chip, kart görünümü, modal yerine alttan gelen **Bottom Sheet** (`fixed inset-x-0 bottom-0 rounded-t-2xl max-h-[90dvh]` + drag handle + kapatma butonu + `pb-safe`).
+- **Tablet (`768–1024px`):** 2 sütun / split-view, rail sidebar, hover'a bağımlı menü yasak.
+- **Masaüstü (`>1024px`):** Tam sidebar, 3-4 kolon, klavye kısayolları, ortalanmış dialog (`max-w-lg rounded-2xl`).
+- **Çift Katmanlı Scroll Kilidi:** Kaydırılabilir gövdede `overscroll-behavior: contain` (`overscroll-contain`), backdrop'ta `touch-action: none`, programatik `overflow: hidden` + `scrollbar-gutter: stable` + stack-safe cleanup (`useBodyScrollLock`).
+
+### 4.3 Gerçekçi Mock Görsel Önceliği
+1. `.agent/config/assets.json` (proje varlıkları) → 2. RandomUser / DiceBear / Picsum seed / DummyJSON → 3. `fetch_assets.py` yerel önbellek (`public/mock-assets/`) veya `image-generator`. `via.placeholder.com` ve boş gri kutular yasaktır.
+
+### 4.4 Bileşen-Skill Orkestrasyon Matrisi
+- Estetik manifesto: `canvas-design` · Fontlar: `canvas-design` + `ui-ux-pro-max` · Token: `design-system` + `ui-polish` (`themes.css`)
+- Navbar/Sidebar/Cards/Logins/Footers/Dashboard/Accordion/Parallax: `frontend-design` (`component-themes/`, `dashboard-theme/`) + `ui-styling`
+- İkonografi (`icons.csv`), GSAP/Motion (`gsap_init.py`), 3D/WebGL, Form UX: `ui-ux-pro-max`
+- Tailwind/shadcn: `ui-styling` · Mock görsel: `mock-asset-provider` · Banner/OG: `banner-design` · Ürün turu: `onboarding-tour` · Logo/CIP: `design` · Sunum: `slides` + `design-system` · IDE UI: `web-ide-ux-architect` · React perf: `react-best-practices` · i18n: `i18n-localization` · Kullanıcı rehberi: `ui-polish`.

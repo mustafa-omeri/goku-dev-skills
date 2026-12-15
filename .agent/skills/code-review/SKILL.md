@@ -86,3 +86,6 @@ Bulguları `## Standartlar` ve `## Şartname` başlıkları altında yan yana su
 - **Yanıt Sonu Şeffaflık İmzası:** Rapor sonunda 1-2 satırlık `Kontrol Edilmeyen / Kapsam Dışı:` ve `Kullanıcının Bilmesi Gereken Risk:` notu düşülür.
 
 Raporu şu özetle bitirin: Her iki eksendeki toplam bulgu sayısı (`🔴 [blocking]`, `🟡 [important]`, `🟢 [nit]`), kapsam oranı (`coverage_rate`) ve her eksenin kendi içindeki en kritik sorunu.
+
+## Bağımsız Hibrit Denetim Protokolü
+- T0 (deterministik + SecondBrain) → T1 (opt-in `DENETCI_AI_API_KEY`) → T2 (temiz alt ajan), sahte alıntı kontrolü ve kanıt paketi: [../../references/independent-verifier.md](../../references/independent-verifier.md).

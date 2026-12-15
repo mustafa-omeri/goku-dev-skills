@@ -1,0 +1,505 @@
+{
+  "schema": "token-budget@1",
+  "measured_at": "2026-12-15T12:24:32Z",
+  "summary": {
+    "agents_md_bytes": 17063,
+    "skill_count": 53,
+    "skill_descriptions_chars": 22474,
+    "skill_descriptions_bytes": 23499,
+    "fixed_turn_bytes": 40562,
+    "fixed_turn_approx_tokens": 11267,
+    "rules_count": 22,
+    "rules_total_bytes": 245592,
+    "rules_total_approx_tokens": 68220,
+    "max_single_rule_name": "skill-trigger-routing.md",
+    "max_single_rule_bytes": 46363,
+    "skill_bodies_total_bytes": 420357,
+    "emphasis_count": 265
+  },
+  "whitelist_violations": [],
+  "rules": {
+    "always-read-skills.md": {
+      "bytes": 2473,
+      "lines": 53,
+      "emphasis": 3
+    },
+    "api-documentation-enforcement.md": {
+      "bytes": 10572,
+      "lines": 371,
+      "emphasis": 3
+    },
+    "aviation-documentation-standard.md": {
+      "bytes": 6589,
+      "lines": 107,
+      "emphasis": 8
+    },
+    "bug-diagnosis-enforcement.md": {
+      "bytes": 5390,
+      "lines": 83,
+      "emphasis": 9
+    },
+    "cognitive-counsel-framework.md": {
+      "bytes": 8427,
+      "lines": 125,
+      "emphasis": 2
+    },
+    "db-migration-enforcement.md": {
+      "bytes": 11827,
+      "lines": 186,
+      "emphasis": 12
+    },
+    "design-skills-enforcement.md": {
+      "bytes": 25823,
+      "lines": 259,
+      "emphasis": 16
+    },
+    "development-workflow.md": {
+      "bytes": 31684,
+      "lines": 317,
+      "emphasis": 24
+    },
+    "frontend-bundle-limits.md": {
+      "bytes": 4814,
+      "lines": 90,
+      "emphasis": 4
+    },
+    "handoff-session-continuity.md": {
+      "bytes": 16223,
+      "lines": 139,
+      "emphasis": 16
+    },
+    "i18n-enforcement.md": {
+      "bytes": 6638,
+      "lines": 173,
+      "emphasis": 8
+    },
+    "knowledge-base-management.md": {
+      "bytes": 8799,
+      "lines": 195,
+      "emphasis": 6
+    },
+    "mandatory-git-release-workflow.md": {
+      "bytes": 4540,
+      "lines": 70,
+      "emphasis": 6
+    },
+    "mcp-usage-enforcement.md": {
+      "bytes": 5323,
+      "lines": 109,
+      "emphasis": 7
+    },
+    "no-silent-wait.md": {
+      "bytes": 4778,
+      "lines": 121,
+      "emphasis": 5
+    },
+    "no-unauthorized-commit.md": {
+      "bytes": 4869,
+      "lines": 75,
+      "emphasis": 7
+    },
+    "no-unused-code.md": {
+      "bytes": 8103,
+      "lines": 150,
+      "emphasis": 5
+    },
+    "project-brief-maintenance.md": {
+      "bytes": 10128,
+      "lines": 122,
+      "emphasis": 3
+    },
+    "skill-trigger-routing.md": {
+      "bytes": 46363,
+      "lines": 310,
+      "emphasis": 3
+    },
+    "sprint-delivery-workflow.md": {
+      "bytes": 14356,
+      "lines": 259,
+      "emphasis": 8
+    },
+    "trigger-rule-action.md": {
+      "bytes": 4282,
+      "lines": 86,
+      "emphasis": 2
+    },
+    "vite-spa-enforcement.md": {
+      "bytes": 3591,
+      "lines": 78,
+      "emphasis": 2
+    }
+  },
+  "skills": {
+    "banner-design": {
+      "skill_bytes": 7691,
+      "skill_lines": 160,
+      "desc_bytes": 533,
+      "desc_chars": 510,
+      "emphasis": 0
+    },
+    "brand": {
+      "skill_bytes": 5263,
+      "skill_lines": 126,
+      "desc_bytes": 459,
+      "desc_chars": 442,
+      "emphasis": 0
+    },
+    "canvas-design": {
+      "skill_bytes": 12084,
+      "skill_lines": 131,
+      "desc_bytes": 299,
+      "desc_chars": 287,
+      "emphasis": 5
+    },
+    "check-security": {
+      "skill_bytes": 3762,
+      "skill_lines": 56,
+      "desc_bytes": 387,
+      "desc_chars": 363,
+      "emphasis": 1
+    },
+    "code-review": {
+      "skill_bytes": 9742,
+      "skill_lines": 88,
+      "desc_bytes": 430,
+      "desc_chars": 417,
+      "emphasis": 0
+    },
+    "codebase-design": {
+      "skill_bytes": 4022,
+      "skill_lines": 45,
+      "desc_bytes": 467,
+      "desc_chars": 443,
+      "emphasis": 0
+    },
+    "commitx": {
+      "skill_bytes": 4550,
+      "skill_lines": 62,
+      "desc_bytes": 386,
+      "desc_chars": 358,
+      "emphasis": 2
+    },
+    "council": {
+      "skill_bytes": 7644,
+      "skill_lines": 74,
+      "desc_bytes": 352,
+      "desc_chars": 340,
+      "emphasis": 2
+    },
+    "deployment-architect": {
+      "skill_bytes": 5425,
+      "skill_lines": 75,
+      "desc_bytes": 346,
+      "desc_chars": 334,
+      "emphasis": 0
+    },
+    "design": {
+      "skill_bytes": 7925,
+      "skill_lines": 178,
+      "desc_bytes": 309,
+      "desc_chars": 295,
+      "emphasis": 1
+    },
+    "design-system": {
+      "skill_bytes": 10441,
+      "skill_lines": 283,
+      "desc_bytes": 566,
+      "desc_chars": 538,
+      "emphasis": 0
+    },
+    "diagnosing-bugs": {
+      "skill_bytes": 7265,
+      "skill_lines": 99,
+      "desc_bytes": 456,
+      "desc_chars": 428,
+      "emphasis": 3
+    },
+    "diagram-design": {
+      "skill_bytes": 8398,
+      "skill_lines": 123,
+      "desc_bytes": 476,
+      "desc_chars": 455,
+      "emphasis": 0
+    },
+    "doc-coauthoring": {
+      "skill_bytes": 17438,
+      "skill_lines": 398,
+      "desc_bytes": 499,
+      "desc_chars": 468,
+      "emphasis": 0
+    },
+    "domain-modeling": {
+      "skill_bytes": 3339,
+      "skill_lines": 52,
+      "desc_bytes": 422,
+      "desc_chars": 399,
+      "emphasis": 0
+    },
+    "feature-architect": {
+      "skill_bytes": 16547,
+      "skill_lines": 146,
+      "desc_bytes": 525,
+      "desc_chars": 502,
+      "emphasis": 7
+    },
+    "fix-bug": {
+      "skill_bytes": 3996,
+      "skill_lines": 55,
+      "desc_bytes": 372,
+      "desc_chars": 347,
+      "emphasis": 2
+    },
+    "frontend-design": {
+      "skill_bytes": 12934,
+      "skill_lines": 101,
+      "desc_bytes": 323,
+      "desc_chars": 308,
+      "emphasis": 1
+    },
+    "git-release-workflow": {
+      "skill_bytes": 4493,
+      "skill_lines": 79,
+      "desc_bytes": 298,
+      "desc_chars": 283,
+      "emphasis": 4
+    },
+    "gs-update": {
+      "skill_bytes": 4956,
+      "skill_lines": 98,
+      "desc_bytes": 489,
+      "desc_chars": 467,
+      "emphasis": 1
+    },
+    "i18n-localization": {
+      "skill_bytes": 7998,
+      "skill_lines": 238,
+      "desc_bytes": 559,
+      "desc_chars": 528,
+      "emphasis": 3
+    },
+    "karpathy-guidelines": {
+      "skill_bytes": 8680,
+      "skill_lines": 148,
+      "desc_bytes": 558,
+      "desc_chars": 527,
+      "emphasis": 0
+    },
+    "mock-asset-provider": {
+      "skill_bytes": 6809,
+      "skill_lines": 157,
+      "desc_bytes": 526,
+      "desc_chars": 500,
+      "emphasis": 1
+    },
+    "musgoku": {
+      "skill_bytes": 12926,
+      "skill_lines": 207,
+      "desc_bytes": 501,
+      "desc_chars": 485,
+      "emphasis": 3
+    },
+    "my-idea": {
+      "skill_bytes": 5609,
+      "skill_lines": 128,
+      "desc_bytes": 554,
+      "desc_chars": 531,
+      "emphasis": 2
+    },
+    "onboarding-tour": {
+      "skill_bytes": 8608,
+      "skill_lines": 161,
+      "desc_bytes": 484,
+      "desc_chars": 463,
+      "emphasis": 2
+    },
+    "prelaunch": {
+      "skill_bytes": 2019,
+      "skill_lines": 23,
+      "desc_bytes": 366,
+      "desc_chars": 352,
+      "emphasis": 0
+    },
+    "prelaunch-audit": {
+      "skill_bytes": 13585,
+      "skill_lines": 144,
+      "desc_bytes": 497,
+      "desc_chars": 480,
+      "emphasis": 7
+    },
+    "prelaunch-update": {
+      "skill_bytes": 1113,
+      "skill_lines": 17,
+      "desc_bytes": 371,
+      "desc_chars": 360,
+      "emphasis": 0
+    },
+    "production-docker-architect": {
+      "skill_bytes": 5269,
+      "skill_lines": 46,
+      "desc_bytes": 474,
+      "desc_chars": 459,
+      "emphasis": 1
+    },
+    "project-summary": {
+      "skill_bytes": 4708,
+      "skill_lines": 81,
+      "desc_bytes": 549,
+      "desc_chars": 526,
+      "emphasis": 0
+    },
+    "react-best-practices": {
+      "skill_bytes": 10877,
+      "skill_lines": 215,
+      "desc_bytes": 481,
+      "desc_chars": 472,
+      "emphasis": 9
+    },
+    "review-prd": {
+      "skill_bytes": 5702,
+      "skill_lines": 62,
+      "desc_bytes": 444,
+      "desc_chars": 422,
+      "emphasis": 3
+    },
+    "seal-plan": {
+      "skill_bytes": 3286,
+      "skill_lines": 42,
+      "desc_bytes": 420,
+      "desc_chars": 396,
+      "emphasis": 1
+    },
+    "security-audit": {
+      "skill_bytes": 10955,
+      "skill_lines": 108,
+      "desc_bytes": 574,
+      "desc_chars": 544,
+      "emphasis": 0
+    },
+    "seo-apply": {
+      "skill_bytes": 1308,
+      "skill_lines": 19,
+      "desc_bytes": 330,
+      "desc_chars": 321,
+      "emphasis": 0
+    },
+    "seo-growth": {
+      "skill_bytes": 7005,
+      "skill_lines": 91,
+      "desc_bytes": 525,
+      "desc_chars": 511,
+      "emphasis": 0
+    },
+    "slides": {
+      "skill_bytes": 3188,
+      "skill_lines": 70,
+      "desc_bytes": 454,
+      "desc_chars": 433,
+      "emphasis": 0
+    },
+    "smoke-test": {
+      "skill_bytes": 5394,
+      "skill_lines": 64,
+      "desc_bytes": 489,
+      "desc_chars": 472,
+      "emphasis": 2
+    },
+    "spec-reconciler": {
+      "skill_bytes": 8224,
+      "skill_lines": 107,
+      "desc_bytes": 526,
+      "desc_chars": 503,
+      "emphasis": 5
+    },
+    "task-observer": {
+      "skill_bytes": 17621,
+      "skill_lines": 278,
+      "desc_bytes": 451,
+      "desc_chars": 427,
+      "emphasis": 1
+    },
+    "tdd": {
+      "skill_bytes": 4493,
+      "skill_lines": 38,
+      "desc_bytes": 440,
+      "desc_chars": 416,
+      "emphasis": 1
+    },
+    "test-spec-generator": {
+      "skill_bytes": 16832,
+      "skill_lines": 146,
+      "desc_bytes": 342,
+      "desc_chars": 331,
+      "emphasis": 7
+    },
+    "test-spec-run": {
+      "skill_bytes": 6740,
+      "skill_lines": 59,
+      "desc_bytes": 426,
+      "desc_chars": 402,
+      "emphasis": 3
+    },
+    "theme-factory": {
+      "skill_bytes": 3985,
+      "skill_lines": 75,
+      "desc_bytes": 310,
+      "desc_chars": 296,
+      "emphasis": 0
+    },
+    "tr-app-compliance": {
+      "skill_bytes": 1745,
+      "skill_lines": 31,
+      "desc_bytes": 413,
+      "desc_chars": 397,
+      "emphasis": 0
+    },
+    "ui-polish": {
+      "skill_bytes": 13243,
+      "skill_lines": 103,
+      "desc_bytes": 305,
+      "desc_chars": 296,
+      "emphasis": 11
+    },
+    "ui-styling": {
+      "skill_bytes": 16664,
+      "skill_lines": 478,
+      "desc_bytes": 508,
+      "desc_chars": 489,
+      "emphasis": 0
+    },
+    "ui-ux-pro-max": {
+      "skill_bytes": 16947,
+      "skill_lines": 222,
+      "desc_bytes": 311,
+      "desc_chars": 303,
+      "emphasis": 3
+    },
+    "verify-last": {
+      "skill_bytes": 7011,
+      "skill_lines": 78,
+      "desc_bytes": 524,
+      "desc_chars": 504,
+      "emphasis": 2
+    },
+    "verify-prd": {
+      "skill_bytes": 11260,
+      "skill_lines": 119,
+      "desc_bytes": 526,
+      "desc_chars": 503,
+      "emphasis": 1
+    },
+    "verify-sprint": {
+      "skill_bytes": 8684,
+      "skill_lines": 112,
+      "desc_bytes": 524,
+      "desc_chars": 508,
+      "emphasis": 1
+    },
+    "web-ide-ux-architect": {
+      "skill_bytes": 3954,
+      "skill_lines": 72,
+      "desc_bytes": 343,
+      "desc_chars": 333,
+      "emphasis": 1
+    }
+  }
+}

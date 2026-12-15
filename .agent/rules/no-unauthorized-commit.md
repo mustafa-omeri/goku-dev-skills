@@ -2,6 +2,7 @@
 name: No Unauthorized Git Commit
 description: Kullanıcıdan açık onay alınmadan asla git commit, tag veya push çalıştırılmamasını zorunlu kılar.
 sinif: SUREC
+son_gozden_gecirme: 2026-12-15
 ---
 
 # ⛔ KESİN KURAL: Kullanıcı Onayı Olmadan Asla Commit Yapma

@@ -5,9 +5,10 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Frontend / bundle bütçesi"
     komut: "python .agent/skills/musgoku/scripts/check_bundle_limits.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
-# ⛔ Bundle ve Chunk Bütçesi Kuralı (Frontend projelerinde zorunlu)
+# Bundle ve Chunk Bütçesi Kuralı (Frontend projelerinde zorunlu)
 
 > Bu kural **yalnız frontend projesinde** geçerlidir. Backend projelerinde uygulanmaz.
 
@@ -45,7 +46,7 @@ yalnız tanım yoksa uygulanır.
 
 ## Doğrulama ve Atlanamaz Kapı (Non-Bypassable Gate)
 
-⛔ **Bu kapı atlanamaz:** Frontend projelerinde `npm run build` (veya `pnpm build`)
+**Bu kapı atlanamaz:** Frontend projelerinde `npm run build` (veya `pnpm build`)
 çalıştırılmadan ve terminal çıktısındaki chunk boyutları bizzat okunmadan iş "bitti"
 ilan edilemez.
 
@@ -57,7 +58,7 @@ ilan edilemez.
 | Ayrıntılı analiz | `vite build --mode analyze` ya da bundle analyzer eklenmişse rapor açılır |
 | Bütçe kontrolü | CI/CD bundle kontrol adımı varsa çalıştırılır |
 
-> ⛔ **Soyut beyan yasaktır:** "Build başarılı, boyutlar uygun" ifadesi geçersizdir.
+> **Soyut beyan yasaktır:** "Build başarılı, boyutlar uygun" ifadesi geçersizdir.
 > Gerçekte ölçülen kB değerleri (ör. `index-xyz.js: 142 kB (gzip: 44 kB)`) yazılmalıdır.
 
 ## Sınır
@@ -81,7 +82,7 @@ Aşım veya Vite chunk uyarısı tespit edildiğinde öncelik sırası:
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir istisna veya ek bundle bütçesi kuralı gerekirse (ör. özel chunkSizeWarningLimit), önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

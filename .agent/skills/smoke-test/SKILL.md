@@ -62,3 +62,7 @@ python .agent/skills/smoke-test/scripts/impact_mapper.py --root . --scope sprint
 - **Sonuç:** `[PASSED / FAILED / SKIPPED]` (`[N]` bulgu)
 - **Otonom Onarım & Re-Smoke:** `[Onarılan bulgular veya "Temiz (0 bulgu)"]`
 ```
+
+## Bağımsız Hibrit Denetim & `FEATURE_MAP.md`
+- T0 → T1 → T2 protokolü ve kanıt şeması: [../../references/independent-verifier.md](../../references/independent-verifier.md).
+- Canlı tarayıcı/API/CLI taramasında projede `FEATURE_MAP.md` varsa ekran/buton/endpoint adımlarını doğrudan haritadan al.

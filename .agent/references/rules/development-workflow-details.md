@@ -54,3 +54,28 @@
   - **Faz 3 (Green Loop):** Minimal geçiş kodu yazılır ve **PASS** kanıtlanır.
   - **Faz 4:** 5 katman + tema/skeleton bağlanır.
   - **Faz 5:** `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` (maks 2 tur iç onarım), PRD/API docs/`HANDOFF.md` güncellemesi, `archive_plan.py --walkthrough` ile mühürleme.
+
+
+---
+
+## 3. Adım 4.1 — Kullanıcı Test Rehberi (`docs/KULLANICI_TEST_REHBERI.md`)
+- Her geliştirme/sprint teslimatında gözle test adımları `FAA AC 121-24C` formatında güncellenir (şablon: `.agent/templates/KULLANICI_TEST_REHBERI.template.md`).
+- **Minor rötüş istisnası:** Akış/ekran/kabul senaryosu değişmiyorsa rehber güncellenmez; raporda *"Minor rötüş / mevcut senaryolar geçerli"* beyan edilir.
+- **Veri toplayan özelliklerde 3 katman:** (1) Görsel UX (form + toast + temizlenme), (2) Network (`200/201` payload), (3) DB kalıcılık (`SELECT` / Admin panel).
+- **3 Cihaz Ergonomisi:** Mobil (`375px` Bottom Sheet), Tablet (`768-1024px`), Masaüstü (`>1024px`).
+- **Sahte Bitti (Phantom Done):** 5 Katmanlı Dikey Dilim (DB → View/RPC → API → UI/Skeleton → Admin/Döngü Kapanışı) doğrulanmadan "DONE" denmez; eksikse "YARIM" yazılır ve `HANDOFF.md` §3'e eklenir.
+
+## 4. Adım 4.2 — İnteraktif Özellik HTML Rehberi (`docs/kullanici-rehberi.html`)
+- Anlamlı özelliklerde güncellenir (şablon: `.agent/templates/KULLANICI_REHBERI.template.html`, Obsidian Command Deck + 3 sekmeli kart). Eski şablon üzerine yama yapılmaz, migrate edilir; placeholder bırakılmaz (`check_user_guide.py` yeşil olmalı).
+- Her kartta 4 bölüm: (1) Ne İşe Yarar, (2) 5 Katmanlı Dikey Dilim + Skeleton, (3) Adım Adım Playbook, (4) 4 UX Durumu (Skeleton/Dolu/Boş/Hata+Retry). Minor rötüşte güncellenmez, beyan edilir.
+
+## 5. Adım 4.3 — Doğrulama Bulguları Yaşam Döngüsü (VFRLP)
+- `/verify-prd`, `/verify-sprint`, `/verify-last`, `/smoke-test` bulguları pasif sohbet metni olarak bırakılmaz:
+  1. **PRD Audit Trail:** `/verify-prd` bulguları `PRODUCT.md`/`docs/*-prd.md` altına tarih damgalı `## BULGULAR` (4 bölüm: Katman Matrisi, Sahte Bitti/Yetim, Spec Drift, Eylem Planı) olarak yazılır.
+  2. **Sıfır-Kayıp Kalıcılık:** Kritik/İyileştirme maddeleri deterministik ID ile `HANDOFF.md` §3'e (WIP ≤ 3 aktif + parking lot) işlenir; eksik kartlar `KANBAN.md`'de `Yapıldı`'dan geri çekilir ve `RELEASE_PLAN.md` güncellenir.
+  3. **Auto-heal:** Saf belge senkron açıkları (DB/API/HANDOFF) ara onaysız tamamlanır.
+  4. **Dilimli Onarım Menüsü:** (1) Anında Dilimli Cerrahi Onarım (`diagnosing-bugs`, `tdd`, `ui-polish`), (2) Görev Panosunda Bırak, (3) Standart vs Şartname çatışmasında `karpathy-guidelines` (`/council`) hakemliği.
+
+## 6. Adım 5–6 — Devir Terminolojisi & Onay Sınırları
+- **Tekillik:** Tamamlanan işe "Sıradaki İş" başlığı konmaz; "Sıradaki İş" yalnız bir sonraki açık işi ifade eder.
+- **Onay ayrımı:** `"devam" / "yapıyorum"` uygulama iznidir, **commit izni değildir**. `"commit yap" / "onaylıyorum" / "/commitx"` commit + tag + push iznidir; onay sonrası ara onay sormadan `git-release-workflow` yürütülür. Kapsam dışı değişiklik veya kural istisnası önce sorulur.

@@ -161,7 +161,7 @@ class SampleServiceIT {
         targets = [
             ROOT / ".agent" / "rules" / "no-unused-code.md",
             ROOT / ".agent" / "rules" / "development-workflow.md",
-            ROOT / ".agent" / "skills" / "commitx" / "SKILL.md",
+            ROOT / ".agent" / "skills" / "git-release-workflow" / "references" / "commitx-protocol.md",
         ]
         for path in targets:
             text = path.read_text(encoding="utf-8")

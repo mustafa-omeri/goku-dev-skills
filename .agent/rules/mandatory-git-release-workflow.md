@@ -2,6 +2,7 @@
 name: Mandatory Git Release Workflow
 description: Tüm commit, etiketleme ve dağıtım işlemlerinde git-release-workflow skillinin kullanılmasını zorunlu kılar.
 sinif: SUREC
+son_gozden_gecirme: 2026-12-15
 ---
 
 # ⛔ KESİN KURAL: Tüm Commit İşlemlerinde git-release-workflow Kullanılır

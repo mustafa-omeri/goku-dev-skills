@@ -5,6 +5,7 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Backend / Veritabanı migration"
     komut: "python .agent/skills/musgoku/scripts/check_db_migrations.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 🗄️ Veritabanı Revizyon ve Migration Zorunluluğu
@@ -44,7 +45,7 @@ Veritabanı revizyon kayıtları **tek bir merkezi dosyada** tutulur:
 
 - Projede dosya yoksa, `.agent/templates/DB_MIGRATIONS.template.md` şablonundan oluşturulur.
 - Dosya adı ve formatı projeler arası standarttır.
-- ⛔ **Eski revizyonlar ASLA silinmez.** Her yeni revizyon en üste (ters kronolojik) eklenir (append).
+- **Eski revizyonlar asla silinmez.** Her yeni revizyon en üste (ters kronolojik) eklenir (append).
 
 ---
 
@@ -62,7 +63,7 @@ Bir veritabanı işlemi yapılırken ajan sırasıyla şu adımları işletmek *
 3. **`DB_MIGRATIONS.md` ve `PROJECT_BRIEF.md` Dosyalarını İkili Eşleme (Dual Mapping) ile Güncelle:**
    - Yeni revizyon kaydını `DB_MIGRATIONS.md` şablon formatına uygun olarak en üste ekle.
    - Değişiklik detay tablosunu, geriye uyumluluk notunu ve rollback scriptini eksiksiz doldur.
-   - ⛔ **İkili Eşleme Zorunluluğu (Dual Mapping):** Veritabanı şeması veya altyapısı değiştiğinde canlı mimari belgesi olan `PROJECT_BRIEF.md` dosyasının §4 Veritabanı Modeli / Şema bölümünü ve frontmatter'daki `database:` listesini de eşzamanlı güncelle (Bkz: `project-brief-maintenance.md`).
+   - **İkili Eşleme Zorunluluğu (Dual Mapping):** Veritabanı şeması veya altyapısı değiştiğinde canlı mimari belgesi olan `PROJECT_BRIEF.md` dosyasının §4 Veritabanı Modeli / Şema bölümünü ve frontmatter'daki `database:` listesini de eşzamanlı güncelle (Bkz: `project-brief-maintenance.md`).
 4. **Test ve Doğrulama:**
    - Migration komutunu çalıştır ve başarılı uygulandığını doğrula.
    - İkili doğrulama kapılarını çalıştır:
@@ -75,24 +76,24 @@ Bir veritabanı işlemi yapılırken ajan sırasıyla şu adımları işletmek *
 
 ## 4. Geriye Uyumluluk ve Güvenlik İlkeleri (MUST)
 
-- ⛔ **Dolu Tabloya Default'suz NOT NULL Kolon Yasağı:**
+- **Dolu Tabloya Default'suz NOT NULL Kolon Yasağı:**
   Mevcut canlı tablolarda içinde veri varken `NOT NULL` kolonu `DEFAULT` değeri olmadan eklenemez.
   Önce `NULL` izinli eklenmeli veya anlamlı bir `DEFAULT` tanımlanmalıdır.
-- ⛔ **Doğrudan Kolon/Tablo Silme Yasağı (Expand / Contract Deseni):**
+- **Doğrudan Kolon/Tablo Silme Yasağı (Expand / Contract Deseni):**
   Canlıdaki bir kolon doğrudan silinemez veya yeniden adlandırılamaz (çift yönlü kesinti riski).
   İki aşamalı desen uygulanır:
   1. *Expand:* Yeni kolon eklenir, kod her ikisini de destekler, eski kolon `@Deprecated` işaretlenir.
   2. *Contract:* Veri senkronizasyonu tamamlandıktan sonra bir sonraki sürümde eski kolon kaldırılır.
-- ⛔ **Büyük Tablolarda Kilitleme (Locking) Önlemi:**
+- **Büyük Tablolarda Kilitleme (Locking) Önlemi:**
   Büyük tablolarda indeks oluştururken veritabanına göre eşzamanlı/çevrimiçi (`CONCURRENTLY` / `ONLINE`)
   oluşturma yöntemleri tercih edilir.
-- ⛔ **Geri Alma (Rollback) Planı Olmadan Revizyon Yapılamaz:**
+- **Geri Alma (Rollback) Planı Olmadan Revizyon Yapılamaz:**
   Her revizyon bloğu, o revizyonu tersine çeviren DDL/DML komutunu içermek zorundadır.
-- ⛔ **Soft-Delete Tablolarında Tam `UNIQUE` Kısıtı Yasağı (Partial Unique Index Zorunluluğu):**
+- **Soft-Delete Tablolarında Tam `UNIQUE` Kısıtı Yasağı (Partial Unique Index Zorunluluğu):**
   Soft-delete (`status = 'DELETED'` / `is_deleted` / `deleted_at`) kullanılan tablolarda silinen bir kaydın (ör. `ali@ornek.com`) yeniden kayıt olmasını engellememek için tam tablo `UNIQUE(email)` kısıtı koymak yasaktır:
   * **PostgreSQL / SQL Server / SQLite / Prisma:** Yalnızca aktif kayıtları kapsayan koşullu indeks (`CREATE UNIQUE INDEX CONCURRENTLY idx_active_email ON users(email) WHERE status != 'DELETED';` veya `WHERE deleted_at IS NULL`) kullanılır.
   * **Partial Index Desteklemeyen Motorlar (MySQL / MariaDB):** SQL standardında `NULL != NULL` olduğu için `UNIQUE(email, deleted_at)` aktif kayıtları (`deleted_at IS NULL`) koruyamaz! Aktif kayıtta `0`, silinende `id`/epoch alan `deleted_token BIGINT NOT NULL DEFAULT 0` kolonu ile `UNIQUE(email, deleted_token)` kurulur.
-- ⛔ **Kaskad (İlişkili) Soft-Delete Şema Koruması (`deleted_by_parent` vs `409 Conflict`):**
+- **Kaskad (İlişkili) Soft-Delete Şema Koruması (`deleted_by_parent` vs `409 Conflict`):**
   Ana-alt (parent-child) ilişkili tablolarda kaskad soft-delete (Seçenek A) uygulanacaksa alt tabloya `deleted_by_parent BOOLEAN NOT NULL DEFAULT false` kolonu eklenir (restore işleminde yalnız ebeveynle birlikte silinenleri ayırt etmek için); aksi halde (Seçenek B) altında aktif kayıt varken silme işlemi `409 Conflict` ile reddedilir.
 
 ---
@@ -132,7 +133,7 @@ ALTER TABLE users DROP COLUMN status;
 
 Mevcut `DB_MIGRATIONS.md` dosyasını güncellerken:
 
-- ⛔ Geçmiş revizyon bloklarını **silme veya değiştirme**.
+- Geçmiş revizyon bloklarını **silme veya değiştirme**.
 - ✅ Yeni revizyonu daima `## 2. Revizyon Geçmişi` başlığının hemen altına ekle.
 - ✅ `## 1. Proje Veritabanı Özeti` bölümündeki "Son Revizyon Numarası" ve "Son Güncelleme Tarihi" alanlarını güncelle.
 - ✅ Varsa diskteki migration dosyasının (`V...__*.sql`) adını revizyonda birebir belirt.
@@ -163,7 +164,7 @@ python .agent/skills/musgoku/scripts/check_db_migrations.py
 | **W4** | Uyarı | Birden fazla `DB_MIGRATIONS.md` dosyası tespit edildi; en güncel olanı esas alındı. |
 
 - **Brownfield / Legacy Projelerde Baseline Standardı:**
-  Kural yürürlüğe girmeden önce projede mevcut olan eski migration dosyaları için `DB_MIGRATIONS.md` başlığında `Başlangıç / Baseline: 001..045` şeklinde deklarasyon yapılması yeterlidir; her eski dosya için geçmişe dönük yüzlerce blok yazma zorunluluğu yoktur. Ancak yeni eklenen veya git'te dokunulan her migration için tek tek revizyon kaydı **ZORUNLUDUR**.
+  Kural yürürlüğe girmeden önce projede mevcut olan eski migration dosyaları için `DB_MIGRATIONS.md` başlığında `Başlangıç / Baseline: 001..045` şeklinde deklarasyon yapılması yeterlidir; her eski dosya için geçmişe dönük yüzlerce blok yazma zorunluluğu yoktur. Ancak yeni eklenen veya git'te dokunulan her migration için tek tek revizyon kaydı **zorunludur**.
 - **Kapsam Dışı:** Veritabanı varlığı veya bağımlılığı bulunmayan salt frontend projelerinde kapı otomatik olarak kapsam dışı kalır (`exit 0`).
 
 ---
@@ -177,7 +178,7 @@ kullanıcı kabul testine geçilemez ve commit onayı istenemez.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir veritabanı veya migration kuralı gerekirse, önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

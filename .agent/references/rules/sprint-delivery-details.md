@@ -54,3 +54,22 @@ Sprint bitiminde hızlı seçim menüsü sunulur (`[1]` `/verify-sprint` + `/com
 | 5. Yönetim / Giriş Formu (Döngü Kapanışı) | ✅ / ❌ | [form / ekran / kaynak] |
 
 Matriste tek `❌` veya `⚠️ Mock` varsa kart `Yapıldı` olamaz (`YARIM` ilan edilir).
+
+
+---
+
+## 3. Kart & Gherkin Şablon Detayları
+```markdown
+### S1-03 · Kullanıcı test rehberi yazılsın
+| alan | değer |
+|---|---|
+| durum | Yapıldı |
+| oncelik | P1 |
+| sprint | S1 |
+| gherkin | docs/specs/S1-03.feature#rehber-nokta-basligi |
+| kapi | python .agent/skills/musgoku/scripts/check_sprint_board.py |
+| test | Kullanıcı KULLANICI_TEST_REHBERI.md açar, ilgili adımı uygular ve çıktıyı doğrular |
+| risk | düşük |
+```
+- **Gherkin RTM Etiketi:** `@[Gereksinim ID] - SC[Sıra] : [Başlık]`. Tek davranış = tek `Scenario`. Veri toplayan özelliklerde yalnız UI toast yetmez; HTTP durum kodu, DB kaydı ve RLS koruması `Then`/`And` adımlarında yer alır.
+- **Şablonlar (`.agent/templates/`):** `SPRINT_PLAN`, `KANBAN`, `RELEASE_PLAN`, `KULLANICI_TEST_REHBERI`, `PLAN` şablonları boş kopyalanmaz; gerçek proje verileriyle doldurulur.

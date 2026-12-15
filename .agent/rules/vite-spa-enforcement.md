@@ -5,9 +5,10 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Frontend / Vite SPA"
     komut: "python .agent/skills/musgoku/scripts/check_vite_spa.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
-# ⛔ Bu proje Vite SPA'dır — Next.js konseptleri kullanılmaz
+# Bu proje Vite SPA'dır — Next.js konseptleri kullanılmaz
 
 > Bu kural **yalnız frontend projesinde** geçerlidir ve dağıtımda proje
 > yığını doğrulanmadan varsayılan olarak uygulanır. Yığın Next.js ise bu kural
@@ -69,7 +70,7 @@ Bulgu varsa düzelt ve `knowledge-base.md`'ye yaz. Sessizce geçme.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir SPA istisnası veya hibrit yapı kuralı gerekirse, önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

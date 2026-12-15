@@ -5,6 +5,7 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Dokümantasyon / Kılavuz ve Yanıt Standardı (FAA AC 121-24C)"
     komut: "python .agent/skills/musgoku/scripts/check_aviation_docs.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
 # ✈️ Dokümantasyon ve Talimat Standardı: "Aviation Passenger Safety Card" (FAA AC 121-24C Style)
@@ -31,7 +32,7 @@ ajan yanıtları havacılık güvenlik kartı netliğinde olmalıdır.
 ## 2. Beş Temel Kural (Core Rules)
 
 ### 1. Sıfır Lakırdı ve Caveman Nesir Sıkıştırması (Zero Fluff & Caveman Prose Compression)
-- ⛔ Sohbet nezaketleri ("Tabii ki!", "Harika bir fikir!", "Bu rehberde size şunları anlatacağım..."), giriş dolgu paragrafları veya uzun teorik açıklamalar YASAKTIR.
+- Sohbet nezaketleri ("Tabii ki!", "Harika bir fikir!", "Bu rehberde size şunları anlatacağım..."), giriş dolgu paragrafları veya uzun teorik açıklamalar yasaktır.
 - ✅ **Caveman Altın Kuralı (`karpathy-guidelines/references/token-efficient-communication.md`):** Kod blokları, diff'ler, fonksiyon imzaları ve dosya yolları %100 eksiksiz korunur; açıklayıcı nesir (prose) ise telegrafik, yüksek bilgi yoğunluklu ve dolgusuz tutulur.
 - ✅ Açıklamalar doğrudan ASCII akış şemaları, Markdown tabloları veya girdiden çıktıya somut eşleşmelerle ifade edilir.
 - ✅ Tüm eylemler emir kipiyle, tek cümlelik net komutlar halinde yazılır ("Şunu çalıştırın:", "Şu URL'e gidin:").
@@ -49,7 +50,7 @@ ajan yanıtları havacılık güvenlik kartı netliğinde olmalıdır.
   ```markdown
   ⚠️ CRITICAL: [Tam sonuç ve önleyici adım / geri alma yolu]
   ```
-- ⛔ **Zamanlama Kuralı:** Bu uyarılar tehlikeli komut çalıştırıldıktan sonra değil, **tam komutun öncesinde** verilmelidir.
+- **Zamanlama Kuralı:** Bu uyarılar tehlikeli komut çalıştırıldıktan sonra değil, **tam komutun öncesinde** verilmelidir.
 
 ### 4. "Ditching / Emergency Exit" Acil Çıkış ve Sorun Giderme Tablosu
 - İstisnasız her prosedür, kurulum rehberi, test kılavuzu ve teknik talimat dokümanı en sonunda aşağıdaki 3 sütunlu acil durum kurtarma tablosuyla biter:
@@ -64,7 +65,7 @@ ajan yanıtları havacılık güvenlik kartı netliğinde olmalıdır.
 
 ### 5. Kopyala-Yapıştır Hazır (Copy-Paste Ready)
 - Tüm kod blokları ve CLI komutları atomik, parametreleri eksiksiz ve üretim ortamına hazır olmalıdır.
-- ⛔ Kod bloklarının içinde kopyalamayı bozan ve çalıştırıldığında hata veren `...`, `<TODO>`, `[buraya kod gelecek]` gibi çıplak yer tutucular bırakılamaz.
+- Kod bloklarının içinde kopyalamayı bozan ve çalıştırıldığında hata veren `...`, `<TODO>`, `[buraya kod gelecek]` gibi çıplak yer tutucular bırakılamaz.
 
 ---
 
@@ -91,9 +92,9 @@ Ana ekrana verilen **her ajan yanıtı** `/caveman` nesir sıkıştırması + `F
 | `[Hata mesajı]` | `[Kök neden]` | `[Düzeltme komutu]` |
 ```
 
-> ⛔ **Negatif Sınır — Tamamlanmış İşlem Makbuzlarında Acil Çıkış Tablosu Yasağı (Anti-Panic Receipt Rule):**
+> **Negatif Sınır — Tamamlanmış İşlem Makbuzlarında Acil Çıkış Tablosu Yasağı (Anti-Panic Receipt Rule):**
 > - `🚨 Ditching & Emergency Exit` tablosu **yalnızca kullanıcının bizzat çalıştıracağı adımlar içeren** kılavuz, test rehberi ve "nasıl yapılır" yanıtlarında kullanılır.
-> - Ajanın zaten bizzat çalıştırıp **`0` hatayla tamamladığı** otonom işlem makbuzlarında (ör. `/commitx` / `git push` tamamlandı raporu, bitmiş dosya okuma/analiz özeti veya basit durum bildirimi) **ASLA** `🚨 Ditching & Emergency Exit` tablosu basılmaz! İşlem başarıyla bitmişken *"Authentication failed / Non-fast-forward olursa şunu yapın"* tablosu basmak gereksiz kontrol, token israfı ve sahte telaş/hata algısı yaratır.
+> - Ajanın zaten bizzat çalıştırıp **`0` hatayla tamamladığı** otonom işlem makbuzlarında (ör. `/commitx` / `git push` tamamlandı raporu, bitmiş dosya okuma/analiz özeti veya basit durum bildirimi) **asla** `🚨 Ditching & Emergency Exit` tablosu basılmaz! İşlem başarıyla bitmişken *"Authentication failed / Non-fast-forward olursa şunu yapın"* tablosu basmak gereksiz kontrol, token israfı ve sahte telaş/hata algısı yaratır.
 
 ---
 

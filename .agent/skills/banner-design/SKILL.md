@@ -1,6 +1,6 @@
 ---
 name: banner-design
-description: Sabit piksel ölçülü banner, kapak ve reklam görseli tasarlar (Facebook 820×312, X 1500×500, LinkedIn 1584×396, YouTube, Instagram, Google Ads, web hero, baskı); 22 art-direction stili, güvenli alan kuralları ve platform limitleri. Tetikleyiciler: "banner", "kapak görseli", "reklam görseli", "facebook cover", "linkedin banner", "ad creative", "hero image". Tetiklenmez: ölçüsüz görsel sanat (poster, manifesto, `.png`/`.pdf` çıktı) `canvas-design`'e aittir. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: Sabit piksel ölçülü banner, sosyal kapak ve reklam görseli tasarlar (Facebook, X, LinkedIn, YouTube, web hero). Tetikleyiciler: "banner", "kapak görseli", "facebook cover", "linkedin banner", "ad creative". Tetiklenmez: ölçüsüz poster sanatı `canvas-design`'e aittir. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 argument-hint: "[platform] [style] [dimensions]"
 license: MIT
 metadata:

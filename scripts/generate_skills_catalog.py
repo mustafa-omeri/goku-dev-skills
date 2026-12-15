@@ -50,7 +50,7 @@ CATEGORIES = {
         "git-release-workflow", "production-docker-architect", "deployment-architect",
         "karpathy-guidelines", "task-observer",
         "diagnosing-bugs", "code-review", "my-idea", "security-audit",
-        "prelaunch-audit", "tr-app-compliance"
+        "prelaunch-audit", "tr-app-compliance", "denetci"
     ],
     "Marka & Doküman": [
         "brand", "doc-coauthoring", "slides", "seo-growth"
@@ -1629,6 +1629,17 @@ python .agent/skills/seo-growth/scripts/seo_checker.py --strict"""
         "config_snippet": """# Mikro Doğrulama Tetikleme:
 /verify-last"""
     },
+    "denetci": {
+        "status": "Hibrit Bağımsız Denetçi",
+        "badge_class": "badge-info",
+        "file": "denetci-kayit.md / .env",
+        "features": ["T0 Deterministik + SecondBrain (0 LLM)", "T1 Opt-in Harici Farklı-Aile AI", "T2 Temiz Alt Ajan Fallback", "Danış / Denetle / Tara"],
+        "detail": "Çalışma düzenini, token bütçesini, kural yaşını ve ajan çıktılarını 3-kademeli hibrit huni (T0->T1->T2) ile denetler; kanıtsız iddiaları reddeder ve literatürü güncel tutar.",
+        "sample_prompt": "/denetci: Çalışma düzenimi, kural şişmesini, token bütçesini ve son çıktıları T0->T1->T2 hibrit denetimle gözden geçir.",
+        "config_snippet": """# Hibrit Denetim ve Token Bütçesi:
+python .agent/skills/musgoku/scripts/check_token_budget.py --enforce
+/denetci"""
+    },
     "verify-sprint": {
         "status": "Mezo Doğrulama",
         "badge_class": "badge-warning",
@@ -1857,6 +1868,7 @@ SAMPLE_PROMPTS = {
     "doc-coauthoring": "Teknik mimari karar dokümanı (RFC / Decision Doc) taslağı oluştur.",
     "slides": "Yatırımcı sunumu için PAS formülüyle 10 slaytlık pitch deck metni ve düzeni çıkar.",
     "verify-last": "/verify-last: Son yapılan geliştirmeleri, uncommitted dosyaları ve regresyon riskini cerrahi olarak denetle.",
+    "denetci": "/denetci: Çalışma düzenimi, kural şişmesini, token bütçesini ve son çıktıları T0->T1->T2 hibrit denetimle gözden geçir.",
     "verify-sprint": "/verify-sprint: Aktif sprint hedeflerini, kart kabul kriterlerini (Gherkin) ve 5 katman dikey dilim bütünlüğünü denetle.",
     "smoke-test": "/smoke-test: Değişen API endpoint'lerini ve etkilenen tüketici UI ekranlarını çift modlu smoke testten geçir.",
 

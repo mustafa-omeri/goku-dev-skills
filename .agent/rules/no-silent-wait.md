@@ -2,9 +2,10 @@
 name: No Silent Wait
 description: Uzun süren komutlarda sessizce beklemeyi, sonsuz döngü kurmayı ve hata çıktısını tekrar tekrar denemeyi yasaklar; ilerleme bildirimi ve sağlık kontrolü düzenini tanımlar.
 sinif: TUTUM
+son_gozden_gecirme: 2026-12-15
 ---
 
-# ⛔ KESİN KURAL: Sessizce Bekleme, Ön Bildirim Yap
+# Sessizce Bekleme, Ön Bildirim Yap
 
 **Bu kural her komut için geçerlidir.** Nedeni: araç çıktıyı komut bitince
 döndürür. Bekleme sırasında ne olduğu görünmez, ajan "çalışıyor" sanır,
@@ -14,7 +15,7 @@ kullanıcı ilerleme göremez ve süreç kilitlenir.
 
 ## 1. Ne yasak
 
-| ⛔ Yasak | Neden |
+| Yasak | Neden |
 |---|---|
 | Bir komutun içinde bekleme döngüsü kurmak | Araç çıktıyı sonda döndürür; döngü dışarıdan izlenemez |
 | Aynı komutu "çıktı yok" diye tekrar tekrar çalıştırmak | Genellikle ilk denemenin nedeni çözülmediğinde kilitlenmedir |
@@ -46,7 +47,7 @@ Sunucu, izleyici, kuyruk ve benzeri süreçler **asenkron** başlatılır ve
 komut **hemen döner**. Bkz. ilgili platformun "arka planda başlat" yolu
 (ör. süreci ayrı pencerede / ayrı iş olarak başlatma).
 
-⛔ Bir komutun içinde bekleme saniyeleri **yok.**
+Bir komutun içinde bekleme saniyeleri **yok.**
 
 ### 3.2 Bekleme yerine kısa sağlık kontrolü
 
@@ -112,7 +113,7 @@ Aynı ihlal ikinci kez yaşanırsa `knowledge-base.md`'ye yaz.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir zaman aşımı veya bekleme kuralı gerekirse, önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

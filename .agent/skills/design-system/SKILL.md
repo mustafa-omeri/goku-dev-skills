@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Design token üreticisi (primitive → semantic → component, CSS değişkenleri, spacing/tipografi ölçeği, bileşen şekilleri) ve sunum/slayt üretim sahibi (`generate-slide.py` ile HTML render + token denetimi). Tetikleyiciler: "design token", "token üret", "css değişkeni üret", "sunumu html'e dönüştür", "slayt üret", "design tokens", "token architecture", "render deck". Tetiklenmez: hazır palet seçimi `theme-factory`, Tailwind/shadcn kurulumu `ui-styling`, sunum içeriği `slides` aittir. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: Üç katmanlı design token üretimi (primitive → semantic → component, CSS değişkenleri) ve HTML slayt render sahibi. Tetikleyiciler: "design token", "slayt üret", "design tokens", "render deck". Tetiklenmez: hazır palet `theme-factory`, Tailwind `ui-styling`, sunum içeriği `slides`'a aittir. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 argument-hint: "[component or token]"
 license: MIT
 metadata:

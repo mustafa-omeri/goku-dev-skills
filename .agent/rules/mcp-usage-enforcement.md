@@ -2,6 +2,7 @@
 name: MCP Usage Enforcement
 description: second-brain-vault, context7 ve sequential-thinking MCP sunucularının ne zaman zorunlu devreye gireceğini tanımlayan tetikleyici tablosu.
 sinif: TUTUM
+son_gozden_gecirme: 2026-12-15
 ---
 
 # ⭐ Zorunlu: Best Practice ve Hafıza Desteği (second-brain-vault + context7 + sequential-thinking)
@@ -23,10 +24,10 @@ sinif: TUTUM
 | ⭐ "Nerede kaldık?", "Durum nedir?", "Sırada ne var?" | `get_project_state(slug="<slug>")` çağrısı zorunludur. |
 | ⭐ Mimari karar / Kalıcı kural sorgusu | `get_decision(slug="...")` veya `ask(question="...")` / `search(query="...")` ile soru yöneltilir. |
 
-### ⛔ Kullanma & Yasaklar
+### Kullanma & Yasaklar
 
-- ⛔ `knowledge-base.md` veya `HANDOFF.md` dosyasını baştan sona dosya olarak okumak yasaktır (token tasarrufu: ~15.000 → ~1.500).
-- ⛔ Dosyalar yalnızca oturum sonunda kalıcı kararları yazmak (`knowledge-base.md` append) veya durumu kaydetmek (`HANDOFF.md`) içindir; okunmaz, MCP üzerinden sorgulanır.
+- `knowledge-base.md` veya `HANDOFF.md` dosyasını baştan sona dosya olarak okumak yasaktır (token tasarrufu: ~15.000 → ~1.500).
+- Dosyalar yalnızca oturum sonunda kalıcı kararları yazmak (`knowledge-base.md` append) veya durumu kaydetmek (`HANDOFF.md`) içindir; okunmaz, MCP üzerinden sorgulanır.
 
 ### 🛡️ Yedek (Fallback — Yalnızca MCP Erişilemezse)
 
@@ -48,7 +49,7 @@ Yalnızca `second-brain-vault` MCP sunucusu erişilemez olduğunda veya hata ver
 | ⭐ Erişilebilirlik davranışı | Odak yönetimi, typeahead, `Tab` engeli, focus trap |
 | ⭐ Hata mesajı docs ile ilgiliyse | HTTP/DB/framework hata kodları ve açıklamaları |
 
-### ⛔ Kullanma
+### Kullanma
 
 Refactoring · sıfırdan script · iş mantığı hata ayıklama · code review · git ·
 build ayarları · saf algoritma. Token harcar, karşılığı yok.
@@ -67,7 +68,7 @@ build ayarları · saf algoritma. Token harcar, karşılığı yok.
 | ⭐ Belirsiz mimari karar | "Bu state'i kim sahiplensin?" · "Bu alan gerekli mi?" |
 | ⭐ Tasarım / UX kararı | Bilgi hiyerarşisi, kontrol sahipliği, nerede ne gösterilir |
 
-### ⛔ Kullanma
+### Kullanma
 
 Tek satır düzeltme · dosya okuma · araç çıktısı yorumlama. Gürültüdür.
 
@@ -87,7 +88,7 @@ Kod yazmadan önce kendine sor:
 ## Şeffaflık
 
 - Yanıtta kullanılan MCP'leri **adıyla** belirt.
-- ⛔ Kullanmadıysan **"kullanmadım" de.** Gizleme.
+- Kullanmadıysan **"kullanmadım" de.** Gizleme.
   Kuralın kendisi denetlenebilir olmalı; aksi hâlde yazılı ama ölü kalır.
 
 ## Kaydedilecek ders
@@ -100,7 +101,7 @@ biçiminde yaz. Aynı hataya ikinci kez düşme.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü ek bir MCP sunucusu veya tetikleyici gerekirse (ör. özel DB/Search MCP), önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

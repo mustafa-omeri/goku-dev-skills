@@ -68,10 +68,10 @@ Her çelişki için:
 
 ---
 
-### 🛑 ZORUNLU ONAY KAPISI (STRICT APPROVAL GATE - DURMA KURALI)
+### 🛑 zorunlu ONAY KAPISI (STRICT APPROVAL GATE - DURMA KURALI)
 > [!CRITICAL]
-> **Kullanıcı Kararı & Onayı Olmadan İcra YASAKTIR:**
-> Ajan Aşama 3'te Uzlaşma Planı artifact'ını (`reconciliation_plan.md`) oluşturduktan veya Markdown raporunu sunduktan sonra **KESİNLİKLE VE İSTİSNASIZ OLARAK DURUR (`STOP CALLING TOOLS`)**.
+> **Kullanıcı Kararı & Onayı Olmadan İcra yasaktır:**
+> Ajan Aşama 3'te Uzlaşma Planı artifact'ını (`reconciliation_plan.md`) oluşturduktan veya Markdown raporunu sunduktan sonra **kesinlikle VE İSTİSNASIZ OLARAK DURUR (`STOP CALLING TOOLS`)**.
 > - Raporu hazırladığı turda **HİÇBİR** doküman (`docs/APIs/`, `RFCs/`, `PRODUCT.md`) ve **HİÇBİR** kod dosyasında tek bir satır dahi değişiklik (develop / refactor / update) **YAPILAMAZ**.
 > - Ajan "bunları geliştirdim / icra ettim" şeklinde kendi kendine karar vererek peşin icraya geçemez.
 > - Yalnızca kullanıcı planı inceleyip tercihlerini belirttikten sonra açık onay verdiğinde (`proceed`, `onaylıyorum`, `A seçeneklerini uygula` vb.) Aşama 4'e geçilir.
@@ -88,7 +88,7 @@ Kullanıcı planı onayladığında veya *"onay"*, *"proceed"*, *"geliştir"*, *
      *(İpucu: `python .agent/skills/spec-reconciler/scripts/reconcile_scanner.py --archive-plan <plan-path> --slug <slug>` komutuyla otomatik taşınabilir).*
 
 2. **Yalnızca Dokümanların Eşitlenmesi ve Kod Dokunulmazlığı (Docs-Only Sync Gate):**
-   - Bu adımda **KESİNLİKLE KODA DOKUNULMAZ / KOD GELİŞTİRMESİ YAPILMAZ**.
+   - Bu adımda **kesinlikle KODA DOKUNULMAZ / KOD GELİŞTİRMESİ YAPILMAZ**.
    - Yalnızca ve yalnızca dokümanlar güncellenir:
      * `docs/APIs/` altındaki API dokümanları güncel parametre, şema ve response yapısıyla eşitlenir.
      * İlgili RFC dokümanlarının sonuna `## Uygulama Gerçekliği & Revizyon Notu (As-Built)` bölümü eklenir.

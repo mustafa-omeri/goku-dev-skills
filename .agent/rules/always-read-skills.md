@@ -2,9 +2,10 @@
 name: Enforce Skill Usage
 description: Kod yazmadan, dosya oluşturmadan veya terminal komutu çalıştırmadan önce ilgili skill dosyalarının okunmasını zorunlu kılar.
 sinif: TUTUM
+son_gozden_gecirme: 2026-12-15
 ---
 
-# ⛔ KESİN KURAL: Kod Yazmadan Önce Skill Oku
+# Kod Yazmadan Önce Skill Oku
 
 Kod yazmadan, dosya oluşturmadan veya terminal komutu çalıştırmadan önce
 `.agent/skills/` altındaki ilgili skill dosyalarını bul ve oku.
@@ -44,7 +45,7 @@ belirt. Gizleme.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir istisna veya ek skill okuma kuralı gerekirse, önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

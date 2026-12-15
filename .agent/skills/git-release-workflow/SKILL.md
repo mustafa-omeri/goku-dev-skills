@@ -77,3 +77,6 @@ commit + tag + push yapar ve sonucu raporlar.
 - Continuing the workflow when `git status` shows no changes.
 - Attempting to force push (`--force`) when conflicts occur. The agent must fail loudly on push errors.
 - Failing to use environment-appropriate syntax for chained commands (e.g., using `&&` in PowerShell might fail, so running commands sequentially or using `;` is safer).
+
+## Peşin Yetkili Otonom Yayın (`/commitx`)
+- 5 aşamalı kesintisiz yayın, Zero-Bypass blokaj kuralı (`run_all_gates.py --self-check`) ve makbuz formatı: [references/commitx-protocol.md](references/commitx-protocol.md).

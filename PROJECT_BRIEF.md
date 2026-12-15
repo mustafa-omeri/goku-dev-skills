@@ -28,7 +28,7 @@ related_docs:
 
 ## 1. Teknoloji Yığını & Altyapı
 - **Proje Adı / Slug:** skillSetWorks (`skillSetWorks`)
-- **Paket / Sürüm:** `goku-dev-skills` v1.61.0 (`package.json`)
+- **Paket / Sürüm:** `goku-dev-skills` v1.62.0 (`package.json`)
 - **Birincil Dil:** Python 3.11 / Node.js 18+ / Markdown
 - **Frameworkler & Kütüphaneler:** Python `unittest`, `pytest`, `pytest-cov`, `argparse`, Node.js CLI runtime
 - **Veritabanı / Altyapı:** Yok (Uygulama kodu içermez; kural, skill ve dağıtım motorudur)
@@ -40,11 +40,11 @@ related_docs:
 | Dizin / Modül | Sorumluluk & Kapsam | Kritik Notlar |
 |---|---|---|
 | `.agent/` | Tüm projelerin tek gerçek kaynak (single source of truth) kural ve skill ağacı | Dağıtım kaynağıdır |
-| `.agent/skills/` | Ajan beceri paketleri (musgoku, feature-architect, review-prd, test-spec-generator, test-spec-run, smoke-test, project-summary, ui-ux-pro-max, tdd, council, seal-plan, tr-app-compliance vb.) | 53 skill |
+| `.agent/skills/` | Ajan beceri paketleri (musgoku, feature-architect, review-prd, test-spec-generator, smoke-test, denetci, project-summary, ui-ux-pro-max, tdd, karpathy-guidelines, seal-plan, tr-app-compliance vb.) | 45 skill (9 ince wrapper konsolide edildi + `denetci`) |
 | `.agent/rules/` | Ajan kuralları ve anayasal sözleşmeler (sinif: OLCULEBILIR/TUTUM/SUREC) | 22 kural (12 ölçülebilir, 10 kapısız) |
-| `.agent/templates/` | Projelerde açılacak living markdown ve HTML şablonları | Kök şablonları (`PROJECT_SUMMARY`, `ACCEPTANCE_TEST_SPEC` ve `KULLANICI_REHBERI.html` dahil) |
+| `.agent/templates/` | Projelerde açılacak living markdown ve HTML şablonları | Kök şablonları (`FEATURE_MAP`, `denetci-kayit`, `HERMES_LITERATURE_SOUL`, `PROJECT_SUMMARY`, `ACCEPTANCE_TEST_SPEC` ve `KULLANICI_REHBERI.html` dahil) |
 | `bin/` | `goku-dev-skills` npm CLI paket yürütücüsü (`cli.js`) | `init`, `update`, `add`, `sync-agy` |
-| `tests/` | Depo bütünlüğü, drift, sızıntı, altın benchmark ve kural kapısı regresyon testleri | 46 test paketi (`test_ethos_completeness.py`, `test_prd_and_api_sync.py`, `test_e2e_strategic_plan.py`, `test_self_check_gates.py`, `test_smoke_runner.py`, `test_sprint_auditor.py` dahil) |
+| `tests/` | Depo bütünlüğü, drift, sızıntı, altın benchmark ve kural kapısı regresyon testleri | 51 test paketi (`test_routing_regression.py`, `test_token_budget.py`, `test_excuse_comments.py`, `test_independent_verifier.py`, `test_feature_map.py`, `test_ethos_completeness.py` dahil) |
 | `scripts/` | Skill kataloğu (`generate_skills_catalog.py`) ve global Antigravity plugin senkronu (`sync_agy_global.py`) | Otomasyon araçları |
 
 ---
@@ -53,14 +53,14 @@ related_docs:
 
 | Eylem | Komut | Not |
 |---|---|---|
-| **Tam Test Paketi** | `python tests/run_all.py` | 46 regresyon paketi |
+| **Tam Test Paketi** | `python tests/run_all.py` | 51 regresyon paketi |
 | **Birleşik Kural Kapıları** | `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` | Kapsam-duyarlı öz-doğrulama |
 | **Brief Kapısı** | `python .agent/skills/musgoku/scripts/check_project_brief.py` | Mimari & diff drift denetimi |
 | **Projelere Dağıtım** | `python delivery.py` | Hedef repolara `.agent/` dağıtımı |
 | **Global Plugin Senkronu** | `python scripts/sync_agy_global.py` | Antigravity plugin & skill kataloğu |
 
 - **Ana Giriş Noktaları (Entry Points):** `delivery.py`, `bin/cli.js`, `.agent/skills/musgoku/scripts/run_all_gates.py`, `tests/run_all.py`
-- **Ortam Değişkeni Anahtarları (⚠️ Değer yazılmaz):** `AGENTS_PROJECT_ROOT` (Opsiyonel kapı hedef kök dizini)
+- **Ortam Değişkeni Anahtarları (⚠️ Değer yazılmaz, şablon `.env.example`):** `AGENTS_PROJECT_ROOT` (opsiyonel kapı hedef kökü), `DENETCI_AI_API_KEY`, `DENETCI_AI_PROVIDER`, `DENETCI_AI_MODEL`, `DENETCI_AI_BASE_URL`, `DENETCI_AI_TIMEOUT_SEC` (opsiyonel T1 harici denetçi; tanımlı değilse T2 temiz alt ajan fallback)
 
 ---
 
@@ -84,5 +84,5 @@ related_docs:
 ---
 
 ## 5. Yaşatma & Operasyonel Döngü
-- **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`, `test_self_check_gates.py`, `test_skills_catalog.py`, `test_project_summary.py`, `test_feature_architect.py`, `test_feature_architect_council.py`, `test_feature_architect_bench.py`, `test_council_workflow_integration.py`, `test_theme_skeleton_integration.py`, `test_prelaunch_security.py`, `test_clean_url_routing.py`, `test_cognitive_counsel.py`, `test_test_spec_generator.py`, `test_plan_conflict_guard.py`, `test_ui_predesign_gate.py`, `test_walkthrough_archive.py`, `test_smoke_runner.py`
-- **Son Başarılı Doğrulama:** 2026-12-15 · 46/46 test paketi (`tests/run_all.py`, `test_ethos_completeness.py` 5/5 ve `check_agents_parity.py` 5/5 dahil) · `run_all_gates.py --self-check` 12 PASS / 10 SKIP / 0 FAIL · `sprint_auditor.py` 38/38 kart 0 bulgu · Skill kataloğu (53 skill, 25 slash komutu, `v1.61.0`) PASS
+- **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `check_token_budget.py`, `check_excuse_comments.py`, `check_feature_map.py`, `external_audit.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`
+- **Son Başarılı Doğrulama:** 2026-12-15 · `GSW-FEAT-032` Token Diyeti & 3-Kademeli Hibrit Denetçi (45 skill, her-tur sabit bağlam −25%+, kurallar −42%, vurgu −69%) · `run_all_gates.py --self-check` 0 FAIL · Skill kataloğu (45 skill, 25 slash komutu) PASS

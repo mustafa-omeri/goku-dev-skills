@@ -10,7 +10,7 @@ Bu yetenek; projenin **tüm kaynak kodunu** (rotalar, formlar, backend API uç n
 
 v3 ile birlikte yetenek **kademeli / artımlı (incremental)** çalışmaya ek olarak **iki geçişli Second Brain QA Danışmanı** döngüsünü zorunlu kılar: her `BOOTSTRAP`/`MAJOR` modül için taslak yazmadan önce `get_project_prd` + `get_test_advisory` ile *"neleri test etmeliyim?"* planını alır, taslak yazıldıktan sonra `review_test_cases` ile *"insan gözüyle eleştir ve zenginleştir"* döngüsünü (maks 2 tur, hedef `>=90` ve `0 CRITICAL/HIGH`) işletir ve `check_test_spec.py` `E12` kapısıyla doğrular.
 
-> ⛔ **Sınır Ayrımı:**
+> **Sınır Ayrımı:**
 > - Mevcut sprint kartlarının kabul denetimi: [`verify-sprint`](../verify-sprint/SKILL.md)
 > - Geçmiş kod/PRD retrospektif denetimi: [`verify-prd`](../verify-prd/SKILL.md)
 > - Geliştirme öncesi dış PRD analizi: [`review-prd`](../review-prd/SKILL.md)
@@ -61,7 +61,7 @@ Yalnızca **`BOOTSTRAP`** veya **`MAJOR`** işaretlenen modüller için ilgili k
 3. **Sistematik Sınır Değer & Denklik Bölümlendirmesi:** `Scenario Outline` + `Examples` ile min/max uzunluk, boş/null, yetkisiz rol (`401`/`403`), XSS/SQLi ve **Türkçe UTF-8 karakter (`çğıöşüİ`)** girdileri test edilir.
 4. **Anti-Flakiness & İzolasyon:** Senaryolar birbirinin bıraktığı veriye bağımlı olamaz; her `Scenario` bağımsız `Background`/benzersiz veri üretir, sabit uyku süresi yerine deterministik API/DOM durumu bekler.
 
-> ⛔ **Totolojik ve Belirsiz Kriter Yasağı:** *"Kullanıcı dostu görünür"*, *"hızlı çalışır"* gibi ölçülemez ifadeler yazılmaz. Her Acceptance Criteria somut değer, durum kodu ve gözlenebilir çıktı içermelidir.
+> **Totolojik ve Belirsiz Kriter Yasağı:** *"Kullanıcı dostu görünür"*, *"hızlı çalışır"* gibi ölçülemez ifadeler yazılmaz. Her Acceptance Criteria somut değer, durum kodu ve gözlenebilir çıktı içermelidir.
 
 ### Aşama 2.5: Second Brain İnsan-Gözü Eleştiri & Zenginleştirme Döngüsü (`Adversarial Critique Loop`)
 Her `BOOTSTRAP`/`MAJOR` modülün taslak AC + Gherkin bloğu yazıldıktan sonra (spec dosyasına mühürlemeden önce) Second Brain'den **eleştiri ve zenginleştirme** istenir:
@@ -73,7 +73,7 @@ Her `BOOTSTRAP`/`MAJOR` modülün taslak AC + Gherkin bloğu yazıldıktan sonra
 
 ### Aşama 3: Tek Dosya Yazımı veya Cerrahi Modül Yamalama (`patch-module` + `sync`)
 - **İlk Kurulum (`BOOTSTRAP`):** [references/test-spec-template.md](references/test-spec-template.md) ve `.agent/templates/ACCEPTANCE_TEST_SPEC.template.md` şablonuna birebir uyularak `docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md` üretilir.
-- **Artımlı Güncelleme (`INCREMENTAL`):** Dokunulmayan modüllere ASLA dokunulmaz! Her modül `<!-- TEST-SPEC:MODULE:<mod>:BEGIN --> ... <!-- TEST-SPEC:MODULE:<mod>:END -->` çapaları içinde yaşar; yalnızca `MAJOR` modülün içeriği cerrahi olarak yamalanır ve `next_seq` sayacı monotonik korunur:
+- **Artımlı Güncelleme (`INCREMENTAL`):** Dokunulmayan modüllere asla dokunulmaz! Her modül `<!-- TEST-SPEC:MODULE:<mod>:BEGIN --> ... <!-- TEST-SPEC:MODULE:<mod>:END -->` çapaları içinde yaşar; yalnızca `MAJOR` modülün içeriği cerrahi olarak yamalanır ve `next_seq` sayacı monotonik korunur:
 
 ```powershell
 python .agent/skills/test-spec-generator/scripts/test_spec_tracker.py patch-module --spec docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md --module <mod> --content-file <yeni_modul_md>
@@ -130,7 +130,7 @@ Kullanıcı `/test-spec-run`, *"testleri koş"* veya *"testsprite ile koş"* ded
    ```powershell
    python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py triage --state docs/testing/test-spec-state.json --inventory docs/testing/test-inventory.json --report testsprite_tests/tmp/test_results.json --json
    ```
-   - ⛔ **Otonom Kapalı Döngü (`--no-fix` yoksa):** Ajan bulguyu raporlayıp durmaz; `failure_class` sonucuna göre sırayla `ENV_AUTH_SEED` → `FE_DEFECT` → (erişilebilirse) `BE_PEER_DEFECT` için ara onay sormadan `fix-bug` işletir, her iki reponun `HANDOFF.md` / `knowledge-base.md` dosyasını günceller (sandbox engeli varsa `sync_sibling_handoff.py` ile devreder). `NON_UI_OBSERVABLE` senaryolar TestSprite'a geri yollanmaz; hedef API/birim testiyle doğrulanıp `record` edilir.
+   - **Otonom Kapalı Döngü (`--no-fix` yoksa):** Ajan bulguyu raporlayıp durmaz; `failure_class` sonucuna göre sırayla `ENV_AUTH_SEED` → `FE_DEFECT` → (erişilebilirse) `BE_PEER_DEFECT` için ara onay sormadan `fix-bug` işletir, her iki reponun `HANDOFF.md` / `knowledge-base.md` dosyasını günceller (sandbox engeli varsa `sync_sibling_handoff.py` ile devreder). `NON_UI_OBSERVABLE` senaryolar TestSprite'a geri yollanmaz; hedef API/birim testiyle doğrulanıp `record` edilir.
 7. `[Adım 7].` **Hedefli Re-Run (Maks 2 Tur) & Delta Yenileme:** Yalnız onarılan `rerun_eligible_scenarios` alt kümesi `to-plan --scenarios ...` ile TestSprite'ta tekrar koşulur (kota bitmişse `smoke_runner.py` fallback); sonda `export-delta` ile defter mühürlenir.
 8. `[Adım 8].` **Second Brain Kapalı Öğrenme Geri Beslemesi:** Kullanıcı incelemesinde eklenen yeni QA beklentileri (*"login ekranında şu da olmalı"*) veya `/test-spec-run` sırasında yakalanan gerçek `FAIL` kök nedenleri projenin `knowledge-base.md` dosyasına standart `### QA Beklenti / Bulgu: <başlık>` (`Problem` / `Beklenti`) bloğuyla yazılır; Vault Collector + `tools/qa-ogrenme-motoru.py` bu bilgiyi bir sonraki projeye otomatik taşır.
 
@@ -144,3 +144,4 @@ Kullanıcı `/test-spec-run`, *"testleri koş"* veya *"testsprite ile koş"* ded
 - **Tek Dosya & Defter:** `docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md` + `docs/testing/test-spec-state.json` + `docs/testing/sb-advisory.json`
 - **Durum Dağılımı:** `PASS` (korunan) · `STALE` (re-test gereken) · `NEW` · `FAIL` · `FLAKY`
 - **Kapı & Triaj Sonucu:** `check_test_spec.py` (`E1..E12`) -> `[PASS]` · `FAIL` varsa repo/dosya/endpoint adresleme listesi
+- **Taramasız Otonom Koşum & Onarım Döngüsü (`/test-spec-run`):** [references/run-loop.md](references/run-loop.md).

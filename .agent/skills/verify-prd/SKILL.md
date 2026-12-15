@@ -114,6 +114,9 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
 - **knowledge-base.md:** [Eklenen yeni mimari tuzaklar veya "Yeni yok"].
 
 #### 6. Önerilen Cerrahi Müdahale ve Aksiyon Menüsü
-1. ⚡ **Anında Dilimli Cerrahi Onarım (Fix Now — Faz 1..N):** Faz 0 ile mühürlenen `🔴 Kritik` maddeleri (3'erli WIP dilimleriyle) ve ardından `🟡 İyileştirme` maddelerini ilgili yeteneklerle (`fix-bug`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) sırayla çöz.
+1. ⚡ **Anında Dilimli Cerrahi Onarım (Fix Now — Faz 1..N):** Faz 0 ile mühürlenen `🔴 Kritik` maddeleri (3'erli WIP dilimleriyle) ve ardından `🟡 İyileştirme` maddelerini ilgili yeteneklerle (`diagnosing-bugs`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) sırayla çöz.
 2. 📋 **Görev Panosunda Bırak (Plan Next):** Tüm bulguları PRD `## BULGULAR`, `HANDOFF.md` ve `KANBAN.md` üzerinde kayıtlı tutarak mevcut oturumu güvenle devret.
 ```
+
+## Bağımsız Hibrit Denetim Protokolü
+- T0 → T1 → T2 hibrit denetim, kanıt paketi ve `[KANITSIZ]` reddi: [../../references/independent-verifier.md](../../references/independent-verifier.md).

@@ -5,6 +5,7 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Backend / API dokümantasyonu"
     komut: "python .agent/skills/musgoku/scripts/check_api_docs.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 📄 API Dokümantasyonu Zorunluluğu
@@ -47,7 +48,7 @@ docs/APIs/
 ## 4. Zorunlu içerik
 
 - [ ] Tarih damgası (`YYYY-MM-DD`)
-- [ ] Endpoint (`GET /api/v1/path` veya fiil tabanlı `POST /api/v1/path/{id}/<action>` — ⛔ **`PUT`, `DELETE`, `PATCH` kullanımı yasaktır**, `check_api_docs.py` `E4`/`E5` kapısıyla reddedilir)
+- [ ] Endpoint (`GET /api/v1/path` veya fiil tabanlı `POST /api/v1/path/{id}/<action>` — **`PUT`, `DELETE`, `PATCH` kullanımı yasaktır**, `check_api_docs.py` `E4`/`E5` kapısıyla reddedilir)
 - [ ] Değişiklik açıklaması (ne ve neden; soft-delete/durum geçişi ise hedef statü ve kaskad davranışı)
 - [ ] Authorization gereksinimleri (hangi roller erişir)
 - [ ] Query / path parametreleri ve varsa `Idempotency-Key` / `@Version` (Optimistic Lock) gereksinimi
@@ -61,7 +62,7 @@ docs/APIs/
 
 Mevcut dokümanı güncellerken:
 
-- ⛔ Mevcut detayları **silme**
+- Mevcut detayları **silme**
 - ✅ Yalnız **değişen** kısımları güncelle
 - ✅ Tüm açıklamaları ve örnekleri **koru**
 - ✅ Yeni bilgiyi mevcut yapıya uygun şekilde **ekle**
@@ -362,7 +363,7 @@ tamamla, sonra `knowledge-base.md`'ye not düş. Sessizce geçme.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir istisna veya ek API dokümantasyon kuralı gerekirse, önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

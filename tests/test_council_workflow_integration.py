@@ -24,7 +24,7 @@ class TestCouncilWorkflowIntegration(unittest.TestCase):
     def setUp(self):
         self.dev_workflow_file = REPO_ROOT / ".agent" / "rules" / "development-workflow.md"
         self.plan_template_file = REPO_ROOT / ".agent" / "templates" / "PLAN.template.md"
-        self.council_skill_file = REPO_ROOT / ".agent" / "skills" / "council" / "SKILL.md"
+        self.council_skill_file = REPO_ROOT / ".agent" / "skills" / "karpathy-guidelines" / "references" / "council-orchestrator.md"
         self.diagnosing_bugs_file = REPO_ROOT / ".agent" / "skills" / "diagnosing-bugs" / "SKILL.md"
         self.code_review_file = REPO_ROOT / ".agent" / "skills" / "code-review" / "SKILL.md"
         self.sprint_workflow_file = REPO_ROOT / ".agent" / "rules" / "sprint-delivery-workflow.md"

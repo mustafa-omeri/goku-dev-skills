@@ -9,9 +9,10 @@ kapi:
     komut: "mvn clean test-compile"
   - yigin: "Java / kullanılmayan kod"
     komut: "pwsh -NoProfile -File .agent/skills/musgoku/scripts/check-unused.ps1"
+son_gozden_gecirme: 2026-12-15
 ---
 
-# ⛔ KESİN KURAL: Kullanılmayan Kod Bırakma
+# Kullanılmayan Kod Bırakma
 
 Bu kural **her kod değişikliğinde istisnasız** geçerlidir: yeni kod,
 refactoring, hata düzeltme ve test kodu dahil.
@@ -59,7 +60,7 @@ IDE uyarısı: `Unnecessary @SuppressWarnings("unchecked")`
   kullanımı). Susturma son çaredir ve yalnız gerçekten gerekli en dar kapsamda
   (metot/değişken, sınıf değil) ve nedenini belirten yorumla kullanılır.
 
-### 4.2 ⛔ Çalışan kodu bozma
+### 4.2 Çalışan kodu bozma
 
 **Uyarıyı temizlemek için çalışma zamanı davranışını değiştirmek yasaktır.**
 
@@ -103,7 +104,7 @@ Derleyiciler bu uyarıların bir kısmını üretmez; "derlendi" demek yeterli d
 | TypeScript | `npx tsc --noEmit` | 0 hata |
 | TypeScript (build gerçeği) | projenin production build komutu | Exit 0 |
 | TypeScript (kullanılmayan kod) | `tsconfig`'te `noUnusedLocals` ve `noUnusedParameters` **açık** olmalı | `tsconfig.json` kontrolü |
-| Java (derleme & tipler) | `mvn clean test-compile` (⛔ clean'siz çalıştırma; hedef önbelleği derleme hatalarını maskeler) | BUILD SUCCESS |
+| Java (derleme & tipler) | `mvn clean test-compile` (clean'siz çalıştırma; hedef önbelleği derleme hatalarını maskeler) | BUILD SUCCESS |
 | Java (kullanılmayan kod/susturma) | `pwsh -NoProfile -File .agent/skills/musgoku/scripts/check-unused.ps1` | `[OK]` |
 
 > ⚠️ **Maven Incremental Compilation Tuzağı (Target Cache Masking):**
@@ -141,7 +142,7 @@ Sonucu uydurma; kanıtsız "temiz" demek bu kuralın ihlalidir.
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir lint/dead-code istisnası gerekirse (ör. generated kod klasörleri), önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

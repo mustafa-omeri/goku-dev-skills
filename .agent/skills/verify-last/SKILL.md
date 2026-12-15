@@ -74,5 +74,8 @@ Bu yetenek, anlık geliştirme oturumunda **en son yapılan değişiklikleri**, 
 
 #### Sonraki Adım:
 - [Kapılar Yeşilse] ➔ Commit onayı iste (`git-release-workflow`).
-- [Kapılar Kırmızıysa] ➔ Kırmızı kapıyı düzeltmek için `fix-bug`'a devret.
+- [Kapılar Kırmızıysa] ➔ Kırmızı kapıyı düzeltmek için `diagnosing-bugs`'a devret.
 ```
+
+## Bağımsız Hibrit Denetim Protokolü
+- T0 (0-LLM deterministik + SecondBrain) → T1 (opt-in `DENETCI_AI_API_KEY`) → T2 (temiz alt ajan fallback), kanıt paketi şeması ve `[KANITSIZ]` reddi: [../../references/independent-verifier.md](../../references/independent-verifier.md).

@@ -97,3 +97,4 @@ Görevi bitirmeden önce zorunlu kontrol listesi:
 - [ ] Tüm `[DEBUG-...]` enstrümantasyon logları ve geçici kodlar tamamen temizlendi (`grep` ile sıfır sonuç).
 - [ ] Geçici prototipler silindi.
 - [ ] Doğru çıkan kök neden ve çözüm, commit / devir raporunda net olarak açıklandı.
+- **Kapanış, Zero-Amnesia & Standart Rapor (`/fix-bug`):** [references/fix-bug-report.md](references/fix-bug-report.md).

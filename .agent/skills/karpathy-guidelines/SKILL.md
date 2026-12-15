@@ -1,7 +1,7 @@
 ---
 name: karpathy-guidelines
 description: >
-  Gereksiz karmaşıklıktan kaçınma, cerrahi değişiklik, varsayımları yüzeye çıkarma, token tasarrufu (Caveman nesir sıkıştırma) ve 3 aşamalı konsensüs (council). Tetikleyiciler: "/council", "bu çok karmaşık", "basitleştir", "gereksiz kod", "varsayım ne", "llm council", "overcomplicated", "simplify this", "surface assumptions", "caveman", "kısa konuş", "token tasarrufu", "prose compression". Tetiklenmez: mimari kararlar `musgoku`, tasarım kararları tasarım skill setine aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+  Cerrahi değişiklik, sadelik, `/caveman` nesir sıkıştırma ve 3 aşamalı LLM konseyi (`/council`) hakemliği. Tetikleyiciler: "/council", "llm council", "basitleştir", "caveman", "surface assumptions", "simplify this", "prose compression". Tetiklenmez: mimari yönlendirme `musgoku`, tasarım kararları tasarım setine aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
 license: MIT
 ---
 
@@ -146,3 +146,4 @@ Derived from [headroomlabs-ai/headroom](https://github.com/headroomlabs-ai/headr
 
 Detaylı rehber:
 - **Context Compression & Headroom:** `references/context-compression-headroom.md`
+- **LLM Council Orkestrasyon & 5 SDLC Temas Noktası (`/council`):** `references/council-orchestrator.md` · `references/llm-council-deliberation.md`

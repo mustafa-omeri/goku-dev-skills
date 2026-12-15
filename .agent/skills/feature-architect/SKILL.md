@@ -54,7 +54,7 @@ python .agent/skills/feature-architect/scripts/engine_advisor.py --root . --suba
 
 ## 1. Faz 1 — Deterministik Sistem Zekâsı, Canonical Knowledge Graph ve Röntgen (`fa_scan.py`, `kg_query.py`, `gap_scanner.py`)
 
-⛔ **Kanıtsız Tespit Yasağı (No Hallucinated Gaps) ve 3 Seviyeli Analiz Ayrımı:**
+**Kanıtsız Tespit Yasağı (No Hallucinated Gaps) ve 3 Seviyeli Analiz Ayrımı:**
 LLM hafızasından veya tahminden sayfa, rota ya da yetim özellik uydurmak kesinlikle yasaktır. Yapısal gerçekler (`fact_type: structural`) ile çalışma zamanı davranış iddiaları (`fact_type: behavioral` — L3 kanıtı olmadan en fazla `INFERRED`) birbirine karıştırılmaz. Her analiz oturumunun ilk adımı modüler deterministik v2 tarayıcısını çalıştırıp `docs/plans/council/<YYYY-MM-DD>/context-snapshot.json` ve `knowledge-graph.json` çıktılarını üretmektir:
 
 ```bash
@@ -114,7 +114,7 @@ Faz 2 ve Faz 3'ün tüm teknik ayrıntıları [`references/council-protocol.md`]
 
 ## 5. Zorunlu Çıktı Şablonu, Çoklu Araç Desteği, Çift Yönlü Kalıcılık ve Onay Kapısı
 
-⛔ **Analiz tamamlandığında KESİNLİKLE hemen kod yazmaya başlama!**
+**Analiz tamamlandığında kesinlikle hemen kod yazmaya başlama!**
 Bulgularını [`references/report-template.md`](./references/report-template.md) şablonuna birebir uyarak tüm geliştirme araçlarında (**Antigravity IDE**, **Antigravity CLI (`agy`)**, **Claude Code (`claude`)**, **OpenCode (`opencode`)** ve **Genel Terminal/CLI**) tutarlı biçimde sun:
 
 1. **Çift Yönlü Kalıcılık (Dual-Persistence):**
@@ -141,6 +141,6 @@ Kullanıcı seçimini ve onayını verdiğinde doğrudan üretim koduna geçilem
 | Yetenek | Odak Zamanı | Temel Soru |
 | :--- | :--- | :--- |
 | **`feature-architect`** (Bu Skill) | **Prospektif Ürün & 6 Şapkalı Konsey Denetimi** | *"Kod tabanında ve PRD'de eksik, stub, 404, yetim ne var ve 6 uzman şapkaya (PO, Arch, UX, SEO, Growth, QA) göre hangi yüksek kaldıraçlı özelliklerle 5 katmanlı inşa etmeliyiz?"* |
-| [`council`](../council/SKILL.md) | **Tekil Mimari Karar Hakemliği (Borda)** | *"Belirli bir teknik/mimari ikilemde (Option A vs Option B vs Option C) matematiksel Borda oylamasına göre hangi seçeneği seçmeliyiz?"* |
+| [`council`](../karpathy-guidelines/references/council-orchestrator.md) | **Tekil Mimari Karar Hakemliği (Borda)** | *"Belirli bir teknik/mimari ikilemde (Option A vs Option B vs Option C) matematiksel Borda oylamasına göre hangi seçeneği seçmeliyiz?"* |
 | [`verify-prd`](../verify-prd/SKILL.md) | **Retrospektif Tamamlanma Denetimi** | *"Tamamlandı ('Bitti') denen özellikler gerçekten 5 katmanıyla canlıda çalışıyor mu, yoksa sahte bitti (Phantom Done) mi?"* |
 | [`my-idea`](../my-idea/SKILL.md) | **Fikir Havuzu (`docs/idea/myidea.md`)** | *"Kullanıcının not aldığı ham fikir havuzundaki maddelerden hangilerini puanlayıp sıradaki sprinte alalım?"* |

@@ -447,6 +447,8 @@ FAST_PYTHON_GATES = [
     ("Veritabanı Migration (DB_MIGRATIONS.md)", ".agent/skills/musgoku/scripts/check_db_migrations.py", []),
     ("API Dokümantasyonu", ".agent/skills/musgoku/scripts/check_api_docs.py", []),
     ("PRD Senkronizasyonu (PRODUCT.md / PRD)", ".agent/skills/musgoku/scripts/check_prd_sync.py", []),
+    ("Bahane Yorumu & Susturma Kilidi", ".agent/skills/musgoku/scripts/check_excuse_comments.py", []),
+    ("Yüzey Haritası (FEATURE_MAP.md)", ".agent/skills/musgoku/scripts/check_feature_map.py", []),
     ("Tasarım Sözleşmesi (DESIGN.md)", ".agent/skills/musgoku/scripts/check_design_contract.py", []),
     ("Tasarım Skill Sahipliği", ".agent/skills/musgoku/scripts/check_design_skills.py", []),
     ("Tasarım Anti-Slop", ".agent/skills/musgoku/scripts/check_design_slop.py", []),

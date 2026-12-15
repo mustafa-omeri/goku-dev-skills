@@ -107,6 +107,11 @@ Sprint kapsamındaki her özellik için 5 katmanı doğrula (ayrıca `sprint_aud
 - **HANDOFF.md §3:** [Canlı panoya 1. sıradan eklenen blocker işler]
 
 #### Önerilen Aksiyon & Onarım Menüsü
-1. ⚡ **Engelleri Şimdi Çöz (Fix Blockers Now):** `tdd` veya `fix-bug` ile eksik katman veya Gherkin testini hemen tamamlayıp sprinti kapat.
+1. ⚡ **Engelleri Şimdi Çöz (Fix Blockers Now):** `tdd` veya `diagnosing-bugs` ile eksik katman veya Gherkin testini hemen tamamlayıp sprinti kapat.
 2. 📋 **Kartları Devret & Sprinti Kapat (Defer & Close):** Kapanmayan kartları sonraki sprinte aktarılmış haliyle bırakıp devir raporuna geç.
 ```
+
+## Bağımsız Hibrit Denetim & Yüzey Haritası
+- Sprint bitiminde kullanıcıya otomatik olarak `/verify-sprint` çalıştırmayı sorar (numaralı tek-tuş kapanış menüsü).
+- T0 → T1 → T2 hibrit denetim, temiz bağlamlı doğrulama ve kanıt paketi: [../../references/independent-verifier.md](../../references/independent-verifier.md).
+- Gerçek kullanıcı akışı ve rota kapsamı için varsa kök `FEATURE_MAP.md` (`.agent/templates/FEATURE_MAP.template.md`) haritasını kullan.

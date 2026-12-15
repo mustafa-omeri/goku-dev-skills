@@ -2,6 +2,7 @@
 name: Knowledge Base and Handoff Management
 description: knowledge-base.md ve HANDOFF.md dosyalarının tek konumunu, içerik formatlarını, nelerin yazılıp nelerin yazılmayacağını ve kullanıcıya raporlama zorunluluğunu tanımlar.
 sinif: TUTUM
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 📚 Bilgi Tabanı ve Oturum Devri Yönetimi
@@ -16,7 +17,7 @@ sinif: TUTUM
 Bu ayrım bozulursa aynı bilgi iki yerde yaşar ve biri bayatlar.
 Karar gerekçesi `knowledge-base.md`'dedir; `HANDOFF.md` yalnız **yol gösterir.**
 
-⛔ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
+Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 
 ---
 
@@ -24,11 +25,11 @@ Karar gerekçesi `knowledge-base.md`'dedir; `HANDOFF.md` yalnız **yol gösterir
 
 ### Yazma kuralı
 
-- ⛔ Baştan sona **OKUMA.** Dosya büyüyebilir; token israfıdır. Aynı konuyu tekrar
+- Baştan sona **OKUMA.** Dosya büyüyebilir; token israfıdır. Aynı konuyu tekrar
   arıyorsan `grep`/`search` ile başlık satırlarına bak.
 - ✅ Her kalıcı hata çözümü ve her kalıcı karar **append** edilir.
-- ⛔ Aynı hatayı/kararı ikinci kez bulursan **tekrar yazma**; terfi öner.
-- ⛔ Vault'a hiçbir şey yazma.
+- Aynı hatayı/kararı ikinci kez bulursan **tekrar yazma**; terfi öner.
+- Vault'a hiçbir şey yazma.
 
 ### Hata kaydı formatı
 
@@ -151,7 +152,7 @@ yanıtta ayrı bir blok halinde göster:
 - **Aktif skill'ler:** [Okunan skill adları]
 ```
 
-⛔ Bu blok gösterilmeden commit onayı istemek veya görevi "tamamlandı" ilan etmek
+Bu blok gösterilmeden commit onayı istemek veya görevi "tamamlandı" ilan etmek
 yasaktır.
 
 ### 3.1 Rapor Çıktı Tetikleme Politikası (Enable/Disable Mekanizması)
@@ -186,7 +187,7 @@ Harici geliştirici hafızası (`<vault>`) salt okunurdur, **asla doğrudan yaz�
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir istisna veya ek bilgi tabanı kuralı gerekirse, önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır. Aynı konuyu karşılayan kural varsa eklenmez.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

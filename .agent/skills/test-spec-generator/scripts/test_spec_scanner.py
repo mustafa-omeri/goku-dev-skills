@@ -262,6 +262,51 @@ def _compute_surface_hashes(
     return raw_h, contract_h
 
 
+def parse_feature_map_file(path: Path | str) -> dict[str, Any]:
+    """FEATURE_MAP.md dosyasından UI rotaları, API uç noktaları ve CLI komutlarını çıkarır."""
+    p = Path(path)
+    routes: list[str] = []
+    endpoints: list[str] = []
+    cli_commands: list[str] = []
+    entries: list[dict[str, str]] = []
+    if not p.is_file():
+        return {"exists": False, "routes": routes, "endpoints": endpoints, "cli_commands": cli_commands, "entries": entries}
+
+    row_re = re.compile(r"^\|\s*(FM-(UI|API|CLI)-\d+)\s*\|\s*([^|]+)\|")
+    ep_re = re.compile(r"`((?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/[^`\s]+)`")
+    rt_re = re.compile(r"`(/[A-Za-z0-9_:/\-.*?=&]*)`")
+
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = row_re.match(line.strip())
+        if not m:
+            continue
+        fm_id, kind, cell = m.group(1), m.group(2), m.group(3).strip()
+        target = cell.strip("`").strip()
+        entries.append({"id": fm_id, "kind": kind, "target": target})
+        if kind == "UI":
+            rm = rt_re.search(cell)
+            rt = rm.group(1) if rm else target
+            if rt and rt not in routes:
+                routes.append(rt)
+        elif kind == "API":
+            em = ep_re.search(cell)
+            ep = em.group(1) if em else target
+            if ep and ep not in endpoints:
+                endpoints.append(ep)
+        elif kind == "CLI":
+            if target and target not in cli_commands:
+                cli_commands.append(target)
+
+    return {
+        "exists": True,
+        "path": p.as_posix(),
+        "routes": routes,
+        "endpoints": endpoints,
+        "cli_commands": cli_commands,
+        "entries": entries,
+    }
+
+
 def build_test_inventory(
     project_root: Path | str,
     *,
@@ -458,6 +503,13 @@ def build_test_inventory(
             existing = set(kg_impact_map.get(node.file, []))
             kg_impact_map[node.file] = sorted(existing | impacted_surfaces)
 
+    fm_candidate = root / "FEATURE_MAP.md"
+    if not fm_candidate.is_file():
+        fm_candidate = root / "docs" / "FEATURE_MAP.md"
+    feature_map_info = parse_feature_map_file(fm_candidate)
+    for fm_route in feature_map_info.get("routes", []):
+        routes_set.add(fm_route)
+
     return {
         "project_name": _extract_project_slug(root),
         "primary_language": _extract_primary_language(root),
@@ -467,6 +519,7 @@ def build_test_inventory(
         "routes": sorted(routes_set),
         "route_details": sorted(route_details, key=lambda x: x["path"]),
         "endpoints": endpoints,
+        "feature_map": feature_map_info,
         "roles": roles,
         "data_models": data_models,
         "modules": dict(sorted(modules.items())),

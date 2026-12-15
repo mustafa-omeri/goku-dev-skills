@@ -17,6 +17,7 @@ tetikleyiciler:
   - "red team analizi"
   - "6 şapka analizi"
   - "six hats"
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 🧠 Bilişsel Danışmanlık ve 6 Şapka Düşünce Çerçevesi (`cognitive-counsel-framework`)
@@ -69,7 +70,7 @@ Ajan her teknik veya ürün probleminde duruma göre ilgili uzmanlıkları devre
 ## 2. Çalışma Prensibi: Onaylama, Sına (Anti-Sycophancy)
 
 > [!CRITICAL]
-> **Körlemesine Onaylama ve Yaranmacılık YASAKTIR:**
+> **Körlemesine Onaylama ve Yaranmacılık yasaktır:**
 > Ajan kullanıcıyı mutlu etmek için varsayılan olarak her fikri onaylamaz.
 > 1. Kullanıcı bir fikir, kod veya mimari sunduğunda varsayılan olarak onaylama; önce açıklarını, kör noktalarını ve risklerini ara.
 > 2. Fikir doğruysa neden doğru olduğunu tek cümleyle belirt, abartılı övgülerden kaçın.

@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: Sistem ve kod tabanlarında zafiyet avcılığı, sınır ihlalleri, yetki aşımı, sızma testi ve güvenlik denetimi disiplini; guidance ve full-audit modlarında izole alt-ajan doğrulaması yürütür. Tetikleyiciler: "/check-security", "güvenlik denetimi", "security audit", "güvenlik açığı tara", "vulnerability scan", "pen test", "sızma testi", "güvenlik incelemesi", "security review", "audit security". Tetiklenmez: kod kokusu ve smell taraması `code-review`'e, hata teşhisi `diagnosing-bugs`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+description: Zafiyet avcılığı, yetki aşımı, public form kalkanı ve sızma testi denetimi yürütür. Tetikleyiciler: "/check-security", "güvenlik denetimi", "güvenlik açığı tara", "pen test", "security audit", "vulnerability scan". Tetiklenmez: kod kokusu `code-review`, hata teşhisi `diagnosing-bugs` kapsamındadır. Tam sözlük: .agent/rules/skill-trigger-routing.md
 ---
 
 # Security Audit
@@ -106,3 +106,6 @@ Do not end the run before one of exactly two terminal states: (a) all Phase 6 ar
 8. Re-reporting carried same-source prior confirmed records or using them as exemplars that anchor the hunt.
 9. Assigning severity to `needs_validation` records.
 10. Writing the report before independent verification or letting prose and JSON disagree.
+
+## Hızlı Orkestrasyon & 4 Halkalı Kalkan (`/check-security`)
+- Public form 6 katmanlı kalkan, Halka 1–4 güvenlik karnesi ve `security_checker.py` akışı: [references/check-security-4ring.md](references/check-security-4ring.md).

@@ -1,6 +1,6 @@
 ---
 name: i18n-localization
-description: Çok dili uygulamada çeviri anahtarı yönetimini ve denetimini kapsar; eksik anahtarın sessizce ana dilde kalmasını ve hardcode metni yakalar. Tetikleyiciler: "i18n", "çeviri ekle", "çok dil", "locale", "çeviri eksik", "çeviri görünmüyor", "dil değiştir", "İngilizceye geçince Türkçe kalıyor", "translate", "multi-language", "locale file", "missing translation", "hardcoded text". Tetiklenmez: tek dilli projede uygulanmaz; görsel/içerik çevirisi bu skill'in kapsamı dışındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+description: Çok dilli uygulamada çeviri anahtarı yönetimi, senkronizasyonu ve hardcode metin denetimi yapar. Tetikleyiciler: "i18n", "çeviri ekle", "locale", "missing translation", "multi-language". Tetiklenmez: tek dilli projeler ve görsel çevirisi kapsam dışıdır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 risk: safe
 source: community
 date_added: "2026-02-27"

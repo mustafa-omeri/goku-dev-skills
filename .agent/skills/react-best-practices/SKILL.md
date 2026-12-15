@@ -15,13 +15,13 @@ Vercel Mühendisliği standartları ve modern React mimarisini birleştiren, yap
 
 ---
 
-## ⛔ Bölüm 0 — Yığın ve Ortam İzolasyonu (Stack Isolation)
+## Bölüm 0 — Yığın ve Ortam İzolasyonu (Stack Isolation)
 
 Ajanların en sık düştüğü hata, **Vite SPA** projelerinde Next.js Server Components (RSC) kurallarını çalıştırmaya kalkışmaktır. Kod yazmadan önce projenin yığınını kontrol et:
 
 | Proje Türü | Örnekler | Kuralların Geçerliliği |
 |---|---|---|
-| **Vite SPA / Pure Client** | `kalansure`, `FEProjectv1`, `bookmarkManagerProject` | **`server-*` kuralları KESİNLİKLE GEÇERSİZDİR.** `React.cache`, `use server`, `next/dynamic` ASLA kullanılmaz. Dinamik yükleme için `React.lazy()` + `<Suspense>` kullanılır. |
+| **Vite SPA / Pure Client** | `kalansure`, `FEProjectv1`, `bookmarkManagerProject` | **`server-*` kuralları kesinlikle GEÇERSİZDİR.** `React.cache`, `use server`, `next/dynamic` asla kullanılmaz. Dinamik yükleme için `React.lazy()` + `<Suspense>` kullanılır. |
 | **Next.js App Router** | RSC / SSR / Fullstack projeler | Tüm kurallar (özellikle `server-*`) geçerlidir. |
 
 ---
@@ -109,7 +109,7 @@ Sayısal ifadelerde `count && <Component />` yazıldığında, `count = 0` ise e
 ```
 
 ### 7. Bileşen İçinde Bileşen Tanımlamama [MEDIUM]
-Bir bileşenin gövdesi içinde başka bir fonksiyonel bileşen ASLA tanımlanmaz; her render'da yeni bir tip oluşur ve tüm DOM ağacı sıfırdan mount edilir.
+Bir bileşenin gövdesi içinde başka bir fonksiyonel bileşen asla tanımlanmaz; her render'da yeni bir tip oluşur ve tüm DOM ağacı sıfırdan mount edilir.
 
 ```tsx
 // ❌ YANLIŞ: Her parent render'ında Child unmount & remount olur (state uçar)

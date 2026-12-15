@@ -142,3 +142,4 @@ Yalnızca site türüne uyuyorsa uygulanır; uymuyorsa raporda `N/A + gerekçe` 
 Karar **`GO`** ise ürün yasal, SEO ve güvenlik açısından onaylanmıştır. Fiilen sunucuya/canlıya alma adımları için [`deployment-architect`](../deployment-architect/SKILL.md) devreye alınır (`/deploy-plan`):
 - Hedef ortam belirlenir (VPS, PaaS, Cloud Container veya Hibrit React+SpringBoot).
 - `docs/deployment/DEPLOYMENT_PLAN.md`, `.env.production.template`, DB migration hook ve Rollback playbook üretilir.
+- **Deployment Bridge (`/prelaunch`) & Mevzuat Güncelleme (`/prelaunch-update`):** [references/prelaunch-bridge-and-update.md](references/prelaunch-bridge-and-update.md).

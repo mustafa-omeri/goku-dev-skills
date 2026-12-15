@@ -2,6 +2,7 @@
 name: Bug Diagnosis & Red-Loop Enforcement
 description: Hata ayıklama ve regresyon düzeltmelerinde kod değiştirmeden veya varsayım üretmeden önce hatayı kanıtlayan kırmızı geri bildirim döngüsü kurulmasını zorunlu kılar.
 sinif: SUREC
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 🐞 Hata Teşhisi ve Kırmızı Döngü Kuralı (Bug Diagnosis & Red-Loop Enforcement)
@@ -12,14 +13,14 @@ Bu kural, yazılım geliştirme sürecinde "tahmin yürüterek kod yamalama" (gu
 
 ---
 
-## ⛔ 1. KESİN VE TAVİZSİZ KURAL: Kırmızı Döngü Olmadan Koda Dokunma Yasağı
+## 1. KESİN VE TAVİZSİZ KURAL: Kırmızı Döngü Olmadan Koda Dokunma Yasağı
 
 Ajan, kullanıcı bir hata bildirdiğinde veya bir çökme/performans sorunu yaşandığında:
 
 1. **Önce Kırmızı Döngü:** Hatanın varlığını ve kullanıcının tarif ettiği tam semptomu kanıtlayan **çalıştırılabilir tek bir komut** oluşturup en az bir kez çalıştırmadan ve çıktısında **kırmızı (fail) verdiğini kanıtlamadan**:
-   - ⛔ **ASLA kaynak kodda değişiklik yapamaz.**
-   - ⛔ **ASLA "bence sorun şurada" diyerek spekülatif teori üretemez.**
-   - ⛔ **ASLA koda rastgele debug logları serpiştiremez.**
+   - **asla kaynak kodda değişiklik yapamaz.**
+   - **asla "bence sorun şurada" diyerek spekülatif teori üretemez.**
+   - **asla koda rastgele debug logları serpiştiremez.**
 
 2. **İstisna Durumu (Döngü Kurulamıyorsa):**
    Eğer döngü nesnel olarak kurulamıyorsa (ortam erişimi yok, harici gizli veri eksik vb.), ajan durmalı, ne denediğini açıkça listelemeli ve kullanıcıdan (a) repro ortamı, (b) sanitize edilmiş log/har verisi veya (c) geçici enstrümantasyon izni istemelidir. Döngü olmadan hipotez aşamasına geçilemez.
@@ -66,7 +67,7 @@ Tek bir fikre kilitlenmeyin. Test etmeden önce 3 ila 5 adet sıralı hipotez li
 
 ## 3. Defect Sonrası Kesintisiz İş Akışı ve Sıradaki İşe Dönüş (Post-Defect Continuation)
 
-⛔ **Defect Sonrası Bağlam Kaybı ve Pasif Kalma Yasağı (Anti-Defect Amnesia):**
+**Defect Sonrası Bağlam Kaybı ve Pasif Kalma Yasağı (Anti-Defect Amnesia):**
 Ajan bir hata/defect bildirimini çözdükten sonra süreci *"hata çözüldü"* diyerek askıda bırakamaz ve kullanıcının *"sırada ne var?"* diye sormasını bekleyemez. Her defect çözümü sonrasında:
 
 1. **Canlı Panoyu ve Sıradaki İşi Hatırlat (Back to Master Board):**

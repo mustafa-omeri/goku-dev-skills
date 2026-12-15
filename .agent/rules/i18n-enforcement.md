@@ -5,6 +5,7 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Frontend / i18n"
     komut: "python .agent/skills/i18n-localization/scripts/i18n_checker.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 🌐 i18n Zorunlu Uygulama Kuralı
@@ -26,10 +27,10 @@ kapi:
    (`dashboard.platformPerformance.title`) düzenlenir.
 6. **Şeffaf bildirim:** Yanıtta `i18n-localization` skill'inin devrede olduğu belirtilir.
 
-## 2. ⛔ `t()` defaultValue tuzağı
+## 2. `t()` defaultValue tuzağı
 
 ```tsx
-t('stats.activity', 'Platform Aktivitesi')   // ⛔ YASAK
+t('stats.activity', 'Platform Aktivitesi')   // yasak
 ```
 
 `defaultValue` yalnızca anahtar **bulunamazsa** kullanılır. Anahtar hiçbir
@@ -37,7 +38,7 @@ sözlükte tanımlı değilse ekranda **her dilde Türkçe metin** görünür �
 kullanıcı İngilizce seçse bile. Bu, "İngilizceye geçince Türkçe kelimeler
 kalıyor" şikâyetinin en yaygın nedenidir.
 
-- ⛔ `t()` çağrısında ikinci argüman kullanılmaz.
+- `t()` çağrısında ikinci argüman kullanılmaz.
 - Çeviri önce **iki sözlüğe de** eklenir, sonra `t('anahtar')` çağrılır.
 - Anahtar eksikse ekranda Türkçe metin değil **hata** görünmelidir.
 
@@ -59,7 +60,7 @@ declare module 'i18next' {
 }
 ```
 
-⛔ **Ama `strictKeyChecks` "zorunlu" ilan edilip olduğu gibi bırakılamaz.**
+**Ama `strictKeyChecks` "zorunlu" ilan edilip olduğu gibi bırakılamaz.**
 2026-10-13'te kalansure'de denendi ve **açılamadı:** anahtar kontrolü çalışıyor,
 ama `t()` dönüş tipi `unknown`'a düşüyor ve 28 satır
 `Type 'unknown' is not assignable to type 'ReactI18NextChildren'` hatası veriyor.
@@ -135,7 +136,7 @@ function UserList() {
 - [ ] Tip kontrolü çalıştırıldı mı (`npx tsc --noEmit`)?
 - [ ] Denetleyici çalıştırıldı mı?
 
-## 4. ⛔ Doğrulama kapısı — "bitti" demeden önce
+## 4. Doğrulama kapısı — "bitti" demeden önce
 
 ```powershell
 python .agent/skills/i18n-localization/scripts/i18n_checker.py
@@ -157,14 +158,14 @@ temizlik yapma.
 
 İhlal bulursan düzelt ve `knowledge-base.md`'ye yaz. Sessizce geçme.
 
-⛔ Denetleyiciyi çalıştırmadıysan **"çalıştırmadım" de.** Uydurma çıktı,
+Denetleyiciyi çalıştırmadıysan **"çalıştırmadım" de.** Uydurma çıktı,
 kanıtsız "temiz" demekten kötüdür.
 
 ---
 
 ## Proje Bazlı Ek Kurallar
 
-> ⛔ **Kural Ekleme ve Mükerrerlik İlkesi:**
+> **Kural Ekleme ve Mükerrerlik İlkesi:**
 > 1. Yukarıdaki global kurallar projeler arası standarttır ve değiştirilmez.
 > 2. Projeye özgü bir i18n kuralı veya istisnası gerekirse (ör. tek dilli admin paneli), önce yukarıdaki global kurallarla mükerrerlik denetimi yapılır.
 > 3. Yeni kural yalnızca bu başlığın altına `### <Kural Başlığı>` olarak eklenir.

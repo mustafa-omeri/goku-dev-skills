@@ -15,7 +15,7 @@ Projeister tek bir monolit (Node.js, Python, Java) olsun, ister ayrık bir hibri
 ## Ne Zaman Kullanılır?
 
 - Kullanıcı `"/deploy-plan"`, *"deployment planı çıkar"*, *"vps kurulumu"*, *"prod config hazırla"*, *"rollback planı"* veya *"hibrit dağıtım"* dediğinde.
-- [`prelaunch`](../prelaunch/SKILL.md) / [`prelaunch-audit`](../prelaunch-audit/SKILL.md) denetimi tamamlanıp **`GO`** kararı verildiğinde, canlıya alma köprüsü olarak.
+- [`prelaunch`](../prelaunch-audit/SKILL.md) / [`prelaunch-audit`](../prelaunch-audit/SKILL.md) denetimi tamamlanıp **`GO`** kararı verildiğinde, canlıya alma köprüsü olarak.
 - Projenin `.env.production.template`, Nginx ters proxy veya Docker Compose canlı ortam yapılandırmaları oluşturulurken.
 
 ---

@@ -1,7 +1,7 @@
 ---
 name: frontend-design
 description: >-
-  Üretim kalitesinde web arayüzü üretir; hazır bileşen ve dashboard şablonlarını uygular. Tetikleyiciler: "/ui-polish", "arayüz yap", "sayfa tasarla", "UI polish", "landing page", "build a component". Tetiklenmez: veri katmanı/mimari `musgoku` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
+  Üretim kalitesinde web arayüzü üretir; hazır bileşen ve dashboard şablonlarını uygular. Tetikleyiciler: "arayüz yap", "sayfa tasarla", "landing page", "build a component", "web UI". Tetiklenmez: master tema/skeleton parlatma `ui-polish`, veri katmanı/mimari `musgoku` kapsamındadır. Tam sözlük: `.agent/rules/skill-trigger-routing.md`
 license: Complete terms in LICENSE.txt
 ---
 

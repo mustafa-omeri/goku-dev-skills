@@ -5,6 +5,7 @@ sinif: OLCULEBILIR
 kapi:
   - yigin: "Proje Mimarisi / Canlı Brief"
     komut: "python .agent/skills/musgoku/scripts/check_project_brief.py"
+son_gozden_gecirme: 2026-12-15
 ---
 
 # 📐 Canlı Proje Özeti ve Mimari Senkronizasyon (PROJECT_BRIEF.md)
@@ -18,7 +19,7 @@ kapi:
 
 `PROJECT_BRIEF.md`, projenin güncel teknolojisini, kütüphane sürümlerini, veritabanı şemasını, dizin haritasını ve bağlayıcı kararlarını tek sayfada toplayan konsolide zihin haritasıdır.
 
-⛔ **Bu dosya asla bayat bırakılamaz ve tahminle doldurulamaz.**
+**Bu dosya asla bayat bırakılamaz ve tahminle doldurulamaz.**
 Canlı kod tabanındaki değişiklikler aynı oturumda bu dosyaya yansıtılmalıdır.
 
 ---
@@ -42,7 +43,7 @@ Ajan aşağıdaki 5 temel durumda `PROJECT_BRIEF.md` dosyasını senkronize etme
 
 ### 1.2 Ne Zaman Güncellenmez? (İş Mantığı vs. Mimari Omurga Ayrımı)
 
-⛔ **`PROJECT_BRIEF.md` bir Changelog veya Sprint Task Listesi DEĞİLDİR.**
+**`PROJECT_BRIEF.md` bir Changelog veya Sprint Task Listesi DEĞİLDİR.**
 Aşağıdaki durumlarda dosya **değişmez ve stabil kalır**:
 - Yeni bir UI bileşeni, sayfa veya form kodlandığında (harici yeni kütüphane veya yeni DB tablosu gerektirmediği sürece),
 - Mevcut servisler içinde yeni fonksiyonlar, hook'lar veya yardımcı fonksiyonlar yazıldığında,
@@ -78,7 +79,7 @@ flowchart TD
 | **`knowledge-base.md`** | *"Bu projede hangi kök hataları çözdük ve hangi mimari kararları aldık?"* | Yeni hata çözüldüğünde veya karar alındığında (append-only) | Kalıcı tecrübe kütüphanesi |
 | **`docs/KULLANICI_TEST_REHBERI.md`** | *"Kullanıcı tarayıcıyı/konsolu açtığında özellikleri gözüyle nasıl doğrulayacak?"* | Kullanıcı akışını değiştiren her çıktıda | Manuel kabul test adımları |
 
-⛔ **Sahte 'Stabil' Beyanı Yasağı (Anti-Lazy Stabil Declaration):**
+**Sahte 'Stabil' Beyanı Yasağı (Anti-Lazy Stabil Declaration):**
 Git çalışma ağacında bağımlılık manifesti (`package.json`, `pom.xml`, `requirements.txt` vb.), yeni bir servis/sunucusuz fonksiyon (örn. Edge Function, worker) veya veritabanı şeması/migration'ı değiştirilmişken devir raporunda `PROJECT_BRIEF.md: Değişiklik yok / stabil` beyanında bulunmak ağır kural ihlalidir. Bu dosya canlı mimariyi yansıtmak zorundadır.
 
 ---

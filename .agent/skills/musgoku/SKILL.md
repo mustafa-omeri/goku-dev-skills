@@ -3,8 +3,8 @@ name: musgoku
 description: >-
   Global geliştirme yönlendiricisi. Backend (Java, Spring Boot, REST) ve frontend
   (React, TypeScript, bundle) taleplerini doğru sub-skill'e yönlendirir; kalite
-  kapılarını tanımlar. Tetikleyiciler: "/gs-update", "API yaz", "endpoint ekle", "refactor",
-  "fix bug", "Goku skill güncelle", "skill update", "GS update", "GS güncelle",
+  kapılarını tanımlar. Tetikleyiciler: "/gs-update", "/goku-skills-update", "API yaz", "endpoint ekle", "refactor",
+  "Goku skill güncelle", "skill update", "GS update", "GS güncelle",
   "add endpoint", "create entity". Tetiklenmez: tek satırlık kod düzeltmesi veya
   planlama gerektirmeyen işler. Tam sözlük: .agent/rules/skill-trigger-routing.md
 ---
@@ -205,3 +205,6 @@ Tam akış: [`rules/development-workflow.md`](../../rules/development-workflow.m
 - [ ] Mutasyon sonrası `invalidateQueries` / `revalidateTag` ile ekran **refresh olmadan** doğru değeri gösteriyor mu?
 - [ ] Bundle & chunk bütçesi terminal çıktısında ölçüldü mü, >500 kB (lazy) / >200 kB (entry) aşımı veya Vite uyarısı var mı?
 - [ ] `npx tsc --noEmit` temiz mi?
+
+## Skill Seti Güncelleme (`/gs-update`, `/goku-skills-update`)
+- Etkileşimli kapsam seçimi ve 4 aşamalı sıfır-şişkinlik güncelleme akışı: [references/gs-update-orchestrator.md](references/gs-update-orchestrator.md) ve [references/skill-set-update.md](references/skill-set-update.md).
