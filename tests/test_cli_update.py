@@ -148,6 +148,80 @@ class TestCliUpdate(unittest.TestCase):
             (ROOT / ".agent" / "templates" / "DEPLOYMENT_TARGET.template.yaml").read_text(encoding="utf-8"),
         )
 
+    def test_update_installs_new_profile_assets_prunes_deprecated_and_preserves_custom(self):
+        target_dir = self.temp_dir / "upgrade_proj"
+        init_cmd = ["node", str(CLI_PATH), "init", "-p", "backend", "--dest", str(target_dir)]
+        res = subprocess.run(init_cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(res.returncode, 0, f"Init failed: {res.stderr}")
+
+        skills_dir = target_dir / ".agent" / "skills"
+        rules_dir = target_dir / ".agent" / "rules"
+        templates_dir = target_dir / ".agent" / "templates"
+
+        # Simulate an older installation:
+        # 1) Missing newly-added profile skill & template
+        shutil.rmtree(skills_dir / "denetci")
+        (templates_dir / "FEATURE_MAP.template.md").unlink()
+
+        # 2) Leftover deprecated wrapper skills removed from source package
+        for dep in ("commitx", "gs-update"):
+            dep_dir = skills_dir / dep
+            dep_dir.mkdir(parents=True, exist_ok=True)
+            (dep_dir / "SKILL.md").write_text(f"---\nname: {dep}\n---\nold wrapper\n", encoding="utf-8")
+
+        # 3) Project-specific custom skill & custom rule (must NEVER be deleted)
+        custom_skill_dir = skills_dir / "my-custom-skill"
+        custom_skill_dir.mkdir(parents=True, exist_ok=True)
+        (custom_skill_dir / "SKILL.md").write_text("---\nname: my-custom-skill\n---\ncustom\n", encoding="utf-8")
+        custom_rule = rules_dir / "testunex-project-dossier.md"
+        custom_rule.write_text("# Custom project dossier rule\n", encoding="utf-8")
+
+        # Dry-run (--check) must report additions & removals without touching disk
+        chk = subprocess.run(
+            ["node", str(CLI_PATH), "update", "--check", "--dest", str(target_dir)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(chk.returncode, 0, f"Check failed: {chk.stderr}")
+        self.assertFalse((skills_dir / "denetci").exists(), "Dry-run must not create new skills")
+        self.assertTrue((skills_dir / "commitx").exists(), "Dry-run must not delete deprecated skills")
+        self.assertIn("denetci", chk.stdout)
+        self.assertIn("commitx", chk.stdout)
+
+        # Real update
+        up = subprocess.run(
+            ["node", str(CLI_PATH), "update", "--dest", str(target_dir)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(up.returncode, 0, f"Update failed: {up.stderr}")
+
+        # New profile assets must be installed
+        self.assertTrue((skills_dir / "denetci" / "SKILL.md").is_file(), "New profile skill 'denetci' must be installed")
+        self.assertTrue((templates_dir / "FEATURE_MAP.template.md").is_file(), "New profile template must be installed")
+
+        # Deprecated wrapper skills must be pruned
+        self.assertFalse((skills_dir / "commitx").exists(), "Deprecated skill 'commitx' must be removed")
+        self.assertFalse((skills_dir / "gs-update").exists(), "Deprecated skill 'gs-update' must be removed")
+
+        # Custom project assets must be preserved
+        self.assertTrue((custom_skill_dir / "SKILL.md").is_file(), "Custom project skill must be preserved")
+        self.assertTrue(custom_rule.is_file(), "Custom project rule must be preserved")
+
+        # Out-of-profile skills must still NOT be installed
+        self.assertFalse((skills_dir / "frontend-design").exists(), "Out-of-profile skill must not be added")
+        self.assertFalse((skills_dir / "canvas-design").exists(), "Out-of-profile skill must not be added")
+
+        # goku.json must reflect the synced skill list (with denetci, without commitx/gs-update)
+        meta = json.loads((target_dir / ".agent" / "goku.json").read_text(encoding="utf-8"))
+        self.assertIn("denetci", meta["installedSkills"])
+        self.assertNotIn("commitx", meta["installedSkills"])
+        self.assertNotIn("gs-update", meta["installedSkills"])
+
 
 if __name__ == "__main__":
     unittest.main()

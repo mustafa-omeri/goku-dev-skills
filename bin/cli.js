@@ -40,7 +40,7 @@ const c = {
   magenta: '\x1b[35m',
 };
 
-// Available 53 skills with descriptions
+// Available skills with descriptions
 const SKILLS_MANIFEST = {
   'musgoku': {
     category: 'Architecture / Fullstack',
@@ -271,6 +271,22 @@ const SKILLS_MANIFEST = {
     triggers: '/denetci, sistemimi denetle, kurallarim sisti mi, skill mi ajan mi, audit my setup, check rule bloat',
   },
 };
+
+// Assets intentionally retired/consolidated in newer releases (safe to prune on update;
+// project-specific custom skills/rules/templates NOT in these lists are strictly preserved)
+const DEPRECATED_SKILLS = [
+  'check-security',
+  'commitx',
+  'council',
+  'fix-bug',
+  'gs-update',
+  'prelaunch',
+  'prelaunch-update',
+  'seo-apply',
+  'test-spec-run',
+];
+const DEPRECATED_RULES = [];
+const DEPRECATED_TEMPLATES = [];
 
 // Component themes categories (56 HTML themes)
 const COMPONENT_THEMES = {
@@ -1383,22 +1399,85 @@ async function cmdUpdate(options) {
   const isCheckOnly = !!(options.check || options.dryRun);
   const useRemote = !!(options.remote || !HAS_LOCAL_AGENT);
 
+  // Resolve target asset scopes:
+  // 1) Keep already-installed managed skills + add newly introduced skills belonging to active profile
+  // 2) Prune retired/consolidated Goku skills listed in DEPRECATED_SKILLS
+  // 3) Strictly preserve project-specific custom skills/rules/templates
+  const profileSkills = profile.skills === '*' ? Object.keys(SKILLS_MANIFEST) : profile.skills;
+  const deprecatedSkillsToRemove = installedSkills.filter((s) => DEPRECATED_SKILLS.includes(s)).sort();
+  const customSkills = installedSkills.filter((s) => !DEPRECATED_SKILLS.includes(s) && !SKILLS_MANIFEST[s]).sort();
+  const managedInstalledSkills = installedSkills.filter((s) => !DEPRECATED_SKILLS.includes(s) && !!SKILLS_MANIFEST[s]);
+  const newProfileSkills = profileSkills.filter((s) => !installedSkills.includes(s)).sort();
+  const skillsToSync = Array.from(new Set([...managedInstalledSkills, ...profileSkills])).sort();
+
+  const srcRulesDir = path.join(LOCAL_AGENT_DIR, 'rules');
+  const availableLocalRules = !useRemote && fs.existsSync(srcRulesDir)
+    ? fs.readdirSync(srcRulesDir).filter((f) => f.endsWith('.md'))
+    : [];
+  const profileRules = profile.rules === '*' ? availableLocalRules : profile.rules;
+  const deprecatedRulesToRemove = installedRules.filter((r) => DEPRECATED_RULES.includes(r)).sort();
+  const newProfileRules = profileRules.filter((r) => !installedRules.includes(r)).sort();
+  const rulesToSync = Array.from(new Set([...installedRules.filter((r) => !DEPRECATED_RULES.includes(r)), ...profileRules])).sort();
+
+  const srcTemplatesDir = path.join(LOCAL_AGENT_DIR, 'templates');
+  const availableLocalTemplates = !useRemote && fs.existsSync(srcTemplatesDir)
+    ? fs.readdirSync(srcTemplatesDir).filter((f) => fs.statSync(path.join(srcTemplatesDir, f)).isFile())
+    : [];
+  const profileTemplates = profile.templates === '*' ? availableLocalTemplates : profile.templates;
+  const deprecatedTemplatesToRemove = installedTemplates.filter((t) => DEPRECATED_TEMPLATES.includes(t)).sort();
+  const newProfileTemplates = profileTemplates.filter((t) => !installedTemplates.includes(t)).sort();
+  const templatesToSync = Array.from(new Set([...installedTemplates.filter((t) => !DEPRECATED_TEMPLATES.includes(t)), ...profileTemplates])).sort();
+
   console.log(`\n${c.bold}${c.cyan}Goku Dev Skills Update${c.reset} ${isCheckOnly ? c.yellow + '[CHECK / DRY-RUN]' + c.reset : ''}`);
   console.log(`${c.dim}${'─'.repeat(70)}${c.reset}`);
   console.log(`- Target: ${c.bold}${targetDir}${c.reset}`);
   console.log(`- Source: ${useRemote ? c.magenta + 'GitHub (https://github.com/' + GITHUB_REPO + ')' + c.reset : c.green + 'Local Package (' + LOCAL_AGENT_DIR + ')' + c.reset}`);
   console.log(`- Active Profile: ${c.bold}${profile.name}${c.reset}`);
-  console.log(`- Installed Skills to update: ${c.green}${installedSkills.length}${c.reset} (${installedSkills.join(', ') || 'none'})`);
-  console.log(`- Installed Rules to update: ${c.green}${installedRules.length}${c.reset}`);
-  console.log(`- Installed Templates to update: ${c.green}${installedTemplates.length}${c.reset}`);
+  console.log(`- Skills to sync: ${c.green}${skillsToSync.length}${c.reset} (${skillsToSync.join(', ') || 'none'})`);
+  if (newProfileSkills.length > 0) {
+    console.log(`- New profile skills to install: ${c.cyan}${newProfileSkills.length}${c.reset} (${newProfileSkills.join(', ')})`);
+  }
+  if (deprecatedSkillsToRemove.length > 0) {
+    console.log(`- Retired skills to remove: ${c.yellow}${deprecatedSkillsToRemove.length}${c.reset} (${deprecatedSkillsToRemove.join(', ')})`);
+  }
+  if (customSkills.length > 0) {
+    console.log(`- Custom skills preserved: ${c.dim}${customSkills.length} (${customSkills.join(', ')})${c.reset}`);
+  }
+  console.log(`- Rules to sync: ${c.green}${rulesToSync.length}${c.reset}${newProfileRules.length > 0 ? ` (+${newProfileRules.length} new)` : ''}`);
+  console.log(`- Templates to sync: ${c.green}${templatesToSync.length}${c.reset}${newProfileTemplates.length > 0 ? ` (+${newProfileTemplates.length} new)` : ''}`);
   console.log(`- Component Themes: ${hasThemes ? c.cyan + 'Installed' + c.reset : c.yellow + 'Minimal (Excluded)' + c.reset}`);
-  const uninstalledCount = Math.max(0, Object.keys(SKILLS_MANIFEST).length - installedSkills.length);
-  console.log(`- ${c.dim}Skipped uninstalled skills: ${uninstalledCount} skills will NOT be fetched.${c.reset}`);
+  const uninstalledCount = Math.max(0, Object.keys(SKILLS_MANIFEST).length - skillsToSync.length);
+  console.log(`- ${c.dim}Skipped out-of-profile skills: ${uninstalledCount} skills will NOT be fetched.${c.reset}`);
   console.log(`${c.dim}${'─'.repeat(70)}${c.reset}\n`);
 
   const updatedFiles = [];
   const unchangedFiles = [];
+  const removedAssets = [];
+  const addedAssets = [];
   const errorFiles = [];
+
+  // Prune retired/deprecated Goku assets (works identically for local & remote modes)
+  for (const depSkill of deprecatedSkillsToRemove) {
+    const depPath = path.join(skillsDir, depSkill);
+    removedAssets.push(`.agent/skills/${depSkill}/`);
+    if (!isCheckOnly && fs.existsSync(depPath)) {
+      fs.rmSync(depPath, { recursive: true, force: true });
+    }
+  }
+  for (const depRule of deprecatedRulesToRemove) {
+    const depPath = path.join(rulesDir, depRule);
+    removedAssets.push(`.agent/rules/${depRule}`);
+    if (!isCheckOnly && fs.existsSync(depPath)) {
+      fs.rmSync(depPath, { force: true });
+    }
+  }
+  for (const depTpl of deprecatedTemplatesToRemove) {
+    const depPath = path.join(templatesDir, depTpl);
+    removedAssets.push(`.agent/templates/${depTpl}`);
+    if (!isCheckOnly && fs.existsSync(depPath)) {
+      fs.rmSync(depPath, { force: true });
+    }
+  }
 
   // Preservation of project-specific rules in AGENTS.md
   let preservedProjectBlock = null;
@@ -1409,14 +1488,18 @@ async function cmdUpdate(options) {
 
   // --- LOCAL UPDATE MODE ---
   if (!useRemote) {
-    // 1. Update installed skills
-    for (const skill of installedSkills) {
+    // 1. Update installed skills + install new profile skills
+    for (const skill of skillsToSync) {
       const srcSkillDir = path.join(LOCAL_AGENT_DIR, 'skills', skill);
       const destSkillDir = path.join(skillsDir, skill);
 
       if (!fs.existsSync(srcSkillDir)) {
         console.log(`  ${c.yellow}⚠ Warning: Skill "${skill}" not found in source package.${c.reset}`);
         continue;
+      }
+
+      if (newProfileSkills.includes(skill)) {
+        addedAssets.push(`.agent/skills/${skill}/`);
       }
 
       const ignoreList = ['__pycache__', '.pytest_cache'];
@@ -1450,12 +1533,15 @@ async function cmdUpdate(options) {
       }
     }
 
-    // 2. Update installed rules
-    for (const rule of installedRules) {
+    // 2. Update installed rules + install new profile rules
+    for (const rule of rulesToSync) {
       const srcRule = path.join(LOCAL_AGENT_DIR, 'rules', rule);
       const destRule = path.join(rulesDir, rule);
 
       if (fs.existsSync(srcRule)) {
+        if (newProfileRules.includes(rule)) {
+          addedAssets.push(`.agent/rules/${rule}`);
+        }
         let content = fs.readFileSync(srcRule, 'utf8');
         content = adaptRuleFile(rule, content, profile.id);
 
@@ -1469,6 +1555,7 @@ async function cmdUpdate(options) {
         if (isDifferent) {
           updatedFiles.push(displayPath);
           if (!isCheckOnly) {
+            fs.mkdirSync(path.dirname(destRule), { recursive: true });
             fs.writeFileSync(destRule, content, 'utf8');
           }
         } else {
@@ -1477,12 +1564,15 @@ async function cmdUpdate(options) {
       }
     }
 
-    // 3. Update installed templates
-    for (const tpl of installedTemplates) {
+    // 3. Update installed templates + install new profile templates
+    for (const tpl of templatesToSync) {
       const srcTpl = path.join(LOCAL_AGENT_DIR, 'templates', tpl);
       const destTpl = path.join(templatesDir, tpl);
 
       if (fs.existsSync(srcTpl)) {
+        if (newProfileTemplates.includes(tpl)) {
+          addedAssets.push(`.agent/templates/${tpl}`);
+        }
         const srcBuf = fs.readFileSync(srcTpl);
         let isDifferent = true;
         if (fs.existsSync(destTpl)) {
@@ -1494,6 +1584,7 @@ async function cmdUpdate(options) {
         if (isDifferent) {
           updatedFiles.push(displayPath);
           if (!isCheckOnly) {
+            fs.mkdirSync(path.dirname(destTpl), { recursive: true });
             fs.copyFileSync(srcTpl, destTpl);
           }
         } else {
@@ -1582,29 +1673,38 @@ async function cmdUpdate(options) {
         // Must start with .agent/
         if (!p.startsWith('.agent/')) continue;
 
-        // Skills check
+        // Skills check (installed + new profile skills)
         if (p.startsWith('.agent/skills/')) {
           const parts = p.split('/');
           const skillName = parts[2];
-          if (!installedSkills.includes(skillName)) continue;
+          if (!skillsToSync.includes(skillName)) continue;
           if (!hasThemes && skillName === 'frontend-design' && p.includes('/component-themes/')) continue;
+          if (newProfileSkills.includes(skillName) && !addedAssets.includes(`.agent/skills/${skillName}/`)) {
+            addedAssets.push(`.agent/skills/${skillName}/`);
+          }
           remoteTargets.push(p);
           continue;
         }
 
-        // Rules check
+        // Rules check (installed + new profile rules)
         if (p.startsWith('.agent/rules/')) {
           const ruleName = path.basename(p);
-          if (installedRules.includes(ruleName)) {
+          if (profile.rules === '*' || rulesToSync.includes(ruleName)) {
+            if (!installedRules.includes(ruleName) && !addedAssets.includes(`.agent/rules/${ruleName}`)) {
+              addedAssets.push(`.agent/rules/${ruleName}`);
+            }
             remoteTargets.push(p);
           }
           continue;
         }
 
-        // Templates check
+        // Templates check (installed + new profile templates)
         if (p.startsWith('.agent/templates/')) {
           const tplName = path.basename(p);
-          if (installedTemplates.includes(tplName)) {
+          if (profile.templates === '*' || templatesToSync.includes(tplName)) {
+            if (!installedTemplates.includes(tplName) && !addedAssets.includes(`.agent/templates/${tplName}`)) {
+              addedAssets.push(`.agent/templates/${tplName}`);
+            }
             remoteTargets.push(p);
           }
           continue;
@@ -1677,15 +1777,25 @@ async function cmdUpdate(options) {
     }
   }
 
-  // Update goku.json metadata
+  // Update goku.json metadata (re-scan disk so added/removed assets are accurately recorded)
   if (!isCheckOnly) {
+    const finalSkills = fs.existsSync(skillsDir)
+      ? fs.readdirSync(skillsDir).filter((f) => fs.statSync(path.join(skillsDir, f)).isDirectory() && !f.startsWith('.')).sort()
+      : skillsToSync;
+    const finalRules = fs.existsSync(rulesDir)
+      ? fs.readdirSync(rulesDir).filter((f) => f.endsWith('.md')).sort()
+      : rulesToSync;
+    const finalTemplates = fs.existsSync(templatesDir)
+      ? fs.readdirSync(templatesDir).filter((f) => fs.statSync(path.join(templatesDir, f)).isFile()).sort()
+      : templatesToSync;
+
     const updatedGokuConfig = {
       version: VERSION,
       profile: profileId,
       minimal: !hasThemes,
-      installedSkills: installedSkills,
-      installedRules: installedRules,
-      installedTemplates: installedTemplates,
+      installedSkills: finalSkills,
+      installedRules: finalRules,
+      installedTemplates: finalTemplates,
       lastUpdated: new Date().toISOString(),
       updatedVia: useRemote ? 'github-remote' : 'local-package',
     };
@@ -1695,6 +1805,18 @@ async function cmdUpdate(options) {
   // Summary Report
   console.log(`\n${c.bold}Update Summary:${c.reset}`);
   console.log(`${c.dim}${'─'.repeat(70)}${c.reset}`);
+  if (addedAssets.length > 0) {
+    console.log(`${c.cyan}${c.bold}New profile assets ${isCheckOnly ? 'to install' : 'installed'} (${addedAssets.length}):${c.reset}`);
+    for (const a of addedAssets) {
+      console.log(`  ${c.cyan}+${c.reset} ${a}`);
+    }
+  }
+  if (removedAssets.length > 0) {
+    console.log(`${c.yellow}${c.bold}Retired assets ${isCheckOnly ? 'to remove' : 'removed'} (${removedAssets.length}):${c.reset}`);
+    for (const r of removedAssets) {
+      console.log(`  ${c.yellow}-${c.reset} ${r}`);
+    }
+  }
   if (updatedFiles.length > 0) {
     console.log(`${c.green}${c.bold}Files ${isCheckOnly ? 'to update' : 'updated'} (${updatedFiles.length}):${c.reset}`);
     for (const f of updatedFiles.slice(0, 15)) {
@@ -1703,12 +1825,12 @@ async function cmdUpdate(options) {
     if (updatedFiles.length > 15) {
       console.log(`  ${c.dim}... and ${updatedFiles.length - 15} more files.${c.reset}`);
     }
-  } else {
+  } else if (addedAssets.length === 0 && removedAssets.length === 0) {
     console.log(`${c.green}✓ All installed assets are already up-to-date! (0 files changed)${c.reset}`);
   }
 
   console.log(`\n- Unchanged files: ${c.dim}${unchangedFiles.length} already current${c.reset}`);
-  console.log(`- Skipped uninstalled skills: ${c.yellow}${uninstalledCount} skills safely bypassed (zero clutter)${c.reset}`);
+  console.log(`- Skipped out-of-profile skills: ${c.yellow}${uninstalledCount} skills safely bypassed (zero clutter)${c.reset}`);
 
   if (errorFiles.length > 0) {
     console.log(`\n${c.red}Warnings / Network Errors (${errorFiles.length}):${c.reset}`);
