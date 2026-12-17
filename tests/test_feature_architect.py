@@ -17,6 +17,7 @@ for _stream in (sys.stdout, sys.stderr):
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = ROOT / ".agent" / "skills" / "feature-architect"
 SCANNER_TESTS = SKILL_DIR / "scripts" / "tests" / "test_gap_scanner.py"
+UA_PATTERN_TESTS = SKILL_DIR / "scripts" / "tests" / "test_fa_understand_anything_patterns.py"
 DASHBOARD_DIR = ROOT / ".agent" / "skills" / "frontend-design" / "dashboard-theme"
 TRIGGER_RULE = ROOT / ".agent" / "rules" / "skill-trigger-routing.md"
 AGENTS_MD = ROOT / ".agent" / "AGENTS.md"
@@ -47,6 +48,21 @@ class FeatureArchitectContractTests(unittest.TestCase):
             res.returncode,
             0,
             f"gap_scanner unit tests failed:\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}",
+        )
+
+    def test_01b_understand_anything_patterns_suite_passes(self):
+        self.assertTrue(UA_PATTERN_TESTS.is_file(), f"Missing unit test file: {UA_PATTERN_TESTS}")
+        res = subprocess.run(
+            [sys.executable, str(UA_PATTERN_TESTS)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            res.returncode,
+            0,
+            f"Understand-Anything pattern unit tests failed:\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}",
         )
 
     def test_02_skill_files_exist(self):

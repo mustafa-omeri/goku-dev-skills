@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
+import json
 
 from .analyzers.base import AnalyzerResult
 from .model import KG_SCHEMA_VERSION, Edge, EvidenceRef, Fact, Node, ProjectProfile
@@ -154,6 +157,97 @@ class KnowledgeGraph:
             "edges_count": total_edges,
             "unresolved_edges_count": unresolved_count,
             "pipeline_integrity_pct": round(resolved_ratio, 2),
+        }
+
+    def diff_impact(
+        self,
+        changed_files: list[str],
+        *,
+        max_depth: int = 2,
+        base_ref: str = "",
+    ) -> dict[str, Any]:
+        """Map `changed_files` to KG seed nodes and compute upstream/downstream blast radius."""
+        norm_changed = sorted({f.replace("\\", "/").lstrip("./") for f in changed_files if f and f.strip()})
+
+        def _norm_node_file(raw: str) -> str:
+            return raw.replace("\\", "/").lstrip("./")
+
+        seed_nodes: set[str] = set()
+        unmapped_files: list[str] = []
+
+        for cf in norm_changed:
+            matched_for_file = [
+                nid
+                for nid, node in self.nodes.items()
+                if node.file and (
+                    _norm_node_file(node.file) == cf
+                    or _norm_node_file(node.file).endswith("/" + cf)
+                    or cf.endswith("/" + _norm_node_file(node.file))
+                )
+            ]
+            if matched_for_file:
+                seed_nodes.update(matched_for_file)
+            else:
+                unmapped_files.append(cf)
+
+        affected_nodes: set[str] = set(seed_nodes)
+        impact_edges: list[dict[str, Any]] = []
+        seen_edges: set[tuple[str, str, str]] = set()
+
+        for sid in sorted(seed_nodes):
+            imp = self.impact(sid, max_depth=max_depth)
+            affected_nodes.update(imp["affected_nodes"])
+            for u in imp["upstream"]:
+                ek = (u["consumer"], u["via"], u["target"])
+                if ek not in seen_edges:
+                    seen_edges.add(ek)
+                    impact_edges.append(
+                        {
+                            "direction": "upstream",
+                            "from": u["consumer"],
+                            "kind": u["via"],
+                            "to": u["target"],
+                            "distance": u["distance"],
+                            "evidence_ref": u["evidence_ref"],
+                        }
+                    )
+            for d in imp["downstream"]:
+                ek = (d["from"], d["kind"], d["to"])
+                if ek not in seen_edges:
+                    seen_edges.add(ek)
+                    impact_edges.append(
+                        {
+                            "direction": "downstream",
+                            "from": d["from"],
+                            "kind": d["kind"],
+                            "to": d["to"],
+                            "distance": d["depth"],
+                            "evidence_ref": d["evidence_ref"],
+                        }
+                    )
+
+        affected_files: set[str] = set()
+        affected_layers: set[str] = set()
+        for nid in affected_nodes:
+            node = self.nodes.get(nid)
+            if not node:
+                continue
+            if node.file:
+                affected_files.add(_norm_node_file(node.file))
+            layer = str(node.attrs.get("layer") or node.kind or "").strip()
+            if layer:
+                affected_layers.add(layer)
+
+        return {
+            "base_ref": base_ref,
+            "changed_files": norm_changed,
+            "unmapped_files": sorted(unmapped_files),
+            "seed_nodes": sorted(seed_nodes),
+            "affected_count": len(affected_nodes),
+            "affected_nodes": sorted(affected_nodes),
+            "affected_files": sorted(affected_files),
+            "affected_layers": sorted(affected_layers),
+            "edges": impact_edges,
         }
 
     def to_dict(self) -> dict[str, Any]:
@@ -487,3 +581,28 @@ def export_app_map_graph(
         "edges": edges_out,
         "orphans": orphans_out,
     }
+
+
+def write_diff_overlay(
+    project_root: Path,
+    impact_payload: dict[str, Any],
+    *,
+    overlay_path: Path | None = None,
+) -> Path:
+    """Persist a diff-impact overlay JSON safely inside `project_root` (default `.agent/plans/diff-overlay.json`)."""
+    root_resolved = project_root.resolve()
+    target = (
+        (root_resolved / overlay_path).resolve()
+        if overlay_path is not None and not overlay_path.is_absolute()
+        else (overlay_path.resolve() if overlay_path is not None else (root_resolved / ".agent" / "plans" / "diff-overlay.json"))
+    )
+    if not target.is_relative_to(root_resolved):
+        raise ValueError(f"Overlay output path escapes project root: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    doc = {
+        "schema_version": "feature-architect/diff-overlay@1",
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        **impact_payload,
+    }
+    target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target

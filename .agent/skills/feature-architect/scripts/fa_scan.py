@@ -51,6 +51,7 @@ def _default_analyzers(run_build: bool = False) -> list[Any]:
         ("fa_engine.analyzers.ops_signals", "OperationsSignalsAnalyzer", {}),
         ("fa_engine.analyzers.adr", "AdrIntelligenceAnalyzer", {}),
         ("fa_engine.analyzers.skill_adapters", "SkillAdaptersAnalyzer", {}),
+        ("fa_engine.analyzers.infra_configs", "InfraConfigsAnalyzer", {}),
     ]
     for mod_name, cls_name, kwargs in optional_modules:
         try:
