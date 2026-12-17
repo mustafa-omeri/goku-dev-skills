@@ -47,6 +47,9 @@ function lineOf(sf, pos) {
   return sf.getLineAndCharacterOfPosition(pos).line + 1;
 }
 
+const HAS_API_RE =
+  /\b(useQuery|useMutation|useSWR|fetch|axios|apiClient|[A-Za-z0-9_]*Api\.|supabase\.|mutateAsync(?=\s*\()|useAuth(?=\s*\()|use[A-Z]\w*(?:Query|Mutation|Data|Dashboard|Api|Subscriptions?|Override))\b/;
+
 for (const relFile of files) {
   const absPath = path.resolve(args.root, relFile);
   let content = "";
@@ -91,7 +94,7 @@ for (const relFile of files) {
         line: lineOf(sf, node.getStart(sf)),
         prop_type: propTypeName,
         has_state: /\buseState\s*\(/.test(textBody),
-        has_api: /\b(useQuery|useMutation|fetch|axios|apiClient|[A-Za-z0-9_]*Api\.)/.test(textBody),
+        has_api: HAS_API_RE.test(textBody),
         bound_handlers: Array.from(textBody.matchAll(/onClick\s*=\s*\{\s*([A-Za-z0-9_]+)\s*\}/g)).map((m) => m[1]),
       });
     }
@@ -117,7 +120,7 @@ for (const relFile of files) {
               line: lineOf(sf, decl.getStart(sf)),
               prop_type: propTypeName,
               has_state: /\buseState\s*\(/.test(textBody),
-              has_api: /\b(useQuery|useMutation|fetch|axios|apiClient|[A-Za-z0-9_]*Api\.)/.test(textBody),
+              has_api: HAS_API_RE.test(textBody),
               bound_handlers: Array.from(textBody.matchAll(/onClick\s*=\s*\{\s*([A-Za-z0-9_]+)\s*\}/g)).map((m) => m[1]),
             });
           }

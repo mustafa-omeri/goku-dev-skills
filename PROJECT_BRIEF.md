@@ -28,7 +28,7 @@ related_docs:
 
 ## 1. Teknoloji Yığını & Altyapı
 - **Proje Adı / Slug:** skillSetWorks (`skillSetWorks`)
-- **Paket / Sürüm:** `goku-dev-skills` v1.63.0 (`package.json`)
+- **Paket / Sürüm:** `goku-dev-skills` v1.63.1 (`package.json`)
 - **Birincil Dil:** Python 3.11 / Node.js 18+ / Markdown
 - **Frameworkler & Kütüphaneler:** Python `unittest`, `pytest`, `pytest-cov`, `argparse`, Node.js CLI runtime
 - **Veritabanı / Altyapı:** Yok (Uygulama kodu içermez; kural, skill ve dağıtım motorudur)
@@ -85,4 +85,4 @@ related_docs:
 
 ## 5. Yaşatma & Operasyonel Döngü
 - **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `check_token_budget.py`, `check_excuse_comments.py`, `check_feature_map.py`, `external_audit.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`
-- **Son Başarılı Doğrulama:** 2026-12-17 · Graph-First `app-map/graph@1`, `CAPABILITY_MAP`, sıfır-LLM Mermaid (`graph_to_mermaid.py`), Testunex v2 çift-yönlü sözleşme + Supabase BaaS simetrisi · `tests/run_all.py` 52/52 PASS · `run_all_gates.py --self-check` 0 FAIL · `delivery.py --verify` 5 tam / 0 sorunlu
+- **Son Başarılı Doğrulama:** 2026-12-17 · `v1.63.1` (`frontend.py` / `extract.mjs` brace-aware JSX prop, same-file subcomponent & Supabase auth hook parse fix) + Graph-First `app-map/graph@1` · `tests/run_all.py` 52/52 PASS · `run_all_gates.py --self-check` 0 FAIL · `delivery.py --verify` 5 tam / 0 sorunlu

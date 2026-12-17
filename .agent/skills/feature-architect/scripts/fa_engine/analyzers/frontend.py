@@ -152,6 +152,70 @@ def _strip_tags(raw: str) -> str:
     return re.sub(r"<[^>]+>", " ", raw).strip()
 
 
+def _iter_jsx_opening_tags(text: str) -> list[tuple[str, int, str, list[str], bool]]:
+    """Scan `<ComponentName ...>` tags aware of `{...}` brace nesting and quotes so `=>` never cuts off props."""
+    results: list[tuple[str, int, str, list[str], bool]] = []
+    for hm in re.finditer(r"<([A-Z][A-Za-z0-9_]*)(?=[\s/>])", text):
+        comp = hm.group(1)
+        pos = hm.end()
+        brace_depth = 0
+        quote_ch = ""
+        top_level_chunks: list[str] = []
+        has_spread = False
+        n = len(text)
+        closed = False
+        while pos < n:
+            ch = text[pos]
+            if quote_ch:
+                if ch == "\\":
+                    pos += 2
+                    continue
+                if ch == quote_ch:
+                    quote_ch = ""
+                pos += 1
+                continue
+            if ch in ('"', "'", "`"):
+                quote_ch = ch
+                if brace_depth == 0:
+                    top_level_chunks.append('""')
+                pos += 1
+                continue
+            if brace_depth == 0 and ch == "/" and pos + 1 < n and text[pos + 1] == "/":
+                nl = text.find("\n", pos)
+                pos = nl + 1 if nl != -1 else n
+                continue
+            if brace_depth == 0 and ch == "/" and pos + 1 < n and text[pos + 1] == "*":
+                end_c = text.find("*/", pos + 2)
+                pos = end_c + 2 if end_c != -1 else n
+                continue
+            if ch == "{":
+                if brace_depth == 0 and text[pos + 1 :].lstrip().startswith("..."):
+                    has_spread = True
+                brace_depth += 1
+                pos += 1
+                continue
+            if ch == "}":
+                if brace_depth > 0:
+                    brace_depth -= 1
+                    if brace_depth == 0:
+                        top_level_chunks.append("{}")
+                pos += 1
+                continue
+            if brace_depth == 0 and ch == ">":
+                closed = True
+                break
+            if brace_depth == 0:
+                top_level_chunks.append(ch)
+            pos += 1
+        if not closed:
+            continue
+        jline = text[: hm.start()].count("\n") + 1
+        top_attrs = "".join(top_level_chunks)
+        passed = re.findall(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*=", top_attrs)
+        results.append((comp, jline, top_attrs, passed, has_spread))
+    return results
+
+
 def _read_balanced_braces(text: str, open_brace_idx: int) -> str:
     """Return the inner body of a `{ ... }` block starting at `open_brace_idx`."""
     if open_brace_idx < 0 or open_brace_idx >= len(text) or text[open_brace_idx] != "{":
@@ -707,7 +771,8 @@ class FrontendAnalyzer:
                     )
                     has_api = bool(
                         re.search(
-                            r"\b(?:useQuery|useMutation|useSWR|fetch|axios|apiClient|[A-Za-z0-9_]*[Aa]pi\.|use[A-Z]\w*(?:Query|Mutation|Data|Dashboard|Api))\b",
+                            r"\b(?:useQuery|useMutation|useSWR|fetch|axios|apiClient|[A-Za-z0-9_]*[Aa]pi(?=\.)|supabase(?=\.)|mutateAsync(?=\s*\()|useAuth(?=\s*\()|use[A-Z]\w*(?:Query|Mutation|Data|Dashboard|Api|Subscriptions?|Override))\b"
+                            r"|\bfrom\s+['\"][^'\"]*(?:Api|api|supabase)[^'\"]*['\"]",
                             text,
                         )
                     )
@@ -875,14 +940,9 @@ class FrontendAnalyzer:
                     )
 
                 # JSX element call sites (for unwired prop & graph edges)
-                for jm in re.finditer(r"<([A-Z][A-Za-z0-9_]*)\b([^>]*?)(/?)>", text, re.DOTALL):
-                    target_comp = jm.group(1)
+                for target_comp, jline, _attr_blob, passed, has_spread in _iter_jsx_opening_tags(text):
                     if target_comp in {"Routes", "Route", "Link", "NavLink", "Fragment", "Suspense"}:
                         continue
-                    attr_blob = jm.group(2)
-                    jline = text[: jm.start()].count("\n") + 1
-                    has_spread = "{..." in attr_blob
-                    passed = re.findall(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*=", attr_blob)
                     excerpt_line = lines[jline - 1].strip()[:160] if jline - 1 < len(lines) else ""
                     jsx_usages.append(
                         {
@@ -1439,7 +1499,8 @@ class FrontendAnalyzer:
                     orel != crel and cname_re.search(otxt)
                     for orel, otxt in file_texts_map.items()
                 )
-                if not referenced_elsewhere:
+                self_rendered = bool(re.search(rf"<{re.escape(cname)}(?:\s|/|>|$)", file_texts_map.get(crel, "")))
+                if not referenced_elsewhere and not self_rendered:
                     facts.append(
                         Fact.create(
                             fact_id=f"FE-ORPHAN-{len(facts)+1:03d}",

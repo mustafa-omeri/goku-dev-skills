@@ -213,6 +213,58 @@ class GraphCapabilityPipelineTests(unittest.TestCase):
             scanner.cross_analyze()
             self.assertTrue(any(f.type == "CONTRACT_MISMATCH" for f in scanner.findings))
 
+    def test_frontend_analyzer_avoids_arrow_prop_self_render_and_auth_false_positives(self) -> None:
+        from fa_scan import run_scan  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "src" / "components").mkdir(parents=True)
+            (root / "src" / "pages").mkdir(parents=True)
+            (root / "src" / "components" / "ActionPanel.tsx").write_text(
+                "interface ActionPanelProps {\n"
+                "  items: { id: string }[];\n"
+                "  onSelect?: (id: string) => void;\n"
+                "  onClose?: () => void;\n"
+                "}\n"
+                "export function ActionPanel({ items, onSelect, onClose }: ActionPanelProps) {\n"
+                "  return (\n"
+                "    <div>\n"
+                "      <InlineNotice />\n"
+                "      <button onClick={() => onSelect?.(items[0].id)}>Pick</button>\n"
+                "      <button onClick={onClose}>Close</button>\n"
+                "    </div>\n"
+                "  );\n"
+                "}\n"
+                "function InlineNotice() { return <p>OK</p>; }\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "pages" / "AuthSettingsPage.tsx").write_text(
+                "import { useState } from 'react';\n"
+                "import { useAuth } from '../hooks/useAuth';\n"
+                "import { ActionPanel } from '../components/ActionPanel';\n"
+                "export function AuthSettingsPage() {\n"
+                "  const { signInWithPassword } = useAuth();\n"
+                "  const [open, setOpen] = useState(true);\n"
+                "  const handleSave = () => signInWithPassword('a@b.c', 'secret');\n"
+                "  return (\n"
+                "    <main>\n"
+                "      <ActionPanel\n"
+                "        items={[{ id: '1' }].filter((b) => b.id === '1')}\n"
+                "        onSelect={(id) => console.log(id)}\n"
+                "        onClose={() => setOpen(false)}\n"
+                "      />\n"
+                "      <button onClick={handleSave}>Save</button>\n"
+                "    </main>\n"
+                "  );\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            snap = run_scan(root)
+            codes = {f["code"] for f in snap["facts"]}
+            self.assertNotIn("UNWIRED_ACTION_PROP", codes)
+            self.assertNotIn("UNMOUNTED_COMPONENT", codes)
+            self.assertNotIn("UI_WITHOUT_BACKEND", codes)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
