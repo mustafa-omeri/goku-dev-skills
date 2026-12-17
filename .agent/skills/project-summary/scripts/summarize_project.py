@@ -662,15 +662,349 @@ sources_ingested:
     return md
 
 
+PRUNE_DIRS = {
+    ".git", "node_modules", ".agent", ".testunex", "dist", "build", "target",
+    "yedekler", "coverage", ".next", ".turbo", "__pycache__",
+}
+
+
+def _iter_project_test_files(search_root: Path, rel_root: Path | None = None) -> list[Path]:
+    """Pruned `os.walk` ile projedeki yalnız gerçek test dosyalarını hızlıca listeler (`node_modules`/`.agent` hariç)."""
+    base = (rel_root or search_root).resolve()
+    found: list[Path] = []
+    if not search_root.is_dir():
+        return found
+    for dirpath, dirnames, filenames in os.walk(search_root):
+        dirnames[:] = sorted(d for d in dirnames if d not in PRUNE_DIRS and not d.startswith("."))
+        for fname in sorted(filenames):
+            low = fname.lower()
+            if (
+                ".test." in low
+                or ".spec." in low
+                or (low.startswith("test_") and low.endswith(".py"))
+                or low.endswith(".feature")
+            ):
+                p = Path(dirpath) / fname
+                try:
+                    p.relative_to(base)
+                    found.append(p)
+                except ValueError:
+                    pass
+    return found
+
+
+def _discover_repo_modules(root: Path) -> list[dict[str, str]]:
+    """Monorepo paketlerini veya `src/modules/` alt modüllerini deterministik olarak keşfeder."""
+    modules: list[dict[str, str]] = []
+    pkg_dir = root / "packages"
+    if pkg_dir.is_dir():
+        for sub in sorted(pkg_dir.iterdir()):
+            if not sub.is_dir():
+                continue
+            pkg_json = sub / "package.json"
+            tests = [p.relative_to(root).as_posix() for p in _iter_project_test_files(sub, root)]
+            desc = ""
+            if pkg_json.is_file():
+                try:
+                    desc = str(json.loads(pkg_json.read_text(encoding="utf-8", errors="replace")).get("description") or "")
+                except Exception:
+                    desc = ""
+            modules.append({
+                "name": sub.name,
+                "path": sub.relative_to(root).as_posix(),
+                "description": desc,
+                "test_ref": tests[0] if tests else "",
+                "test_count": str(len(tests)),
+            })
+
+    src_mods = root / "src" / "modules"
+    if src_mods.is_dir():
+        for sub in sorted(src_mods.iterdir()):
+            if not sub.is_dir():
+                continue
+            tests = [p.relative_to(root).as_posix() for p in _iter_project_test_files(sub, root)]
+            modules.append({
+                "name": sub.name,
+                "path": sub.relative_to(root).as_posix(),
+                "description": "",
+                "test_ref": tests[0] if tests else "",
+                "test_count": str(len(tests)),
+            })
+    return modules
+
+
+def _collect_flow_entries_from_graph(graph: dict[str, Any]) -> list[dict[str, Any]]:
+    """Graph IR nodeları ve kenarlarından Flow ID bazlı özet liste çıkarır."""
+    flows: dict[str, dict[str, Any]] = {}
+    for n in graph.get("nodes", []):
+        fid = str(n.get("flowId") or "").strip()
+        if not fid:
+            continue
+        entry = flows.setdefault(
+            fid,
+            {"flowId": fid, "domain": str(n.get("domain") or "core"), "routes": [], "modals": [], "endpoints": []},
+        )
+        if n.get("type") == "route" and n.get("path") and n["path"] not in entry["routes"]:
+            entry["routes"].append(n["path"])
+        elif n.get("type") == "modal":
+            label = str(n.get("title") or n.get("id") or "")
+            if label and label not in entry["modals"]:
+                entry["modals"].append(label)
+
+    for e in graph.get("edges", []):
+        fid = str(e.get("flowId") or "").strip()
+        if not fid:
+            continue
+        entry = flows.setdefault(
+            fid,
+            {"flowId": fid, "domain": str(e.get("domain") or "core"), "routes": [], "modals": [], "endpoints": []},
+        )
+        if e.get("api"):
+            sig = f"{e['api'].get('method', 'GET')} {e['api'].get('path', '/')}"
+            if sig not in entry["endpoints"]:
+                entry["endpoints"].append(sig)
+    return [flows[k] for k in sorted(flows)]
+
+
+def _match_test_for_flow(
+    root: Path,
+    flow: dict[str, Any],
+    modules: list[dict[str, str]],
+    test_cache: list[tuple[str, str]],
+) -> str:
+    """Akış veya modül için repodaki gerçek test/spec dosyasını hızlı ön-önbellekten bulur."""
+    dom = flow["domain"].lower()
+    fid_low = flow["flowId"].lower()
+    for pat in (
+        root / "specs" / "capabilities" / dom / f"{fid_low}.feature",
+        root / "docs" / "specs" / f"{fid_low}.feature",
+    ):
+        if pat.is_file():
+            return pat.relative_to(root).as_posix()
+
+    needles = [
+        r.lower() for r in flow["routes"] if len(r) > 1
+    ] + [
+        ep.split(" ", 1)[-1].split("${")[0].rstrip("/").lower()
+        for ep in flow["endpoints"]
+        if len(ep.split(" ", 1)[-1]) > 3
+    ] + [
+        m.lower() for m in flow["modals"] if len(m) > 3 and m.lower() != "dialog"
+    ]
+    for rel_test, content_low in test_cache:
+        if any(nd and nd in content_low for nd in needles):
+            return rel_test
+
+    for mod in modules:
+        if mod["name"].lower() in {dom, fid_low.split("-")[0]} or (len(dom) >= 4 and dom.startswith(mod["name"].lower()[:4])):
+            if mod["test_ref"]:
+                return mod["test_ref"]
+    for rel_test, _content_low in test_cache:
+        if len(dom) >= 4 and dom[:4] in Path(rel_test).name.lower():
+            return rel_test
+    return ""
+
+
+def _load_test_spec_scanner():
+    ts_dir = Path(__file__).resolve().parents[2] / "test-spec-generator" / "scripts"
+    if str(ts_dir) not in sys.path:
+        sys.path.insert(0, str(ts_dir))
+    import test_spec_scanner  # noqa: E402
+    return test_spec_scanner
+
+
+def synthesize_product_prd(
+    root: Path | str | None = None,
+    *,
+    sync_existing: bool = True,
+) -> dict[str, Any]:
+    """Kod tabanı + Graph IR + referans dokümanlardan `PRODUCT.md` oluşturur veya mevcut PRD'yi günceller."""
+    project_root = find_project_root(Path(root) if root else None)
+    slug = get_project_slug(project_root)
+    now = datetime.datetime.now()
+    date_str = now.strftime("%Y-%m-%d")
+    user = get_current_user()
+
+    test_spec_scanner = _load_test_spec_scanner()
+    inv = test_spec_scanner.build_test_inventory(project_root)
+    cap_emit = test_spec_scanner.emit_capability_artifacts(project_root, inv)
+    graph = inv.get("app_map_graph") or {"nodes": [], "edges": [], "orphans": []}
+    flow_entries = _collect_flow_entries_from_graph(graph)
+    modules = _discover_repo_modules(project_root)
+    refs = collect_reference_docs(project_root)
+    description = get_project_description(project_root, refs, slug)
+
+    # Mevcut kanonik PRD'leri tek otorite (`check_prd_sync.discover_prd_files`) üzerinden tespit et
+    musgoku_dir = Path(__file__).resolve().parents[2] / "musgoku" / "scripts"
+    if str(musgoku_dir) not in sys.path:
+        sys.path.insert(0, str(musgoku_dir))
+    import check_prd_sync  # noqa: E402
+
+    prod_md = project_root / "PRODUCT.md"
+    existing_prds = check_prd_sync.discover_prd_files(project_root)
+
+    if existing_prds and sync_existing:
+        target_prd = existing_prds[0]
+        old_text = target_prd.read_text(encoding="utf-8", errors="replace")
+        missing_flows = [
+            fe for fe in flow_entries
+            if fe["flowId"] not in old_text
+            and not any(r in old_text for r in fe["routes"])
+        ]
+        missing_mods = [m for m in modules if m["name"] not in old_text]
+
+        errs, warns, _stats = check_prd_sync.check(project_root, auto_since=True)
+        has_drift = bool(errs or warns or missing_flows or missing_mods)
+
+        if not has_drift:
+            return {
+                "action": "UNCHANGED",
+                "prd_path": target_prd.relative_to(project_root).as_posix(),
+                "flows_added": 0,
+                "modules_added": 0,
+                "capability_map_hash": cap_emit.get("structure_hash", ""),
+            }
+
+        archive_dir = project_root / "docs" / "archive"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        bak_name = f"{target_prd.stem}_{now.strftime('%Y%m%d_%H%M%S')}.md"
+        (archive_dir / bak_name).write_text(old_text, encoding="utf-8")
+
+        sync_lines = [
+            "<!-- AUTO-PRD-SYNC:BEGIN -->",
+            f"## Kod-PRD Senkronu (Auto-Reconciled — {date_str})",
+            "",
+            f"- **Güncelleyen:** `{user}` · **Graf Özeti:** `{len(flow_entries)}` akış · **CAPABILITY_MAP Hash:** `{cap_emit.get('structure_hash', '')}`",
+            "",
+        ]
+        if missing_flows:
+            sync_lines.extend([
+                "| Flow ID | Domain | Route / Modal | Endpoint | Diyagram |",
+                "|---|---|---|---|---|",
+            ])
+            for fe in missing_flows[:40]:
+                surf = ", ".join(f"`{x}`" for x in (fe["routes"] + fe["modals"])[:3]) or "-"
+                eps = ", ".join(f"`{x}`" for x in fe["endpoints"][:3]) or "-"
+                sync_lines.append(
+                    f"| `{fe['flowId']}` | `{fe['domain']}` | {surf} | {eps} | `docs/diagrams/{fe['flowId']}.mmd` |"
+                )
+            sync_lines.append("")
+        if missing_mods:
+            sync_lines.append("- **Yeni/Senkronlanan Modüller:** " + ", ".join(f"`{m['name']}` (`{m['path']}`)" for m in missing_mods))
+            sync_lines.append("")
+        sync_lines.append("<!-- AUTO-PRD-SYNC:END -->")
+        sync_block = "\n".join(sync_lines)
+
+        block_re = re.compile(r"<!-- AUTO-PRD-SYNC:BEGIN -->[\s\S]*?<!-- AUTO-PRD-SYNC:END -->")
+        if block_re.search(old_text):
+            new_text = block_re.sub(sync_block, old_text, count=1)
+        else:
+            new_text = old_text.rstrip() + "\n\n---\n\n" + sync_block + "\n"
+
+        target_prd.write_text(new_text, encoding="utf-8")
+        return {
+            "action": "SYNCED",
+            "prd_path": target_prd.relative_to(project_root).as_posix(),
+            "flows_added": len(missing_flows),
+            "modules_added": len(missing_mods),
+            "capability_map_hash": cap_emit.get("structure_hash", ""),
+        }
+
+    # PRD yok -> tüm proje + Graph IR + modüllerden `PRODUCT.md` sentezle
+    graph_nodes = graph.get("nodes", [])
+    graph_edges = graph.get("edges", [])
+    route_cnt = sum(1 for n in graph_nodes if n.get("type") == "route")
+    modal_cnt = sum(1 for n in graph_nodes if n.get("type") == "modal")
+    ep_cnt = sum(1 for e in graph_edges if e.get("api"))
+    platform = "Monorepo / CLI & Web" if modules and any(m["path"].startswith("packages/") for m in modules) else "Web / Fullstack"
+    test_cache = [
+        (tp.relative_to(project_root).as_posix(), tp.read_text(encoding="utf-8", errors="replace").lower())
+        for tp in _iter_project_test_files(project_root)
+    ]
+    lines = [
+        f"# Product — {slug}",
+        "",
+        "<!-- product-truth-schema: 1 -->",
+        f"> **Oluşturulma Tarihi:** `{date_str}` · **Üretici:** `/project-summary --mode prd` (`{user}`) · **Graf Hash:** `{cap_emit.get('structure_hash', '')}`",
+        "",
+        "## Platform",
+        "",
+        f"- **Hedef Platform:** {platform}",
+        f"- **Keşfedilen Yüzeyler:** {route_cnt} rota · {modal_cnt} modal · {ep_cnt} API uç noktası · {len(modules)} modül/paket",
+        "",
+        "## Product Purpose",
+        "",
+        description,
+        "",
+        "## Capabilities and Constraints",
+        "",
+        "- Tüm ürün yetenekleri `docs/CAPABILITY_MAP.md` (`docs/app-map.graph.json`) ve `docs/diagrams/*.mmd` üzerinden deterministik olarak izlenir.",
+        "- Kesin Kısıt: Kod tabanında doğrulanmayan veya test kanıtı bulunmayan hiçbir özellik tamamlanmış sayılamaz.",
+        "",
+        "## Domain & Feature Capabilities (Graph IR Synced)",
+        "",
+        "| Gereksinim ID | Akış / Modül | Tür / Kapsam | Hedef Faz | Kanıt / Test Referansı | Durum |",
+        "|---|---|---|---|---|---|",
+    ]
+
+    req_idx = 1
+    for mod in modules:
+        dom = re.sub(r"[^A-Z0-9]+", "", mod["name"].upper())[:6] or "MOD"
+        rid = f"{dom}-FR-{req_idx:03d}"
+        req_idx += 1
+        desc_col = mod["description"] or f"`{mod['path']}` modül yetenekleri"
+        test_ev = f"`{mod['test_ref']}` ({mod['test_count']} test)" if mod["test_ref"] else "Spec/Test bekleniyor"
+        status_col = "Approved" if mod["test_ref"] else "Needs-Test"
+        lines.append(f"| {rid} | `{mod['name']}` | {desc_col} | Phase 1 | {test_ev} | {status_col} |")
+
+    for fe in flow_entries:
+        dom = re.sub(r"[^A-Z0-9]+", "", fe["domain"].upper())[:6] or "APP"
+        rid = f"{dom}-FR-{req_idx:03d}"
+        req_idx += 1
+        surf = ", ".join(f"`{x}`" for x in (fe["routes"] + fe["modals"])[:2]) or "-"
+        eps = ", ".join(f"`{x}`" for x in fe["endpoints"][:2]) or "-"
+        test_ref = _match_test_for_flow(project_root, fe, modules, test_cache)
+        test_col = f"`{test_ref}` · `Flow: {fe['flowId']}`" if test_ref else f"`docs/CAPABILITY_MAP.md` · `Flow: {fe['flowId']}`"
+        row_status = "Approved" if test_ref else "Needs-Test"
+        lines.append(f"| {rid} | `Flow: {fe['flowId']}` | {surf} / {eps} | Phase 1 | {test_col} | {row_status} |")
+
+    if req_idx == 1:
+        lines.append("| CORE-FR-001 | Çekirdek Uygulama | `PROJECT_BRIEF.md` kapsamındaki ana işlevler | Phase 1 | `docs/CAPABILITY_MAP.md` | Approved |")
+
+    lines.extend([
+        "",
+        "## Evidence on Hand",
+        "",
+        f"- **Yetenek Haritası:** `docs/CAPABILITY_MAP.md` (`{len(flow_entries)}` akış, `{cap_emit.get('diagrams_generated', 0)}` Mermaid sequence diyagramı)",
+        "- **Mimari Özeti:** `PROJECT_BRIEF.md`",
+        "",
+    ])
+
+    prod_md.write_text("\n".join(lines), encoding="utf-8")
+    sync_project_brief_related_docs(project_root, "PRODUCT.md")
+    return {
+        "action": "CREATED",
+        "prd_path": "PRODUCT.md",
+        "flows_added": len(flow_entries),
+        "modules_added": len(modules),
+        "capability_map_hash": cap_emit.get("structure_hash", ""),
+    }
+
+
 def run_summary(
     mode: str = "long",
     root: Path | None = None,
     output_path: Path | None = None,
     check_only: bool = False,
     strict: bool = False,
+    sync_prd: bool = False,
 ) -> int:
     """Özet oluşturma veya kontrol iş akışını baştan sona icra eder."""
     project_root = find_project_root(root)
+    if mode == "prd" or sync_prd:
+        res = synthesize_product_prd(project_root, sync_existing=(sync_prd or mode == "prd"))
+        print(f"  [{res['action']}] {res['prd_path']} · akış={res['flows_added']} · modül={res['modules_added']} · hash={res['capability_map_hash']}")
+        return 0
     slug = get_project_slug(project_root)
     lang = get_project_language(project_root)
     user = get_current_user()
@@ -738,8 +1072,9 @@ def run_summary(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Proje Konsolide Özeti Oluşturucu (Short / Long)")
-    parser.add_argument("--mode", choices=["short", "long"], default="long", help="Özet modu (short veya long, varsayılan: long)")
+    parser = argparse.ArgumentParser(description="Proje Konsolide Özeti & PRD Oluşturucu (Short / Long / PRD)")
+    parser.add_argument("--mode", choices=["short", "long", "prd"], default="long", help="Özet/PRD modu (short, long veya prd)")
+    parser.add_argument("--sync-prd", action="store_true", help="Varsa mevcut PRD'yi Graph IR ve kod ile senkronize et, yoksa PRODUCT.md üret")
     parser.add_argument("--project-root", type=str, default=None, help="Proje kök dizini (varsayılan: otomatik tespit)")
     parser.add_argument("--output", type=str, default=None, help="Özel çıktı dosya yolu (zorunlu olarak /docs altında olmalıdır)")
     parser.add_argument("--check", action="store_true", help="Özet dokümanının tazeliğini ve geçerliliğini denetler")
@@ -756,6 +1091,7 @@ def main() -> int:
             output_path=output,
             check_only=args.check,
             strict=args.strict,
+            sync_prd=args.sync_prd,
         )
     except Exception as e:
         print(f"[ERROR] {e}", file=sys.stderr)

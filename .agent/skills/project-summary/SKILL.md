@@ -55,7 +55,9 @@ Proje kökü ve `docs/` altında şu belgeler taranır:
   - Tarih, saat ve kullanıcı bilgisiyle damga (`> 📌 **Versiyonlama Damgası:** ...`) vurulur.
 - Otomasyon CLI aracı çalıştırılır:
   ```bash
-  python .agent/skills/project-summary/scripts/summarize_project.py --mode [short|long]
+  python .agent/skills/project-summary/scripts/summarize_project.py --mode [short|long|prd]
+  # Mevcut PRD'yi canlı kod ve Graph IR ile senkronize etmek (yoksa PRODUCT.md üretmek) için:
+  python .agent/skills/project-summary/scripts/summarize_project.py --sync-prd
   ```
 
 ### 4. Mimari Senkronizasyon ve Doğrulama

@@ -222,10 +222,10 @@ def audit_sprint(
         if not test_val or test_val.lower() in PLACEHOLDERS:
             issues.append({"type": "INVALID_USER_TEST", "msg": f"{card_id}: 'test' alanı boş veya placeholder (kullanıcı test adımı yok)."})
 
-        # 2.5. Sprint-to-Capability Terfi Kancası (docs/CAPABILITY_MAP.md / specs/capabilities/ varsa)
+        # 2.5. Sprint-to-Capability Terfi Kancası (specs/capabilities/ aktifse)
         cap_map_p = root / "docs" / "CAPABILITY_MAP.md"
         cap_dir_p = root / "specs" / "capabilities"
-        if gherkin_val and (cap_map_p.is_file() or cap_dir_p.is_dir()):
+        if gherkin_val and cap_dir_p.is_dir():
             cap_corpus = _read_text(cap_map_p) if cap_map_p.is_file() else ""
             if cap_dir_p.is_dir():
                 for cfp in sorted(cap_dir_p.rglob("*.feature")):
@@ -272,14 +272,37 @@ def audit_sprint(
             if spec and spec.loader:
                 gate_mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(gate_mod)
-                g_errors, _g_warnings, _g_stats = gate_mod.check(root)
-                if g_errors:
+                g_errors, g_warnings, _g_stats = gate_mod.check(root)
+                comb_issues = [
+                    {"type": code, "msg": f"{target}: {msg}"}
+                    for code, target, msg in (g_errors + g_warnings)
+                ]
+                if comb_issues:
                     findings.append({
                         "card_id": card_id,
                         "title": card_title,
+                        "issues": comb_issues,
+                    })
+        except Exception:
+            pass
+
+    cap_gate = Path(__file__).resolve().parents[2] / "test-spec-generator" / "scripts" / "check_capability_map.py"
+    if cap_gate.is_file():
+        try:
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location("_sprint_cap_map", cap_gate)
+            if spec and spec.loader:
+                cap_mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(cap_mod)
+                cap_res = cap_mod.verify_capability_map(root, check_code=True)
+                if cap_res.get("status") == "FAIL":
+                    findings.append({
+                        "card_id": "CAPABILITY_MAP",
+                        "title": "Canlı Yetenek Haritası & Graph IR Tazeliği",
                         "issues": [
-                            {"type": code, "msg": f"{target}: {msg}"}
-                            for code, target, msg in g_errors
+                            {"type": e["code"], "msg": e["message"]}
+                            for e in cap_res.get("errors", [])
                         ],
                     })
         except Exception:

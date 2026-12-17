@@ -19,17 +19,28 @@ Bu yetenek, projenin geçmişten bugüne `SPRINT_PLAN.md`, `KANBAN.md` veya `HAN
 
 ---
 
+## Aşama 0 — PRD Varlık & Güncellik Ön-Kapısı (Otomatik Keşif & Senkron)
+
+`/verify-prd` başlamadan önce projenin şartname ve yetenek haritası zemini mekanik olarak kurulur:
+1. **PRD Yoksa Üret:** `PRODUCT.md`, `docs/*prd*.md` veya `docs/plans/user-added/` altında şartname yoksa [`summarize_project.py`](../project-summary/scripts/summarize_project.py) (`--mode prd`) otomatik çağrılır; tüm proje (`fa_scan` + `app-map.graph.json` + modüller + `PROJECT_BRIEF.md` + `README.md`) taranarak `PRODUCT.md` ve `docs/CAPABILITY_MAP.md` sentezlenir.
+2. **PRD Varsa Güncellik & Drift Kontrolü:** `check_capability_map.py --sync` + `check_prd_sync.py --strict --auto-since` + Graph IR (`Flow ID` / route / endpoint) kıyaslaması çalışır; bayat veya eksik kalan bölümler önce `summarize_project.py --sync-prd` ile eşitlenir, ardından denetime devam edilir.
+
+---
+
 ## Deterministik CLI Denetim Kapısı (T0 İlk Adım)
 
 `/verify-prd` yalnız LLM göz okumasına bırakılmaz; önce aşağıdaki deterministik denetçi çalıştırılır:
 ```powershell
+# Aşama 0 (PRD üret/güncelle + CAPABILITY_MAP eşitle) ve tüm denetimi koş:
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --sync-prd --json
+# Salt denetim (yazmadan):
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --json
 # Opsiyonel derleme/tip sağlığı ile:
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --run-build --json
 # Faz 6 Süper Prompt T0 kanıt özeti:
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-prompt
 ```
-- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
+- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), Graph IR (`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md`, `docs/diagrams/*.mmd`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), `testunex-report.json` (`prd_bridge` + `coverage_and_drift` + `ui_ux_advisory`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
 - **Kural:** Birim testleri yeşil olsa dahi `verify_prd_auditor.py` `exit 1 (FAILED)` dönüyorsa proje "BİTTİ" ilan edilemez.
 
 ---

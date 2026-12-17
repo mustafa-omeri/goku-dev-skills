@@ -10,7 +10,9 @@ kapi:
   - yigin: "Dokümantasyon / İnteraktif Özellik HTML Rehberi"
     komut: "python .agent/skills/musgoku/scripts/check_user_guide.py"
   - yigin: "Ürün Şartnamesi / PRD Senkronu"
-    komut: "python .agent/skills/musgoku/scripts/check_prd_sync.py"
+    komut: "python .agent/skills/musgoku/scripts/check_prd_sync.py --strict --auto-since"
+  - yigin: "Canlı Yetenek Haritası (CAPABILITY_MAP)"
+    komut: "python .agent/skills/test-spec-generator/scripts/check_capability_map.py"
 ---
 
 # Sprint → Gherkin → Kanban → Release

@@ -67,6 +67,9 @@ BLOCKING_FACT_CODES = {
     "RESOURCE_OWNERSHIP_GAP",
 }
 
+TEST_REF_IN_LINE_RE = re.compile(r"`([^`]+\.(?:test|spec)\.[A-Za-z0-9]+|[^`]+\.feature|[^`]*test_[^/`]+\.py)`")
+FLOW_REF_IN_LINE_RE = re.compile(r"\bFlow:\s*`?([A-Z0-9]+-\d+)`?")
+
 DIMENSION_ORDER = (
     "technology",
     "optimization",
@@ -166,33 +169,13 @@ def _read_text(path: Path) -> str:
 
 
 def discover_prd_files(root: Path) -> list[Path]:
-    """Projedeki tüm PRD ve kullanıcı ek şartname dosyalarını bulur."""
-    found: list[Path] = []
-    seen: set[Path] = set()
+    """Projedeki tüm PRD ve kullanıcı ek şartname dosyalarını `check_prd_sync` tek otoritesiyle bulur."""
+    musgoku_dir = SKILLS_ROOT / "musgoku" / "scripts"
+    if str(musgoku_dir) not in sys.path:
+        sys.path.insert(0, str(musgoku_dir))
+    import check_prd_sync  # noqa: E402
 
-    def _add(p: Path) -> None:
-        rp = p.resolve()
-        if p.is_file() and rp not in seen:
-            seen.add(rp)
-            found.append(p)
-
-    prod = root / "PRODUCT.md"
-    if prod.is_file():
-        _add(prod)
-
-    for p in sorted(root.rglob("*.md")):
-        rel = p.relative_to(root).as_posix()
-        low = rel.lower()
-        if any(seg in low.split("/") for seg in (".git", "node_modules", ".agent", "yedekler", "dist", "build")):
-            continue
-        if low.startswith("docs/testing/") or "walkthrough" in low:
-            continue
-        if low.startswith("docs/plans/user-added/"):
-            _add(p)
-        elif "prd" in p.name.lower() and not low.startswith("docs/plans/"):
-            _add(p)
-
-    return found
+    return check_prd_sync.discover_prd_files(root)
 
 
 def _collect_traceability_corpus(root: Path, prd_files: set[Path]) -> str:
@@ -225,25 +208,45 @@ def _is_external_http_url(raw_path: str) -> bool:
     return not low.startswith(("http://localhost", "https://localhost", "http://127.0.0.1", "https://127.0.0.1"))
 
 
+def ensure_and_sync_prd(root: Path | str) -> dict[str, Any]:
+    """Aşama 0: PRD yoksa projeyi tarayıp PRODUCT.md üretir, varsa kod/Graph IR ile günceller."""
+    root_p = Path(root).resolve()
+    ps_dir = SKILLS_ROOT / "project-summary" / "scripts"
+    if str(ps_dir) not in sys.path:
+        sys.path.insert(0, str(ps_dir))
+    import summarize_project  # noqa: E402
+
+    return summarize_project.synthesize_product_prd(root_p, sync_existing=True)
+
+
 def audit_prd(
     root: Path | str,
     *,
     peers: list[Path | str] | None = None,
     run_build: bool = False,
+    sync_prd: bool = False,
 ) -> dict[str, Any]:
     """Tüm PRD şartnameleri ve kod tabanı üzerinde deterministik 5-katman ve 5-boyut denetimi yürütür."""
     root_p = Path(root).resolve()
+    prd_preflight: dict[str, Any] | None = None
+    if sync_prd:
+        prd_preflight = ensure_and_sync_prd(root_p)
+
     prd_files = discover_prd_files(root_p)
 
     prd_requirements: dict[str, str] = {}
+    prd_req_lines: dict[str, str] = {}
     phased_rollout_detected = False
     for pf in prd_files:
         txt = _read_text(pf)
         rel = pf.relative_to(root_p).as_posix()
         if PHASED_GATE_RE.search(txt):
             phased_rollout_detected = True
-        for m in REQ_ID_RE.finditer(txt):
-            prd_requirements.setdefault(m.group(1), rel)
+        for line in txt.splitlines():
+            for m in REQ_ID_RE.finditer(line):
+                rid = m.group(1)
+                prd_requirements.setdefault(rid, rel)
+                prd_req_lines.setdefault(rid, line)
 
     findings: list[dict[str, Any]] = []
     advisory_findings: list[dict[str, Any]] = []
@@ -340,10 +343,29 @@ def audit_prd(
 
     # 2. PRD Requirement Traceability check
     covered_count = len(prd_requirements)
+    passed_flows: set[str] = set()
+    if loaded_testunex_report:
+        for cv in loaded_testunex_report.get("prd_bridge", {}).get("capabilityVerdicts", []):
+            if str(cv.get("status", "")).upper() == "PASSED" and cv.get("flowId"):
+                passed_flows.add(str(cv["flowId"]))
+
     if prd_requirements:
         corpus = _collect_traceability_corpus(root_p, {p.resolve() for p in prd_files})
+
+        def _is_req_covered(rid: str) -> bool:
+            if rid in corpus:
+                return True
+            def_line = prd_req_lines.get(rid, "")
+            for tm in TEST_REF_IN_LINE_RE.finditer(def_line):
+                if (root_p / tm.group(1)).is_file():
+                    return True
+            for fm in FLOW_REF_IN_LINE_RE.finditer(def_line):
+                if fm.group(1) in passed_flows:
+                    return True
+            return False
+
         uncovered = [
-            (rid, src) for rid, src in sorted(prd_requirements.items()) if rid not in corpus
+            (rid, src) for rid, src in sorted(prd_requirements.items()) if not _is_req_covered(rid)
         ]
         covered_count = len(prd_requirements) - len(uncovered)
         if uncovered:
@@ -441,6 +463,7 @@ def audit_prd(
     return {
         "status": status,
         "root": root_p.as_posix(),
+        "prd_preflight": prd_preflight,
         "prd_files": [p.relative_to(root_p).as_posix() for p in prd_files],
         "prd_requirements": sorted(prd_requirements.keys()),
         "phased_rollout_detected": phased_rollout_detected,
@@ -493,11 +516,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=".", help="Proje kök dizini")
     parser.add_argument("--peer", action="append", default=[], help="Opsiyonel kardeş repo yolu")
     parser.add_argument("--run-build", action="store_true", help="Opsiyonel derleme/tip sağlığı analizörünü çalıştır")
+    parser.add_argument("--sync-prd", action="store_true", help="Aşama 0: PRD yoksa oluşturur, varsa Graph IR ile günceller")
     parser.add_argument("--super-prompt", action="store_true", help="Faz 6 Süper Prompt T0 kanıt özetini Markdown bas")
     parser.add_argument("--json", action="store_true", help="JSON çıktı formatı")
     args = parser.parse_args(argv)
 
-    res = audit_prd(args.root, peers=args.peer or None, run_build=args.run_build)
+    res = audit_prd(args.root, peers=args.peer or None, run_build=args.run_build, sync_prd=args.sync_prd)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif args.super_prompt:

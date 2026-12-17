@@ -184,6 +184,15 @@ def test_git_diff_e3_and_w2():
         errors2, warnings2 = gate.validate_handoff(tmp_root)
         check("HANDOFF.md ve rehber güncellenince E3/W2 kalkıyor", "E3" not in codes(errors2) and "W2" not in codes(warnings2))
 
+        # Monorepo packages/ değişikliği de E3 tetiklemeli
+        subprocess.run(["git", "add", "."], cwd=str(tmp_root), capture_output=True, check=True)
+        subprocess.run(["git", "commit", "-m", "sync"], cwd=str(tmp_root), capture_output=True, check=True)
+        pkg_file = tmp_root / "packages" / "core" / "src" / "index.ts"
+        pkg_file.parent.mkdir(parents=True, exist_ok=True)
+        pkg_file.write_text("export const version = '0.15.0';\n", encoding="utf-8")
+        errors_mono, _ = gate.validate_handoff(tmp_root)
+        check("E3 monorepo packages/ değişiminde tetikleniyor", "E3" in codes(errors_mono))
+
 
 def test_archive_plan_and_broad_w3():
     print("=== TEST 6: archive_plan.py ve genişletilmiş W3 plan izlenebilirliği ===")

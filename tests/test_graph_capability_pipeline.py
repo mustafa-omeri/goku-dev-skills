@@ -265,6 +265,100 @@ class GraphCapabilityPipelineTests(unittest.TestCase):
             self.assertNotIn("UNMOUNTED_COMPONENT", codes)
             self.assertNotIn("UI_WITHOUT_BACKEND", codes)
 
+    def test_capability_map_gate_detects_stale_code_and_auto_syncs(self) -> None:
+        import check_capability_map  # noqa: E402
+        import test_spec_scanner  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "package.json").write_text('{"name": "cap-demo", "dependencies": {"react": "^18.0.0"}}\n', encoding="utf-8")
+            (root / "src" / "pages").mkdir(parents=True)
+            (root / "src" / "pages" / "ItemsPage.tsx").write_text(
+                "export function ItemsPage() { return <button onClick={() => fetch('/api/items')}>Load</button>; }\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "App.tsx").write_text(
+                "import { ItemsPage } from './pages/ItemsPage';\n"
+                "export function App() { return <Routes><Route path='/items' element={<ItemsPage />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+            inv = test_spec_scanner.build_test_inventory(root)
+            emitted = test_spec_scanner.emit_capability_artifacts(root, inv)
+            self.assertTrue(emitted["structure_hash"])
+
+            res_ok = check_capability_map.verify_capability_map(root, check_code=True)
+            self.assertEqual(res_ok["status"], "PASS", f"Expected PASS, got {res_ok}")
+
+            # Add new route/endpoint without updating CAPABILITY_MAP -> MUST catch E3_STALE_AGAINST_CODE
+            (root / "src" / "pages" / "OrdersPage.tsx").write_text(
+                "export function OrdersPage() { return <button onClick={() => fetch('/api/orders', { method: 'POST' })}>Order</button>; }\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "App.tsx").write_text(
+                "import { ItemsPage } from './pages/ItemsPage';\n"
+                "import { OrdersPage } from './pages/OrdersPage';\n"
+                "export function App() { return <Routes><Route path='/items' element={<ItemsPage />} /><Route path='/orders' element={<OrdersPage />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+            res_stale = check_capability_map.verify_capability_map(root, check_code=True)
+            self.assertEqual(res_stale["status"], "FAIL")
+            self.assertIn("E3_STALE_AGAINST_CODE", {e["code"] for e in res_stale["errors"]})
+
+            # --sync heals automatically
+            res_healed = check_capability_map.verify_capability_map(root, check_code=True, auto_sync=True)
+            self.assertEqual(res_healed["status"], "PASS")
+            self.assertTrue(res_healed["synced"])
+
+    def test_verify_prd_stage0_creates_missing_prd_and_syncs_existing_prd(self) -> None:
+        import verify_prd_auditor  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "package.json").write_text('{"name": "auto-prd-demo", "dependencies": {"react": "^18.0.0"}}\n', encoding="utf-8")
+            (root / "PROJECT_BRIEF.md").write_text(
+                "---\ntitle: AutoPrdDemo\nslug: auto-prd-demo\nprimary_language: tr\ndescription: Demo app\n---\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "pages").mkdir(parents=True)
+            (root / "src" / "pages" / "HomePage.tsx").write_text(
+                "export function HomePage() { return <div>Home</div>; }\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "pages" / "HomePage.test.tsx").write_text(
+                "test('renders', () => {});\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "App.tsx").write_text(
+                "import { HomePage } from './pages/HomePage';\n"
+                "export function App() { return <Routes><Route path='/home' element={<HomePage />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+
+            # No PRD exists -> --sync-prd Stage 0 creates PRODUCT.md + CAPABILITY_MAP.md
+            res1 = verify_prd_auditor.audit_prd(root, sync_prd=True)
+            self.assertEqual(res1["prd_preflight"]["action"], "CREATED")
+            self.assertTrue((root / "PRODUCT.md").is_file())
+            self.assertTrue((root / "docs" / "CAPABILITY_MAP.md").is_file())
+            prod_txt = (root / "PRODUCT.md").read_text(encoding="utf-8")
+            self.assertIn("/home", prod_txt)
+
+            # Add new route /reports -> Stage 0 syncs existing PRODUCT.md automatically
+            (root / "src" / "pages" / "ReportsPage.tsx").write_text(
+                "export function ReportsPage() { return <div>Reports</div>; }\n",
+                encoding="utf-8",
+            )
+            (root / "src" / "App.tsx").write_text(
+                "import { HomePage } from './pages/HomePage';\n"
+                "import { ReportsPage } from './pages/ReportsPage';\n"
+                "export function App() { return <Routes><Route path='/home' element={<HomePage />} /><Route path='/reports' element={<ReportsPage />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+            res2 = verify_prd_auditor.audit_prd(root, sync_prd=True)
+            self.assertEqual(res2["prd_preflight"]["action"], "SYNCED")
+            updated_txt = (root / "PRODUCT.md").read_text(encoding="utf-8")
+            self.assertIn("/reports", updated_txt)
+            self.assertIn("AUTO-PRD-SYNC:BEGIN", updated_txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -359,10 +359,62 @@ def parse_capability_map_file(cap_path: Path | str) -> dict[str, Any]:
     }
 
 
+def compute_graph_structure_hash(graph: dict[str, Any]) -> str:
+    """Zaman damgasından bağımsız deterministik app-map/graph@1 yapısal SHA-256 (16 char) hesaplar."""
+    canonical = {
+        "schemaVersion": str(graph.get("schemaVersion", "app-map/graph@1")),
+        "nodes": sorted(
+            [
+                {
+                    "id": str(n.get("id", "")),
+                    "type": str(n.get("type", "")),
+                    "domain": str(n.get("domain", "")),
+                    "path": str(n.get("path", "")),
+                    "flowId": str(n.get("flowId", "")),
+                    "title": str(n.get("title", "")),
+                    "allowedRoles": sorted(str(r) for r in (n.get("allowedRoles") or [])),
+                }
+                for n in graph.get("nodes", [])
+            ],
+            key=lambda x: (x["id"], x["type"], x["path"], x["flowId"]),
+        ),
+        "edges": sorted(
+            [
+                {
+                    "id": str(e.get("id", "")),
+                    "flowId": str(e.get("flowId", "")),
+                    "from": str(e.get("from", "")),
+                    "to": str(e.get("to", "")),
+                    "edgeType": str(e.get("edgeType", "")),
+                    "api": {
+                        "method": str((e.get("api") or {}).get("method", "")),
+                        "path": str((e.get("api") or {}).get("path", "")),
+                    }
+                    if e.get("api")
+                    else None,
+                }
+                for e in graph.get("edges", [])
+            ],
+            key=lambda x: (x["flowId"], x["from"], x["to"], x["id"]),
+        ),
+        "orphans": sorted(
+            [
+                {"type": str(o.get("type", "")), "target": str(o.get("target", ""))}
+                for o in graph.get("orphans", [])
+            ],
+            key=lambda x: (x["type"], x["target"]),
+        ),
+    }
+    raw = json.dumps(canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
 def _render_capability_map_markdown(
     app_map_graph: dict[str, Any],
     untracked_surfaces: list[dict[str, Any]],
     existing_specs: list[dict[str, Any]],
+    *,
+    structure_hash: str = "",
 ) -> str:
     from datetime import datetime, timezone
 
@@ -407,6 +459,7 @@ def _render_capability_map_markdown(
     lines = [
         "# CAPABILITY_MAP.md — Canlı Ürün Yetenek Ağacı",
         "",
+        f"<!-- GRAPH-HASH: {structure_hash or compute_graph_structure_hash(app_map_graph)} -->",
         "- **Schema Version:** `1.0.0`",
         f"- **Son Kod-Spec Senkronu:** `{now}`",
         "- **Minimum Kapsama Eşiği:** `%90`",
@@ -453,27 +506,48 @@ def _render_capability_map_markdown(
 def emit_capability_artifacts(
     project_root: Path | str,
     inventory: dict[str, Any],
+    *,
+    force: bool = False,
 ) -> dict[str, Any]:
     """`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md` ve `docs/diagrams/*.mmd` üretir."""
     root = Path(project_root).resolve()
     docs_dir = root / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     graph = inventory.get("app_map_graph") or {"schemaVersion": "app-map/graph@1", "nodes": [], "edges": [], "orphans": []}
+    structure_hash = compute_graph_structure_hash(graph)
+    graph["structureHash"] = structure_hash
     graph_path = docs_dir / "app-map.graph.json"
-    graph_path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    cap_path = docs_dir / "CAPABILITY_MAP.md"
 
     graph_orphans = [
         {"type": o.get("type", "ORPHAN"), "target": o.get("target", ""), "sourceRef": o.get("sourceRef", "")}
         for o in graph.get("orphans", [])
     ]
-    cap_path = docs_dir / "CAPABILITY_MAP.md"
-    cap_md = _render_capability_map_markdown(
-        graph,
-        graph_orphans,
-        inventory.get("existing_features", []),
-    )
-    cap_path.write_text(cap_md, encoding="utf-8")
     inventory["untracked_surfaces"] = graph_orphans
+
+    same_hash = False
+    if not force and graph_path.is_file() and cap_path.is_file():
+        try:
+            prev_graph = json.loads(_read_text(graph_path))
+            cap_txt = _read_text(cap_path)
+            m_hash = re.search(r"<!--\s*GRAPH-HASH:\s*([a-f0-9]+)\s*-->", cap_txt)
+            same_hash = (
+                prev_graph.get("structureHash") == structure_hash
+                and bool(m_hash)
+                and m_hash.group(1) == structure_hash
+            )
+        except Exception:
+            same_hash = False
+
+    if not same_hash:
+        graph_path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        cap_md = _render_capability_map_markdown(
+            graph,
+            graph_orphans,
+            inventory.get("existing_features", []),
+            structure_hash=structure_hash,
+        )
+        cap_path.write_text(cap_md, encoding="utf-8")
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import graph_to_mermaid  # noqa: E402
@@ -482,6 +556,8 @@ def emit_capability_artifacts(
     return {
         "graph_path": graph_path.as_posix(),
         "capability_map_path": cap_path.as_posix(),
+        "structure_hash": structure_hash,
+        "skipped_unchanged": same_hash,
         "diagrams_generated": diag_res["flow_count"],
         "diagram_files": diag_res["files"],
     }

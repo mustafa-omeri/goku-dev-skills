@@ -54,6 +54,14 @@ APP_CODE_PREFIXES = (
     "frontend/",
     "supabase/",
     "prisma/",
+    "packages/",
+    "apps/",
+    "libs/",
+    "crates/",
+    "bin/",
+    "scripts/",
+    "extension/",
+    ".agent/skills/",
 )
 
 UI_EXTENSIONS = (".tsx", ".jsx", ".vue", ".svelte")
@@ -195,6 +203,21 @@ def _extract_active_next_work_block(text: str) -> str:
     return "\n".join(collected)
 
 
+def _is_gitignored(root: Path, rel_path: str) -> bool:
+    if not (root / ".git").exists():
+        return False
+    try:
+        res = subprocess.run(
+            ["git", "check-ignore", "-q", rel_path],
+            cwd=str(root),
+            capture_output=True,
+            timeout=5,
+        )
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
 def validate_handoff(root: Path, ignore_git_diff: bool = False) -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
     errors: List[Tuple[str, str]] = []
     warnings: List[Tuple[str, str]] = []
@@ -257,15 +280,32 @@ def validate_handoff(root: Path, ignore_git_diff: bool = False) -> Tuple[List[Tu
             changed_app_files = [
                 f for f in dirty_files
                 if f.startswith(APP_CODE_PREFIXES)
-                and not f.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".md"))
+                and not f.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".md", ".html"))
+                and "/tests/" not in f
+                and "/__tests__/" not in f
             ]
             if changed_app_files and not handoff_dirty:
-                sample = ", ".join(changed_app_files[:3])
-                errors.append((
-                    "E3",
-                    f"Git çalışma ağacında uygulama kaynak kodu değişti ({sample}) "
-                    f"ancak HANDOFF.md güncellenmedi!",
-                ))
+                ignored_but_fresh = False
+                if _is_gitignored(root, "HANDOFF.md"):
+                    try:
+                        h_mtime = handoff_file.stat().st_mtime
+                        app_mtimes = [
+                            (root / f).stat().st_mtime
+                            for f in changed_app_files
+                            if (root / f).exists()
+                        ]
+                        latest_app_mtime = max(app_mtimes) if app_mtimes else 0.0
+                        # HANDOFF.md gitignored ise mtime en yeni uygulama değişikliğine >= (10s toleransla) taze sayılır
+                        ignored_but_fresh = h_mtime >= (latest_app_mtime - 10.0)
+                    except OSError:
+                        ignored_but_fresh = False
+                if not ignored_but_fresh:
+                    sample = ", ".join(changed_app_files[:3])
+                    errors.append((
+                        "E3",
+                        f"Git çalışma ağacında uygulama kaynak kodu değişti ({sample}) "
+                        f"ancak HANDOFF.md güncellenmedi!",
+                    ))
 
             changed_ui_files = [
                 f for f in changed_app_files

@@ -54,7 +54,8 @@
 | Skillset token ve context bütçesi | `python .agent/skills/musgoku/scripts/check_token_budget.py --enforce` | [`skill-trigger-routing.md`](rules/skill-trigger-routing.md) |
 | Sprint / kanban / MVP | `python .agent/skills/musgoku/scripts/check_sprint_board.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
 | Dokümantasyon / İnteraktif Özellik HTML Rehberi | `python .agent/skills/musgoku/scripts/check_user_guide.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
-| Ürün Şartnamesi / PRD Senkronu | `python .agent/skills/musgoku/scripts/check_prd_sync.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
+| Ürün Şartnamesi / PRD Senkronu | `python .agent/skills/musgoku/scripts/check_prd_sync.py --strict --auto-since` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
+| Canlı Yetenek Haritası (CAPABILITY_MAP) | `python .agent/skills/test-spec-generator/scripts/check_capability_map.py` | [`sprint-delivery-workflow.md`](rules/sprint-delivery-workflow.md) |
 | Frontend / Vite SPA | `python .agent/skills/musgoku/scripts/check_vite_spa.py` | [`vite-spa-enforcement.md`](rules/vite-spa-enforcement.md) |
 <!-- GATE-TABLE:END -->
 

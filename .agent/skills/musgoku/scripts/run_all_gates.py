@@ -72,7 +72,12 @@ REMEDIATION_HINTS: Dict[str, Dict[str, str]] = {
     "PRD Senkronizasyonu (PRODUCT.md / PRD)": {
         "root_cause_category": "DOC_SYNC",
         "target_skill": "auto-heal",
-        "remediation_hint": "Yeni/güncellenen özellik veya tamamlanan sprint/plan durumunu `PRODUCT.md` (veya `docs/*-prd.md`) dosyasına işle (bilinçli muafiyet: `[PRD-NO-CHANGE: gerekçe]`).",
+        "remediation_hint": "Yeni/güncellenen özellik veya tamamlanan sprint/plan durumunu `PRODUCT.md` (veya `docs/*-prd.md`) dosyasına işle (otomatik senkron: `summarize_project.py --sync-prd`, bilinçli muafiyet: `[PRD-NO-CHANGE: gerekçe]`).",
+    },
+    "Canlı Yetenek Haritası (CAPABILITY_MAP.md)": {
+        "root_cause_category": "DOC_SYNC",
+        "target_skill": "test-spec-generator",
+        "remediation_hint": "Kod değiştiğinde `python .agent/skills/test-spec-generator/scripts/check_capability_map.py --sync` ile `CAPABILITY_MAP.md`, `app-map.graph.json` ve `docs/diagrams/*.mmd` dosyalarını eşitle.",
     },
     "Tasarım Sözleşmesi (DESIGN.md)": {
         "root_cause_category": "UI_CRAFT",
@@ -446,7 +451,7 @@ FAST_PYTHON_GATES = [
     ("Canlı Proje Mimarisi (PROJECT_BRIEF.md)", ".agent/skills/musgoku/scripts/check_project_brief.py", []),
     ("Veritabanı Migration (DB_MIGRATIONS.md)", ".agent/skills/musgoku/scripts/check_db_migrations.py", []),
     ("API Dokümantasyonu", ".agent/skills/musgoku/scripts/check_api_docs.py", []),
-    ("PRD Senkronizasyonu (PRODUCT.md / PRD)", ".agent/skills/musgoku/scripts/check_prd_sync.py", []),
+    ("PRD Senkronizasyonu (PRODUCT.md / PRD)", ".agent/skills/musgoku/scripts/check_prd_sync.py", ["--strict", "--auto-since"]),
     ("Bahane Yorumu & Susturma Kilidi", ".agent/skills/musgoku/scripts/check_excuse_comments.py", []),
     ("Yüzey Haritası (FEATURE_MAP.md)", ".agent/skills/musgoku/scripts/check_feature_map.py", []),
     ("Tasarım Sözleşmesi (DESIGN.md)", ".agent/skills/musgoku/scripts/check_design_contract.py", []),
@@ -600,6 +605,30 @@ def run_gates(
     if self_check:
         results.append(_run_diff_triage_gate(root, scope))
         results.append(_run_tsc_gate(root, scope))
+
+    # Canlı Yetenek Haritası & Graph IR Tazelik Kapısı (check_capability_map)
+    cap_script = root / ".agent" / "skills" / "test-spec-generator" / "scripts" / "check_capability_map.py"
+    if cap_script.is_file():
+        cap_args = ["--check"] if (include_slow or scope.get("app_code_changed")) else ["--skip-code-scan"]
+        res = subprocess.run(
+            [sys.executable, str(cap_script)] + cap_args,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        out = (res.stdout + "\n" + res.stderr).strip()
+        last_line = out.splitlines()[-1] if out.splitlines() else ""
+        status = "SKIPPED" if res.returncode == 0 and out.startswith("[SKIP]") else ("PASS" if res.returncode == 0 else "FAIL")
+        results.append({
+            "name": "Canlı Yetenek Haritası (CAPABILITY_MAP.md)",
+            "command": "python .agent/skills/test-spec-generator/scripts/check_capability_map.py " + " ".join(cap_args),
+            "status": status,
+            "exit_code": 0 if status == "SKIPPED" else res.returncode,
+            "summary": last_line[:160],
+            "output": out if status == "FAIL" else "",
+        })
 
     # PRD & 5 Katman Bütünlüğü (verify_prd_auditor) — yalnız uygulama kodu değiştiğinde veya --include-slow ile
     verify_prd_script = root / ".agent" / "skills" / "verify-prd" / "scripts" / "verify_prd_auditor.py"

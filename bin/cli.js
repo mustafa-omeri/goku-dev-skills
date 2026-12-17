@@ -2053,6 +2053,24 @@ ${c.bold}Examples:${c.reset}
       cmdSyncOpenCode(options);
       break;
 
+    case 'install-hooks': {
+      const targetRoot = path.resolve(options.dest || process.cwd());
+      const tpl = path.join(PKG_ROOT, '.agent', 'templates', 'pre-commit-gates.sh');
+      if (!fs.existsSync(tpl)) {
+        console.error(`${c.red}Error:${c.reset} pre-commit-gates.sh template not found.`);
+        process.exit(1);
+      }
+      const huskyDir = path.join(targetRoot, '.husky');
+      const gitHooksDir = path.join(targetRoot, '.git', 'hooks');
+      const hookDest = fs.existsSync(huskyDir)
+        ? path.join(huskyDir, 'pre-commit')
+        : path.join(gitHooksDir, 'pre-commit');
+      fs.mkdirSync(path.dirname(hookDest), { recursive: true });
+      fs.writeFileSync(hookDest, fs.readFileSync(tpl, 'utf8'), { mode: 0o755 });
+      console.log(`${c.green}✓ Installed deterministic CAPABILITY_MAP & PRD pre-commit hook:${c.reset} ${hookDest}`);
+      break;
+    }
+
     default:
       console.error(`${c.red}Unknown command:${c.reset} ${command}`);
       console.log(`Run ${c.cyan}npx goku-dev-skills --help${c.reset} for usage instructions.`);

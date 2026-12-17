@@ -48,7 +48,7 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-IGNORE_SEGS = {".git", "node_modules", ".agent", "yedekler", "dist", "build", "target", "out"}
+IGNORE_SEGS = {".git", "node_modules", ".agent", "yedekler", "dist", "build", "target", "out", "archive", "backup"}
 PROD_CODE_EXTS = (
     ".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs",
     ".java", ".kt", ".py", ".sql", ".prisma", ".vue", ".svelte",
@@ -78,7 +78,7 @@ def _read_text(path: Path) -> str:
 
 
 def discover_prd_files(root: Path) -> list[Path]:
-    """Projedeki PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`) bulur."""
+    """Projedeki PRD dosyalarını (`PRODUCT.md`, `PRD.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`) bulur."""
     found: list[Path] = []
     seen: set[Path] = set()
 
@@ -88,16 +88,18 @@ def discover_prd_files(root: Path) -> list[Path]:
             seen.add(rp)
             found.append(p)
 
-    prod = root / "PRODUCT.md"
-    if prod.is_file():
-        _add(prod)
+    for root_name in ("PRODUCT.md", "PRD.md"):
+        cand = root / root_name
+        if cand.is_file():
+            _add(cand)
 
     docs_dir = root / "docs"
     if docs_dir.is_dir():
         for p in sorted(docs_dir.rglob("*.md")):
             rel = p.relative_to(root).as_posix()
             low = rel.lower()
-            if any(seg in low.split("/") for seg in IGNORE_SEGS):
+            parts = low.split("/")
+            if any(seg.startswith(".") or seg in IGNORE_SEGS for seg in parts):
                 continue
             if low.startswith("docs/testing/") or "walkthrough" in low:
                 continue
@@ -209,7 +211,7 @@ def _has_prd_exemption(root: Path, since: str | None = None) -> bool:
     return bool(EXEMPTION_RE.search(log_out))
 
 
-def check(root: Path, since: str | None = None) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]], dict[str, Any]]:
+def check(root: Path, since: str | None = None, auto_since: bool = False) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]], dict[str, Any]]:
     root = Path(root).resolve()
     prd_files = discover_prd_files(root)
     if not prd_files:
@@ -237,7 +239,12 @@ def check(root: Path, since: str | None = None) -> tuple[list[tuple[str, str, st
                 f"PRD dosyasında doldurulmamış şablon yer tutucusu bulundu ({m.group(0)}).",
             ))
 
-    changes = collect_git_changes(root, since=since)
+    effective_since = since
+    changes = collect_git_changes(root, since=effective_since)
+    if not changes and auto_since and effective_since is None:
+        if _run_git(root, ["rev-parse", "--verify", "HEAD~1"]).strip():
+            effective_since = "HEAD~1"
+            changes = collect_git_changes(root, since=effective_since)
     changed_paths = {path for _st, path in changes}
     prd_updated_files = sorted(prd_rels & changed_paths)
     prd_updated = bool(prd_updated_files)
@@ -255,9 +262,12 @@ def check(root: Path, since: str | None = None) -> tuple[list[tuple[str, str, st
     new_code_files = [p for st, p in changes if st == "A" and _is_production_code(p)]
     modified_code_files = [p for st, p in changes if st in ("M", "R") and _is_production_code(p)]
     new_plans = [p for st, p in changes if st == "A" and PLAN_OR_WALKTHROUGH_RE.match(p)]
-    kanban_done = "KANBAN.md" in changed_paths and _has_kanban_done_transition(root, since=since)
+    surface_graph_changed = any(
+        p in changed_paths for p in ("docs/app-map.graph.json", "docs/CAPABILITY_MAP.md")
+    )
+    kanban_done = "KANBAN.md" in changed_paths and _has_kanban_done_transition(root, since=effective_since)
 
-    if not prd_updated and not _has_prd_exemption(root, since=since):
+    if not prd_updated and not _has_prd_exemption(root, since=effective_since):
         triggers: list[str] = []
         if new_code_files:
             triggers.append(f"yeni kod dosyası ({', '.join(new_code_files[:2])})")
@@ -265,6 +275,8 @@ def check(root: Path, since: str | None = None) -> tuple[list[tuple[str, str, st
             triggers.append(f"plan/walkthrough ({', '.join(new_plans[:2])})")
         if kanban_done:
             triggers.append("KANBAN.md Yapıldı kart geçişi")
+        if surface_graph_changed and (new_code_files or modified_code_files):
+            triggers.append("Graph IR / CAPABILITY_MAP yüzey değişimi")
 
         if triggers:
             target_prd = sorted(prd_rels)[0]
@@ -292,6 +304,7 @@ def check(root: Path, since: str | None = None) -> tuple[list[tuple[str, str, st
         "modified_code_files": modified_code_files,
         "new_plans": new_plans,
         "kanban_done": kanban_done,
+        "surface_graph_changed": surface_graph_changed,
     }
     return errors, warnings, stats
 
@@ -300,12 +313,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="PRD senkronizasyon ve güncellik kapısı")
     parser.add_argument("--root", type=Path, default=None, help="Hedef proje kök dizini")
     parser.add_argument("--since", type=str, default=None, help="Commit sonrası diff için git ref (örn. HEAD~1)")
+    parser.add_argument("--auto-since", action="store_true", help="Working tree boşsa son commit (HEAD~1) aralığını kontrol et")
     parser.add_argument("--strict", action="store_true", help="W1/W2 uyarılarını da hata (exit 1) say")
     parser.add_argument("--json", action="store_true", help="JSON çıktı üret")
     args = parser.parse_args(argv)
 
     root = args.root.resolve() if args.root else find_project_root()
-    errors, warnings, stats = check(root, since=args.since)
+    errors, warnings, stats = check(root, since=args.since, auto_since=args.auto_since)
     failed = bool(errors) or (args.strict and bool(warnings))
 
     if args.json:
@@ -318,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if failed else 0
 
     if stats["skipped"]:
-        print("[SKIP] PRD dosyası (PRODUCT.md / docs/*-prd.md) bulunamadı — kural bu projede kapsam dışı")
+        print("[SKIP] PRD dosyası (PRODUCT.md / docs/*-prd.md) bulunamadı — oluşturmak için /verify-prd veya summarize_project.py --mode prd kullanın")
         return 0
 
     print(f"PRD: {', '.join(stats['prd_files'])} · Güncellendi: {'EVET' if stats['prd_updated'] else 'HAYIR'}")
