@@ -69,7 +69,7 @@ Projedeki kurallara (`AGENTS.md`, `.agent/rules/`, `CONTRIBUTING.md`) ek olarak,
 Bulguları `## Standartlar` ve `## Şartname` başlıkları altında yan yana sunun. İki eksenin bulgularını asla birbirine karıştırmayın veya tek bir puanlama yapmayın.
 
 - **Nöbetçi Geliştirici Standartları (Ponytail Review Disiplini):**
-  * **Diff-Dışı Çağrıcılar (Untouched Callers):** Fonksiyon imzası veya davranışı değiştiğinde dokunulmamış tüm çağıran dosyalar (`git grep`) incelenir.
+  * **Diff-Dışı Çağrıcılar & 1-Hop Etki (Untouched Callers & Ripple):** Fonksiyon imzası veya davranışı değiştiğinde dokunulmamış tüm 1-hop çağıran/tüketici dosyalar (`git grep`) incelenir; özet/harita belgeleri güncel `HEAD` ile uyuşmuyorsa bayat referans yerine ham kaynak okunur (Bkz: [transferred_understand_anything.md](../project-summary/references/transferred_understand_anything.md)).
   * **Beklenen Yük (Expected Load) Varsayımı:** Raporun başında varsayılan yük belirtilir; ölçek/race-condition sorunları buna göre tartılır.
   * **4-Parçalı Somut Bulgu Zorunluluğu:** Soyut tavsiye ("consider...") yasaktır. Her bulgu: 1) `What this is` (ne yapıyor), 2) `Problem` (somut hata durumu), 3) `Fix` (küçük çalışan onarım), 4) `If we skip it` (atlanırsa canlıda ne olur) formatında yazılır.
   * **İşe Göre Bölme:** Fonksiyonlar keyfi satır sayısına göre değil, sadece bağımsız işlere göre (`by job`) bölünür.

@@ -37,6 +37,7 @@ Bu yetenek, anlık geliştirme oturumunda **en son yapılan değişiklikleri**, 
   * **API rotası / Controller değiştiyse:** `docs/APIs/` güncellendi mi? (`check_api_docs.py` E1/E3).
   * **Arayüz (UI/CSS) değiştiyse:** `DESIGN.md` sözleşmesi, WCAG kontrastı ve anti-slop kuralları korundu mu? (`check_design_contract.py`, `check_design_slop.py`, `check_theme_contrast.py`).
   * **Uygulama kodu değiştiyse:** `HANDOFF.md` ve gerekiyorsa `docs/KULLANICI_TEST_REHBERI.md` güncellendi mi? (`check_handoff.py` E3/W2).
+  * **1-Hop Etki & Tazelik (`Freshness`):** Değişen dosya/sembolleri doğrudan tüketen 1-hop komşular (`git grep` / importlar) kırılma riskine karşı tarandı mı; `PROJECT_BRIEF.md` / `CAPABILITY_MAP.md` güncel `HEAD` ile uyumlu mu? (Bkz: [transferred_understand_anything.md](../project-summary/references/transferred_understand_anything.md)).
 
 ### 2.5. Etki-Odaklı API & Ekran Smoke Testi (`smoke-test`)
 - Kod veya API rotası değiştiyse (`doc_only` değilse) etkilenen endpoint'ler ve tüketici UI ekranları üzerinde `smoke_runner.py` çalıştırılır:

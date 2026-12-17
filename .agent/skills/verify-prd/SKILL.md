@@ -49,7 +49,7 @@ python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-p
 
 ### 1. Şartname & Kapsam Taraması (Spec vs Kod)
 - `docs/*-prd.md`, `PRODUCT.md` ve `HANDOFF.md` içindeki tüm fonksiyonel gereksinimleri (`FR`), User Story'leri (`US`) ve yol haritası (`PL`) maddelerini listele.
-- **Kapsam Sapması (Spec Drift):** Kod tabanında geliştirilmiş ama dokümanda olmayan veya dokümanda "bitti" denip kodda karşılığı bulunmayan maddeleri tespit et.
+- **Kapsam Sapması (Spec Drift) & Kayıp-Öğe Koruması:** Kod tabanında geliştirilmiş ama dokümanda olmayan veya dokümanda "bitti" denip kodda karşılığı bulunmayan maddeleri tespit et. Büyük projelerde çoklu alt ajan tarama çıktıları ara dizinde toplanıp tamlık doğrulamasından geçirilir; mevcut bir modül/sembol kaynaktan silindiği kanıtlanmadan listeden düşürülmez (Bkz: [transferred_understand_anything.md](../project-summary/references/transferred_understand_anything.md)).
 
 ### 2. 5 Katmanlı Dikey Dilim Retrospektifi (Full-Stack Vertical Slice)
 Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:

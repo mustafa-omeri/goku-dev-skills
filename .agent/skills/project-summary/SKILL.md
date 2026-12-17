@@ -24,6 +24,8 @@ Bu yetenek; projelerin mevcut mimarisini, ürün hedeflerini, teknoloji yığın
    - Üretilen özet dokümanı, `PROJECT_BRIEF.md` frontmatter'ındaki `related_docs:` listesine otomatik eklenir ve senkron tutulur.
 5. **Long Versiyonunda Tek Doküman Sentez Zorunluluğu:**
    - `long` modunda; projede tespit edilen tüm PRD belgeleri (`docs/*prd*.md`, `PRD.md`) ve referans dokümanları (`PROJECT_BRIEF.md`, `PRODUCT.md`, `GLOSSARY.md`, `DESIGN.md`, `DB_MIGRATIONS.md`, `HANDOFF.md`, `knowledge-base.md`, `docs/adr/`) incelenerek **tek bir kapsamlı ana dokümanda** sentezlenir.
+6. **Büyük Kod Tabanlarında Disk Ara-Aşama & Kayıp-Öğe Koruması:**
+   - Çoklu dosya/modül taramalarında ara çıktılar parent context'e şişirilmez, ara dizinde toplanıp konsolidasyon sonrası temizlenir; artımlı özetlerde mevcut modül/sembol kaynaktan silindiği kanıtlanmadan düşürülmez. 100k+ satırlık görsel bilgi grafı ihtiyacı için opt-in harici MCP notu: [transferred_understand_anything.md](references/transferred_understand_anything.md).
 
 ---
 

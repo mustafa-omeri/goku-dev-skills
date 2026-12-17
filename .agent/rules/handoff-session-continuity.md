@@ -15,6 +15,7 @@ kapi:
 
 ## Konum & Tek Kaynak
 - `HANDOFF.md` yalnız repo kökünde yaşar; alt klasöre kopyalanmaz. `TASK.md`, `ACTIVE_TASK.md`, `TODO.md`, `TASKS.md` açılmaz.
+- **Worktree Koruması:** Geçici `git worktree` içinde çalışılırken (`--git-dir != --git-common-dir`), `HANDOFF.md` / `knowledge-base.md` çıktıları silinebilir worktree yerine `--git-common-dir` ana depo köküne yazılır.
 
 ## Akış (MCP-First)
 1. **Birincil Otorite:** Oturum başında ve *"nerede kaldık / açık işler"* sorularında `second-brain-vault` MCP (`bootstrap`, `get_project_state(depth="full")`) çağrılır.
