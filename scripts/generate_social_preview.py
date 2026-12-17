@@ -2,9 +2,19 @@
 # -*- coding: utf-8 -*-
 """Generate high-resolution (1280x640) GitHub Social Preview Card."""
 
+import json
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PKG_VERSION = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8")).get("version", "1.62.2")
+SKILL_COUNT = sum(1 for d in (REPO_ROOT / ".agent" / "skills").iterdir() if (d / "SKILL.md").is_file())
+GATE_COUNT = sum(
+    1
+    for line in (REPO_ROOT / ".agent" / "AGENTS.md").read_text(encoding="utf-8").splitlines()
+    if line.startswith("| ") and "`" in line and not line.startswith("| Yığın")
+)
 
 WIDTH = 1280
 HEIGHT = 640
@@ -65,7 +75,7 @@ pill_w, pill_h = 360, 32
 draw.rounded_rectangle([pill_x1, pill_y1, pill_x1 + pill_w, pill_y1 + pill_h], radius=16, fill=(24, 28, 52, 220), outline=(99, 102, 241, 160), width=1)
 # Green indicator dot
 draw.ellipse([pill_x1 + 14, pill_y1 + 11, pill_x1 + 24, pill_y1 + 21], fill=(16, 185, 129, 255))
-draw.text((pill_x1 + 34, pill_y1 + 6), "PRODUCTION AI AGENT OS  •  v1.11.7", fill=(224, 231, 255, 255), font=font_badge)
+draw.text((pill_x1 + 34, pill_y1 + 6), f"PRODUCTION AI AGENT OS  •  v{PKG_VERSION}", fill=(224, 231, 255, 255), font=font_badge)
 
 # 4. Main Hero Title
 title_text = "⚡ GOKU DEV SKILLS"
@@ -81,13 +91,13 @@ draw.text((80, 206), agents_text, fill=(129, 140, 248, 255), font=font_subtitle)
 # 6. Three Feature Cards
 cards_data = [
     {
-        "num": "30",
+        "num": str(SKILL_COUNT),
         "num_color": (168, 85, 247), # Purple
         "title": "PRODUCTION SKILLS",
         "desc": "Architecture, Pre-Launch, TDD,\nSecurity Audit, SEO & Themes"
     },
     {
-        "num": "11",
+        "num": str(GATE_COUNT),
         "num_color": (56, 189, 248), # Cyan
         "title": "DETERMINISTIC GATES",
         "desc": "Bundle Budgets, Anti-Slop, WCAG,\nDB Migrations & Unused Imports"

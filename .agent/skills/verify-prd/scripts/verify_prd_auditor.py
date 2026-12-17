@@ -88,9 +88,20 @@ SUPER_PROMPT_TEXT = (
     "ve gerçek sonuç dönmesi açısından dosya:satır kanıtlarıyla detaylıca incele."
 )
 
-_TECH_CODES = {"SCHEMA_SOURCE_CONFLICT", "BUILD_FAILURE", "TYPECHECK_FAILURE"}
-_OPT_CODES = {"STATIC_N_PLUS_ONE_CANDIDATE"}
+_TECH_CODES = {
+    "SCHEMA_SOURCE_CONFLICT",
+    "BUILD_COMMAND_FAILED",
+    "TYPECHECK_FAILED",
+    "BUILD_FAILURE",
+    "TYPECHECK_FAILURE",
+}
+_OPT_CODES = {
+    "STATIC_N_PLUS_ONE_CANDIDATE",
+    "BUNDLE_BUDGET_RISK",
+    "EAGER_SUBROUTER_BUNDLE",
+}
 _ARCH_CODES = {
+    "CIRCULAR_MODULE_DEPENDENCY",
     "CIRCULAR_DEPENDENCY",
     "LAYER_DRIFT",
     "DTO_CONTRACT_MISMATCH",
@@ -176,7 +187,9 @@ def discover_prd_files(root: Path) -> list[Path]:
             continue
         if low.startswith("docs/testing/") or "walkthrough" in low:
             continue
-        if low.startswith("docs/plans/user-added/") or "prd" in p.name.lower():
+        if low.startswith("docs/plans/user-added/"):
+            _add(p)
+        elif "prd" in p.name.lower() and not low.startswith("docs/plans/"):
             _add(p)
 
     return found
@@ -296,6 +309,18 @@ def audit_prd(
         round((covered_count / len(prd_requirements)) * 100.0, 1) if prd_requirements else 100.0
     )
     has_test_guide = _has_user_test_guide(root_p)
+    if not has_test_guide and (prd_files or (root_p / "src").is_dir()):
+        guide_item = {
+            "code": "MISSING_USER_TEST_GUIDE",
+            "severity": "MEDIUM",
+            "category": "USABILITY",
+            "dimension": "usability",
+            "location": "docs/KULLANICI_TEST_REHBERI.md:1",
+            "summary": "Kullanıcının tarayıcı/CLI üzerinden adım adım doğrulama yapabileceği `KULLANICI_TEST_REHBERI.md` bulunamadı.",
+            "source": "prd_usability",
+        }
+        advisory_findings.append(guide_item)
+        dim_buckets["usability"]["advisory"].append(guide_item)
 
     dimensions: dict[str, dict[str, Any]] = {}
     priority_focus: list[str] = []

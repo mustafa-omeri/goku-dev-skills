@@ -100,6 +100,23 @@ class VerifyPrdAuditorTests(unittest.TestCase):
             self.assertFalse(res["metrics"]["has_user_test_guide"])
             self.assertEqual(set(res["dimensions"].keys()), set(auditor.DIMENSION_ORDER))
             self.assertEqual(res["dimensions"]["real_outcomes"]["status"], "HEALTHY")
+            self.assertEqual(res["dimensions"]["usability"]["status"], "AT_RISK")
+            self.assertEqual(res["dimensions"]["usability"]["findings"][0]["code"], "MISSING_USER_TEST_GUIDE")
+
+    def test_ignores_plan_prd_files_and_string_fastapi_false_positives(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "cli-tool"}\n', encoding="utf-8")
+            (root / "docs" / "plans").mkdir(parents=True)
+            (root / "docs" / "plans" / "plan_prd-sync_20261217.md").write_text("# Plan\n- FR-999: Plan notu\n", encoding="utf-8")
+            (root / "scripts").mkdir(parents=True)
+            (root / "scripts" / "helper.py").write_text('NOTE = "FastAPI ve APIRouter ornegi"\n', encoding="utf-8")
+
+            res = auditor.audit_prd(root)
+            self.assertEqual(res["prd_files"], [])
+            self.assertEqual(res["stack_profile"]["backend"], [])
+            self.assertEqual(res["findings"], [])
 
     def test_super_prompt_context_and_five_dimensions_markdown(self):
         auditor = _load_auditor()
@@ -133,6 +150,7 @@ class VerifyPrdAuditorTests(unittest.TestCase):
             rubric_md = (REPO_ROOT / ".agent" / "skills" / "verify-prd" / "references" / "super-prompt-rubric.md").read_text(encoding="utf-8")
             self.assertIn("super-prompt-rubric.md", skill_md)
             self.assertIn("Süper Prompt", skill_md)
+            self.assertIn("Kapsayıcı Aksiyon Menüsü", skill_md)
             self.assertIn("Gerçek Sonuç Dönmesi", rubric_md)
 
 

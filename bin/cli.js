@@ -54,7 +54,7 @@ const SKILLS_MANIFEST = {
   },
   'frontend-design': {
     category: 'UI Code & Themes',
-    desc: 'Distinctive, production-grade web interfaces avoiding AI-slop; hosts 55 component themes & dashboard layouts.',
+    desc: 'Distinctive, production-grade web interfaces avoiding AI-slop; hosts 56 component themes & dashboard layouts.',
     triggers: '/ui-polish, [DESIGN-REFRESH], [UI-POLISH], arayuz yap, sayfa tasarla, landing page, dashboard tasarimi, build a component',
   },
   'canvas-design': {
@@ -199,7 +199,7 @@ const SKILLS_MANIFEST = {
   },
   'ui-polish': {
     category: 'Session Commands / Ensemble',
-    desc: 'Distinctive UI polishing orchestrator: anti-slop sweep, 55 component themes, 10 palettes & WCAG 2.2 AA audit.',
+    desc: 'Distinctive UI polishing orchestrator: anti-slop sweep, 56 component themes, 10 palettes & WCAG 2.2 AA audit.',
     triggers: '/ui-polish, ui polish, [UI-POLISH], arayuz parlat, polish ui',
   },
   'verify-prd': {
@@ -305,7 +305,7 @@ const PROFILES = {
   'fullstack': {
     id: 'fullstack',
     name: 'Fullstack / All',
-    desc: 'All 52 skills, 22 rules, 56 component themes & 17 validation gates (~65 MB)',
+    desc: 'All 45 skills, 22 rules, 56 component themes & 20 validation gates (~65 MB)',
     skills: Object.keys(SKILLS_MANIFEST),
     rules: '*',
     templates: '*',
@@ -662,7 +662,7 @@ async function promptProfileSelection() {
   });
 
   console.log(`\n${c.bold}Please select a project profile to install:${c.reset}`);
-  console.log(`  ${c.green}1) Fullstack / All${c.reset}  - All 52 skills, 56 themes, 22 rules (~65 MB) [Default]`);
+  console.log(`  ${c.green}1) Fullstack / All${c.reset}  - All 45 skills, 56 themes, 22 rules (~65 MB) [Default]`);
   console.log(`  ${c.cyan}2) Frontend${c.reset}         - React, Next.js, Vite, Tailwind, UI/UX, Zanaat Anti-slop (~60 MB / ~5 MB minimal)`);
   console.log(`  ${c.yellow}3) Backend${c.reset}          - Java, Spring Boot, .NET, REST API, DB Migrations (~2.5 MB, zero UI clutter)`);
   console.log(`  ${c.magenta}4) Creative & Brand${c.reset} - Brand voice, Visual identity, Posters, Banners, Slides (~8 MB)`);
@@ -882,13 +882,37 @@ function cmdInfo(skillName) {
   }
 }
 
+// Helper: Fetch a directory tree from GitHub main repo into destDir
+async function fetchRemoteDir(repoPrefix, destDir) {
+  const normalizedPrefix = repoPrefix.replace(/\\/g, '/').replace(/\/+$/, '') + '/';
+  const treeUrl = `https://api.github.com/repos/${GITHUB_REPO}/git/trees/main?recursive=1`;
+  const treeResBuf = await httpGet(treeUrl);
+  const treeJson = JSON.parse(treeResBuf.toString('utf8'));
+  const blobs = (treeJson.tree || []).filter(
+    (item) => item.type === 'blob' && item.path.replace(/\\/g, '/').startsWith(normalizedPrefix)
+  );
+  if (blobs.length === 0) {
+    throw new Error(`No files found at remote path ${normalizedPrefix}`);
+  }
+  for (const item of blobs) {
+    const rel = item.path.replace(/\\/g, '/').slice(normalizedPrefix.length);
+    const outPath = path.join(destDir, rel);
+    const content = await httpGet(`${RAW_URL_BASE}/${item.path.replace(/\\/g, '/')}`);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, content);
+  }
+  return blobs.length;
+}
+
 // Command: add skill
-function cmdAddSkill(skillNames, options) {
+async function cmdAddSkill(skillNames, options) {
   const targetDir = detectTargetDir(options.agent, options.dest);
+  let failures = 0;
 
   for (const skill of skillNames) {
     if (!SKILLS_MANIFEST[skill]) {
       console.error(`${c.red}Error:${c.reset} Unknown skill "${skill}". Run "npx goku-dev-skills list" to see available skills.`);
+      failures++;
       continue;
     }
 
@@ -901,7 +925,14 @@ function cmdAddSkill(skillNames, options) {
       console.log(`✓ ${c.green}Successfully installed ${skill}!${c.reset}`);
     } else {
       console.log(`Fetching ${c.green}${skill}${c.reset} from GitHub repo ${GITHUB_REPO}...`);
-      console.log(`✓ Installed from remote repository.`);
+      try {
+        const count = await fetchRemoteDir(`.agent/skills/${skill}`, destDir);
+        console.log(`✓ ${c.green}Installed ${skill} from remote repository (${count} files).${c.reset}`);
+      } catch (err) {
+        console.error(`${c.red}Error:${c.reset} Failed to fetch "${skill}" from remote repository (${err.message}).`);
+        failures++;
+        continue;
+      }
     }
 
     if (options.withRules) {
@@ -910,16 +941,27 @@ function cmdAddSkill(skillNames, options) {
       if (fs.existsSync(rulesSrc)) {
         console.log(`Copying companion quality rules -> ${rulesDest}...`);
         copyDirSync(rulesSrc, rulesDest);
+      } else {
+        console.log(`Fetching companion quality rules -> ${rulesDest}...`);
+        try {
+          await fetchRemoteDir('.agent/rules', rulesDest);
+        } catch (err) {
+          console.error(`${c.red}Error:${c.reset} Failed to fetch companion rules (${err.message}).`);
+          failures++;
+        }
       }
     }
   }
 
+  if (failures > 0) {
+    process.exit(1);
+  }
   console.log(`\n${c.bold}Installation complete!${c.reset}`);
   console.log(`Your AI coding assistant will now discover and apply the installed skill(s) based on trigger keywords.`);
 }
 
 // Command: add theme
-function cmdAddTheme(themeArg, options) {
+async function cmdAddTheme(themeArg, options) {
   const parts = themeArg.split('/');
   let category, themeName;
 
@@ -954,7 +996,13 @@ function cmdAddTheme(themeArg, options) {
     console.log(`✓ ${c.green}Theme installed successfully!${c.reset}`);
     console.log(`Includes: index.html, styles.css, assets & ${themeName}.design.md`);
   } else {
-    console.log(`✓ Remote fetch completed.`);
+    try {
+      const count = await fetchRemoteDir(`.agent/skills/frontend-design/component-themes/${category}/${themeName}`, destDir);
+      console.log(`✓ ${c.green}Theme installed from remote repository (${count} files).${c.reset}`);
+    } catch (err) {
+      console.error(`${c.red}Error:${c.reset} Failed to fetch theme "${category}/${themeName}" from remote repository (${err.message}).`);
+      process.exit(1);
+    }
   }
 }
 
@@ -1976,13 +2024,13 @@ ${c.bold}Examples:${c.reset}
           console.error(`${c.red}Error:${c.reset} Please specify a theme (e.g. "npx goku-dev-skills add theme sidebars/violet-minimal-sidebar")`);
           process.exit(1);
         }
-        cmdAddTheme(cleanArgs[2], options);
+        await cmdAddTheme(cleanArgs[2], options);
       } else if (cleanArgs[1] === 'gsap') {
         cmdAddGsap(options);
       } else if (cleanArgs[1] === 'all') {
         await cmdInit(options);
       } else {
-        cmdAddSkill(cleanArgs.slice(1), options);
+        await cmdAddSkill(cleanArgs.slice(1), options);
       }
       break;
 

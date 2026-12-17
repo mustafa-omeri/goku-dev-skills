@@ -543,7 +543,7 @@ def main() -> int:
 
     if args.verify:
         ok, bad = 0, 0
-        for project in config["projects"]:
+        for project in selected:
             if not project.get("enabled"):
                 continue
             if verify(project, source, config):

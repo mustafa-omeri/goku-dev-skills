@@ -210,12 +210,14 @@ def extract_server_paths_quick(root: Path) -> tuple[set[str], list[str], list[in
                 norm_paths.add(normalize_api_path(full))
 
     # Python (FastAPI, Flask, Django)
+    fastapi_re = re.compile(r"(?:^|\n)\s*(?:from\s+fastapi\b|import\s+fastapi\b)|FastAPI\s*\(")
+    flask_re = re.compile(r"(?:^|\n)\s*(?:from\s+flask\b|import\s+flask\b)|Flask\s*\(")
     for fpath in iter_repo_files(root, {".py"}):
         txt = fpath.read_text(encoding="utf-8", errors="replace")
-        if "FastAPI" in txt or "APIRouter" in txt:
+        if fastapi_re.search(txt) or "APIRouter(" in txt:
             if "fastapi" not in stacks:
                 stacks.append("fastapi")
-        elif "Flask" in txt or "Blueprint" in txt:
+        elif flask_re.search(txt) or "Blueprint(" in txt:
             if "flask" not in stacks:
                 stacks.append("flask")
         for m in PY_ROUTE_RE.finditer(txt):

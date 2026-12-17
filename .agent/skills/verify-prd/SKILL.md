@@ -84,6 +84,7 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - Önce `verify_prd_auditor.py --root . --super-prompt` çıktısındaki `dimensions` ve `metrics` sinyallerini yükle.
 - 5 eksenin her birini (`Teknoloji & Stack`, `Optimizasyon & Performans`, `Mimari & Kod Sağlığı`, `Kullanım Pratiği & Operasyon`, `Gerçek Sonuç Dönmesi`) doğrudan kod/komut kanıtıyla (`dosya:satır` veya test/build çıktısı) değerlendir; kanıtsız iddia üretme (`[KANITSIZ]` işaretle).
 - Sonucu raporun `#### 7. Süper Prompt: 5 Boyutlu Derinlemesine Değerlendirme` bölümüne yaz ve en yüksek kaldıraçlı 3 iyileştirmeyi listele.
+- **Kapanış Menüsü Kuralı:** `#### 6. Önerilen Cerrahi Müdahale ve Kapsayıcı Aksiyon Menüsü` çıktısında bulgular kısmi alt kümeye daraltılmaz; toplam `[X] Kritik + [Y] İyileştirme = [Z] Bulgu / [M] Cerrahi Müdahale` sayısı açıkça belirtilir ve tüm bulguların eksiksiz onarımı `[1]` önerilen seçenek olarak sunulur.
 
 ---
 
@@ -125,9 +126,12 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - **KANBAN.md:** [Geri çekilen veya YARIM işaretlenen kartlar veya "Değişiklik yok"].
 - **knowledge-base.md:** [Eklenen yeni mimari tuzaklar veya "Yeni yok"].
 
-#### 6. Önerilen Cerrahi Müdahale ve Aksiyon Menüsü
-1. ⚡ **Anında Dilimli Cerrahi Onarım (Fix Now — Faz 1..N):** Faz 0 ile mühürlenen `🔴 Kritik` maddeleri (3'erli WIP dilimleriyle) ve ardından `🟡 İyileştirme` maddelerini ilgili yeteneklerle (`diagnosing-bugs`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) sırayla çöz.
-2. 📋 **Görev Panosunda Bırak (Plan Next):** Tüm bulguları PRD `## BULGULAR`, `HANDOFF.md` ve `KANBAN.md` üzerinde kayıtlı tutarak mevcut oturumu güvenle devret.
+#### 6. Önerilen Cerrahi Müdahale ve Kapsayıcı Aksiyon Menüsü
+> Toplam Bulgu: **[X] Kritik + [Y] İyileştirme = [Z] Bulgu ([M] Cerrahi Müdahale)**
+1. ⚡ **Tüm Bulguların Eksiksiz Onarımı (Faz 0 + Faz 1..N — Önerilen):** `🔴 Kritik` ve `🟡 İyileştirme` maddelerinin **tamamını** (`[Z]` bulgunun hepsini) `PRODUCT.md`/`HANDOFF.md`/`KANBAN.md` panosuna mühürleyip 3'erli WIP dilimleriyle (`diagnosing-bugs`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) eksiksiz çöz.
+2. 🎯 **Önce Kritik Dilim (Faz 0 + İlk 3 Kritik):** Tüm `[Z]` bulguyu panoya mühürle, yalnızca ilk 3 `🔴 Kritik` maddeyi hemen onar ve kalanları RTM'de sırala.
+3. 📋 **Görev Panosunda Bırak (Yalnız Faz 0 Kalıcılık):** Tüm `[Z]` bulguyu PRD `## BULGULAR`, `HANDOFF.md` ve `KANBAN.md` üzerinde kayıtlı tutarak mevcut oturumu devret.
+4. ⏸️ **Bekle:** Değişiklik veya kalıcılık yazımı yapmadan raporu incele.
 
 #### 7. Süper Prompt: 5 Boyutlu Derinlemesine Değerlendirme
 | Eksen | Durum | T0 Sinyal | Birincil Kanıt (`dosya:satır` / komut) | Öncelikli Cerrahi Aksiyon |

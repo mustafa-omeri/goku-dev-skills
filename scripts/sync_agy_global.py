@@ -28,14 +28,14 @@ MAX_RULE_BYTES = 24000
 
 
 def read_package_version() -> str:
-    """Return the package version from package.json, falling back to 1.45.0."""
+    """Return the package version from package.json, falling back to 1.62.3."""
     pkg = REPO_ROOT / "package.json"
     if pkg.is_file():
         try:
-            return str(json.loads(pkg.read_text(encoding="utf-8")).get("version", "1.45.0"))
+            return str(json.loads(pkg.read_text(encoding="utf-8")).get("version", "1.62.3"))
         except Exception:
             pass
-    return "1.45.0"
+    return "1.62.3"
 
 
 def build_plugin_manifest(version: str) -> Dict[str, object]:

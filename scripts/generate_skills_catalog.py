@@ -56,9 +56,9 @@ CATEGORIES = {
         "brand", "doc-coauthoring", "slides", "seo-growth"
     ],
     "Oturum Komutları (Ensemble)": [
-        "ui-polish", "verify-prd", "review-prd", "verify-last", "verify-sprint", "fix-bug", "check-security",
-        "council", "seal-plan", "seo-apply", "commitx", "gs-update",
-        "prelaunch", "prelaunch-update", "project-summary", "feature-architect", "spec-reconciler", "test-spec-generator", "test-spec-run", "smoke-test"
+        "ui-polish", "verify-prd", "review-prd", "verify-last", "verify-sprint",
+        "seal-plan", "project-summary", "feature-architect", "spec-reconciler",
+        "test-spec-generator", "smoke-test"
     ]
 }
 
@@ -154,7 +154,7 @@ python .agent/skills/musgoku/scripts/check_theme_contrast.py --strict""",
         "name": "Antigravity Plan Modu, Before->After Wireframe & Mimari TDD",
         "badge": "Mimari & TDD",
         "badge_class": "badge-primary",
-        "skills": ["musgoku", "tdd", "doc-coauthoring", "development-workflow", "frontend-design", "diagram-design"],
+        "skills": ["musgoku", "tdd", "doc-coauthoring", "frontend-design", "diagram-design"],
         "goal": "DESIGN.md + Before->After Wireframe / --ui-preview 1:1 Kilit, TDD & 5 Katmanlı Dilim",
         "description": "Antigravity IDE/CLI, Claude Code ve OpenCode'da sohbet çıktısı yerine ayrı bir fiziksel .md dosyasında PLAN.template.md planı üretir. Frontend etkileyen planlarda kodlamadan önce DESIGN.md'yi okuyarak varsayılan renksiz ASCII Before -> After Wireframe (Tel Kafes), kapsamına göre User Flow ve '--ui-preview' (--ui-ux / --UI&UX) bayrağıyla mevcut gerçek ekran kodları + DESIGN.md üzerinden canlı Prototype/Mockup önizlemesi sunar; onayda UI-PREVIEW-LOCK ile 1:1 birebir ekran garantisi verir. Kardeş frontend varsa sync_sibling_handoff.py --ui-wireframe-expected ile aktarır.",
         "sample_prompt": "/plan --ui-preview: Mevcut gerçek siparişler ekranı ve DESIGN.md üzerinden yeni filtre drawer taslağını Before/After canlı önizlemeyle hazırla.",
@@ -189,7 +189,7 @@ python .agent/skills/musgoku/scripts/check_theme_contrast.py --strict""",
         "name": "2-Modlu Plan Onay Kapısı & Ön-Mühürleme Çakışma Kalkanı",
         "badge": "Plan & Backlog",
         "badge_class": "badge-accent",
-        "skills": ["seal-plan", "musgoku", "handoff-session-continuity", "development-workflow", "sprint-delivery-workflow"],
+        "skills": ["seal-plan", "musgoku"],
         "goal": "Çakışma/Ezme Tespiti + Kodlamadan Dur, docs/plans/ Arşivle, HANDOFF.md'ye Mühürle",
         "description": "Kullanıcı '/seal-plan' dediğinde veya doğal dilde 'mühürle', 'bunları plana dahil et', 'todo olarak ekle', 'listeye ekle', 'sıraya al', 'sonraya bırak', 'kuyruğa ekle' gibi taleplerle maddeleri beklemeye aldığında tetiklenir. Mühürleme öncesi plan_conflict_guard.py ile canlı kod (ALREADY_DONE_EXACT / ENRICHED_SUPERSET / SIMPLIFIED_SUBSET_REGRESSION) ve bekleyen sıralı planlar arası birbirini ezme (DOUBLE_NEW_COLLISION / MODIFY_DELETE_CLOBBER / SHARED_SURFACE_OVERWRITE / SEQUENTIAL_ORDER_DEPENDENCY) denetimi yapar. CRITICAL ezmede PlanConflictError (exit 1) ile durur; bilinçli onayda --allow-conflicts ile mühürleyip plan sonuna <!-- PRE-SEAL-CONFLICT-AUDIT:BEGIN --> tablosunu gömer. Temizse kod yazmadan planı docs/plans/ altına arşivler, HANDOFF.md §3 (W3/W4=0) ve KANBAN.md (W5=0) backlog'una mühürler.",
         "sample_prompt": "/seal-plan: Hazırlanan Sprint 21 planını çakışma taramasından geçirip kodlama yapmadan mühürle ve HANDOFF.md'de bekliyor olarak kaydet.",
@@ -235,7 +235,7 @@ python .agent/skills/musgoku/scripts/check_sprint_board.py""",
         "name": "Mikro: Son Geliştirmeler & Çalışma Ağacı Doğrulama",
         "badge": "Mikro Kalite",
         "badge_class": "badge-info",
-        "skills": ["verify-last", "musgoku", "development-workflow"],
+        "skills": ["verify-last", "musgoku"],
         "goal": "Uncommitted Çalışma Ağacı (git status) & Son Commit (HEAD~1..HEAD) Cerrahi Denetimi",
         "description": "Proceed Faz 5 içinde sessiz öz-doğrulama refleksi olarak koşturulan run_all_gates.py --self-check çekirdeğini paylaşır; manuel çağrıda çalışma ağacını veya son commit'i (HEAD~1..HEAD) diff_triage, tsc/mvn, katman senkronu ve smoke testi açısından doğrular.",
         "sample_prompt": "/verify-last: Son yapılan geliştirmeleri, uncommitted dosyaları ve regresyon riskini cerrahi olarak denetle.",
@@ -267,7 +267,7 @@ python .agent/skills/musgoku/scripts/run_all_gates.py --self-check --json""",
         "name": "Mezo: Aktif & Son Sprint Hedefleri Kabul Denetimi",
         "badge": "Mezo Kalite",
         "badge_class": "badge-warning",
-        "skills": ["verify-sprint", "sprint-delivery-workflow", "tdd"],
+        "skills": ["verify-sprint", "tdd"],
         "goal": "Gherkin AC, Kart Başına 5 Katmanlı Dilim & KULLANICI_TEST_REHBERI",
         "description": "Aktif sprinti (SPRINT_PLAN.md) ve tamamlanan sprint sınırındaki kartları (KANBAN.md) denetler; Gherkin senaryolarını, kart başına 5 katmanlı dikey dilimi ve kullanıcı test rehberini doğrular.",
         "sample_prompt": "/verify-sprint: Aktif sprint hedeflerini, kart kabul kriterlerini (Gherkin) ve 5 katman dikey dilim bütünlüğünü denetle.",
@@ -298,7 +298,7 @@ python .agent/skills/musgoku/scripts/check_sprint_board.py""",
         "name": "Etki-Odaklı API & Ekran Smoke Test Orkestratörü (Seçenek A+B)",
         "badge": "Runtime & Etki Smoke",
         "badge_class": "badge-info",
-        "skills": ["smoke-test", "verify-last", "verify-sprint", "fix-bug"],
+        "skills": ["smoke-test", "verify-last", "verify-sprint", "diagnosing-bugs"],
         "goal": "Blast-Radius Etki Haritası + Seçenek A (Hibrit) + Seçenek B (Canlı E2E) + Otonom Fix",
         "description": "Bir endpoint veya sprint geliştirmesi bitiminde KnowledgeGraph ve ters import grafiği ile etkilenen API uç noktalarını ve tüketici UI ekran rotalarını çıkarır; hibrit kontrat/hedefli testleri (Seçenek A) ve canlı HTTP/Playwright/Chrome DevTools E2E problarını (Seçenek B) koşar. TestSprite kredi limiti varsa otomatik yerel E2E'ye düşer ve yakaladığı bulguları fix-bug/tdd ile otonom onarır.",
         "sample_prompt": "/smoke-test: Değişen API endpoint'lerini ve etkilenen tüketici ekranları canlı smoke testten geçir; bulgu yakalarsan onar.",
@@ -329,7 +329,7 @@ python .agent/skills/smoke-test/scripts/smoke_runner.py --root . --scope sprint 
         "name": "Geliştirme Öncesi: 3 Aşamalı PRD & Konsey Değerlendirme Motoru",
         "badge": "Konsey & Fizibilite",
         "badge_class": "badge-primary",
-        "skills": ["review-prd", "council", "feature-architect", "doc-coauthoring"],
+        "skills": ["review-prd", "karpathy-guidelines", "feature-architect", "doc-coauthoring"],
         "goal": "Dış/Yeni PRD + Mevcut Kod Tabanı + 6 Şapka + Borda Oylaması -> Tek Konsolide Rapor",
         "description": "Elinizdeki yeni veya taslak PRD dokümanını mevcut proje kod tabanı, kardeş repo etkisi, 6 Şapkalı Konsey (PO..QA + Anti-Sycophancy), Council Borda oylaması ve 5 Katmanlı fizibilite süzgecinden geçirerek GO/CONDITIONAL GO/REWORK hükmüyle tek raporda değerlendirir ve onay sonrası /plan akışına bağlar.",
         "sample_prompt": "/review-prd: docs/yeni-ozellik-prd.md dosyasını bu projeye göre 6 Şapka ve Council ile detaylı değerlendir.",
@@ -397,7 +397,7 @@ python .agent/skills/test-spec-generator/scripts/test_spec_tracker.py export-del
         "name": "TestSprite MCP Otonom Koşum, Triaj & Onarım Döngüsü",
         "badge": "TestSprite E2E",
         "badge_class": "badge-info",
-        "skills": ["test-spec-run", "test-spec-generator", "fix-bug", "smoke-test", "tdd"],
+        "skills": ["test-spec-generator", "diagnosing-bugs", "smoke-test", "tdd"],
         "goal": "Delta Koş -> record İşle -> Kök Nedeni Otonom Onar -> Hedefli Re-Run (Maks 2 Tur)",
         "description": "/test-spec sonrası bekleyen (NEW + STALE + FAIL + FLAKY) senaryoları TestSprite MCP ile koşar, FAIL bulgularını (ENV_AUTH_SEED / NON_UI_OBSERVABLE / FE_DEFECT / BE_PEER_DEFECT) otonom fix-bug/yerel test ile onarır ve yalnız onarılan senaryolarda kredi korumalı yeniden koşum yürütür (--no-fix opt-out).",
         "sample_prompt": "/test-spec-run: Bekleyen delta senaryolarını TestSprite MCP ile koş, bulguları otonom onar ve onarılanları tekrar koşup defteri mühürle.",
@@ -431,7 +431,7 @@ python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --
         "name": "Makro: PRD & Tüm Proje Kabul Kriterleri Doğrulama Motoru",
         "badge": "Makro Kalite & Güven",
         "badge_class": "badge-info",
-        "skills": ["verify-prd", "doc-coauthoring", "code-review", "Katman Bütünlüğü (5-Layer)"],
+        "skills": ["verify-prd", "doc-coauthoring", "code-review", "denetci"],
         "goal": "\"Bitti ama doğru mu bitti?\" Sahte Bitti (Phantom Done) Avcısı",
         "description": "Tüm proje ve PRD genelinde şartnamedeki kabul kriterlerini (Gherkin AC), 5 Katmanlı Dikey Dilimi (DB Migration, View/RPC, Client API, UI UX, Admin Formu), unutulmuş mock/localStorage kalıntılarını ve kapsam sapmalarını (Scope Creep) denetleyip kanıt karnesi üretir.",
         "sample_prompt": "/verify-prd: Tüm projeyi PRD şartnamesine göre denetle; 5 katman dikey dilim bütünlüğünü ve sahte bitti (Phantom Done) risklerini raporla.",
@@ -466,7 +466,7 @@ python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --
         "name": "Güvenlik, Savunma & İstismar Kalkanı",
         "badge": "Güvenlik & Savunma",
         "badge_class": "badge-danger",
-        "skills": ["check-security", "security-audit", "development-workflow", "prelaunch-audit"],
+        "skills": ["security-audit", "prelaunch-audit"],
         "goal": "6 Güvenlik Sütunu & 20 Maddelik OWASP Güvenliği (S1-S20)",
         "description": "6 Çekirdek Güvenlik Sütunu (DB RLS Kilidi, Sunucu Anahtarları, Özel Storage Bucket'ları, Rate Limiting & Harcama Tavanı, Yasal Sayfalar & A11y, AI Saldırı Dalgaları) ve 20 maddelik mekanik güvenlik kontrol listesini (S1-S20 / security_checker.py) işletir.",
         "sample_prompt": "/check-security: 6 çekirdek güvenlik sütununu ve 20 maddelik mekanik güvenlik kontrol listesini derinlemesine tara.",
@@ -518,7 +518,7 @@ node .agent/skills/security-audit/scripts/validate-coverage-ledger.cjs""",
         "name": "Sistematik Hata Teşhis & Kırmızı Döngü",
         "badge": "Hata Teşhisi",
         "badge_class": "badge-warning",
-        "skills": ["fix-bug", "diagnosing-bugs", "musgoku", "karpathy-guidelines"],
+        "skills": ["diagnosing-bugs", "musgoku", "karpathy-guidelines"],
         "goal": "Önce Kırmızı Geri Bildirim Döngüsü & Cerrahi Onarım",
         "description": "Uygulama koduna dokunmadan önce hatayı deterministik olarak kanıtlayan kırmızı test/kanıt döngüsü kurar, 3 hipotez üretip sınar, cerrahi onarım yapar ve Karpathy gereksiz kod temizliği işletir.",
         "sample_prompt": "/fix-bug: Çöken endpoint için önce kırmızı geri bildirim döngüsü kur, 3 hipotez üret ve cerrahi düzeltme yap.",
@@ -618,7 +618,7 @@ node .agent/skills/prelaunch-audit/scripts/axe-runner.mjs https://example.com"""
         "name": "Mevzuat & Platform Kuralları Güncelleyici",
         "badge": "Mevzuat Senkronu",
         "badge_class": "badge-warning",
-        "skills": ["prelaunch-update", "prelaunch-audit"],
+        "skills": ["prelaunch-audit"],
         "goal": "Dinamik Mevzuat, İdari Para Cezası ve Bot Kuralları Senkronu",
         "description": "KVKK yeniden değerleme oranı idari para cezaları, 7499 s. Kanun bildirim limitleri, Ticaret Bakanlığı 28/B kuralları ve Google Search / AI crawler değişikliklerini resmi kaynaklardan sorgulayıp referans dosyalarını cerrahi günceller.",
         "sample_prompt": "/prelaunch-update: Güncel KVKK ve GDPR idari para cezalarını resmi tebliğlerden sorgula ve dokümanları güncelle.",
@@ -649,7 +649,7 @@ python .agent/skills/prelaunch-audit/scripts/prelaunch_updater.py --generate-pro
         "name": "Uçtan Uca SEO & GEO (AI Search) Altyapısı",
         "badge": "SEO & Growth",
         "badge_class": "badge-accent",
-        "skills": ["seo-apply", "seo-growth", "frontend-design"],
+        "skills": ["seo-growth", "frontend-design"],
         "goal": "Teknik SEO, JSON-LD Schema.org & AI Crawler (/llms.txt) Kurulumu",
         "description": "Kod tabanına bizzat girer; semantik meta başlık (50-60 kr), açıklama (120-155 kr), canonical, OpenGraph, JSON-LD Schema.org, AI crawler robots.txt, sitemap.xml ve /llms.txt dosyalarını üretip seo_checker.py --strict ile doğrular.",
         "sample_prompt": "/seo-apply: Sitemiz için JSON-LD şemaları, OpenGraph etiketleri, robots.txt ve llms.txt dosyalarını kur ve doğrula.",
@@ -679,7 +679,7 @@ python .agent/skills/seo-growth/scripts/seo_checker.py --strict""",
         "name": "Peşin Yetkili Otonom Sürüm Yayını",
         "badge": "Sürüm & Git",
         "badge_class": "badge-success",
-        "skills": ["commitx", "git-release-workflow"],
+        "skills": ["git-release-workflow"],
         "goal": "Ara Onaysız Otomatik Kapı Doğrulaması, Commit, Semver Tag & Push",
         "description": "Kullanıcının peşin yetkisiyle kapsam-duyarlı doğrulama kapılarını çalıştırır; ara onay sormadan git add → git commit → semantik git tag (vX.Y.Z) → git push zincirini kesintisiz tamamlar.",
         "sample_prompt": "commitx: Değişiklikleri doğrula, semantik tag artır ve uzak depoya push et.",
@@ -709,7 +709,7 @@ commitle
         "name": "Cerrahi Skill Seti Senkronu",
         "badge": "Bakım & Senkron",
         "badge_class": "badge-info",
-        "skills": ["musgoku", "gs-update"],
+        "skills": ["musgoku"],
         "goal": "Workspace & Global Cerrahi Güncelleme",
         "description": "Kullanıcıya workspace veya global kapsamını sorarak AGENTS.md içindeki '## Proje Bazlı Ek Kurallar' bloğunu korur ve kurulu olmayan becerileri/temaları indirmeden cerrahi güncelleme yapar.",
         "sample_prompt": "/goku-skills-update: Kurulu skill setini güncelle, kapsamı (workspace / global) sorarak ilerle.",
@@ -776,7 +776,7 @@ python .agent/skills/project-summary/scripts/summarize_project.py --mode short""
         "name": "Global Otonom Ürün Denetçisi ve 6 Şapkalı Strateji Konseyi",
         "badge": "Ürün & Konsey",
         "badge_class": "badge-accent",
-        "skills": ["feature-architect", "council", "tdd", "musgoku", "ui-polish", "frontend-design", "ui-ux-pro-max"],
+        "skills": ["feature-architect", "karpathy-guidelines", "tdd", "musgoku", "ui-polish", "frontend-design", "ui-ux-pro-max"],
         "goal": "6 Şapkalı Konsey Denetimi, Stub/404/Yetim API Tespiti & 5 Katmanlı Tamamlama",
         "description": "Herhangi bir yazılım projesini tarayarak stub ('Geliştirilme aşamasında / Coming Soon') ekranları, kırık menü linklerini, yetim backend API/DB kolonlarını ve Dashboard/Ayarlar/Profil eksiklerini bulur; engine_advisor.py ile tek veya alt ajanlı 6 uzman konseyini (PO, Arch, UX, SEO, Growth, QA) çalıştırır, Zero-Drop kapısıyla konsolide eder ve 5 katmanlı TDD dikey dilimiyle tamamlar.",
         "sample_prompt": "/feature-architect: Projedeki tüm yarım/stub sayfaları, yetim backend API'lerini ve eksikleri 6 uzman şapkasıyla incele; konsolide plan raporu hazırla.",
@@ -846,7 +846,7 @@ python .agent/skills/spec-reconciler/scripts/reconcile_scanner.py --backend <be-
         "name": "Üretim Dağıtım & Altyapı Orkestratörü",
         "badge": "DevOps & Dağıtım",
         "badge_class": "badge-primary",
-        "skills": ["deployment-architect", "production-docker-architect", "prelaunch"],
+        "skills": ["deployment-architect", "production-docker-architect", "prelaunch-audit"],
         "goal": "5 Katmanlı DEPLOYMENT_PLAN.md, Ters Proxy, Pre-deploy DB Hook & Rollback Playbook",
         "description": "VPS, PaaS, Cloud Container ve hibrit mimariler (React + Spring Boot vb.) için Nginx ters proxy, SSL, .env.production, DB migration pre-deploy hook ve acil durum rollback playbook içeren 5 katmanlı DEPLOYMENT_PLAN.md üretir.",
         "sample_prompt": "/deploy-plan: Spring Boot ve React mimarimiz için VPS üretim dağıtım planı, Nginx konfigürasyonu ve rollback playbook'u hazırla.",
@@ -901,7 +901,7 @@ python .agent/skills/musgoku/scripts/check_aviation_docs.py --strict""",
         "name": "6 Şapka Bilişsel Danışmanlık & Anti-Sycophancy Süzgeci",
         "badge": "Danışmanlık & 6 Şapka",
         "badge_class": "badge-info",
-        "skills": ["feature-architect", "council", "karpathy-guidelines", "codebase-design"],
+        "skills": ["feature-architect", "karpathy-guidelines", "codebase-design"],
         "goal": "6 Disiplinli Sentez (PO, ARCH, UX, SEO, GRW, QA) & Körleme Onaylama Karşıtı (Anti-Sycophancy) Sınama",
         "description": "Problemleri 6 disiplinin süzgecinden geçirir; yaranmacılık karşıtı 'onaylama, sına' prensibiyle varsayımları sınar; arka planda REDTEAM, 80/20, KILLCRITIC, TRUTHMODE, LINDYMODE ve ELI5 filtrelerini işleterek dolgusuz, doğrudan üretime hazır kararlar üretir.",
         "sample_prompt": "/6HAT @[docs/architecture.md]: Bu mimariyi 6 şapka merceğiyle tara ve üretim risklerini dök.",
@@ -923,6 +923,30 @@ python .agent/skills/musgoku/scripts/check_aviation_docs.py --strict""",
             }
         ],
         "category": "Planlama & Mimari"
+    },
+    {
+        "command": "/denetci",
+        "aliases": ["/denetci", "sistemimi denetle", "kurallarım şişti mi", "audit my setup", "check rule bloat"],
+        "name": "3-Kademeli Hibrit Bağımsız Denetçi (T0 → T1 → T2)",
+        "badge": "Hibrit Denetçi",
+        "badge_class": "badge-info",
+        "skills": ["denetci"],
+        "goal": "T0 Deterministik + SecondBrain (0-LLM) → T1 Opt-in Harici AI → T2 Temiz Alt Ajan İle Kanıtsız İddiaları Reddeder",
+        "description": "Çalışma düzenini, kural yaşını, token bütçesini ve ajan çıktılarını 3 kademeli ters piramit hunisiyle denetler; kanıtsız maddeleri [KANITSIZ] işaretler.",
+        "sample_prompt": "/denetci: Çalışma düzenimi, kural şişmesini, token bütçesini ve son çıktıları T0->T1->T2 hibrit denetimle gözden geçir.",
+        "protocol": "1. T0 Deterministik Kapılar + SecondBrain ➜ 2. T1 Opt-in Harici AI (yoksa sessiz FALLBACK_T2) ➜ 3. T2 Temiz Alt Ajan & 2 Satır Doğrulama ➜ 4. Kanıt Paketi & En Fazla 7 Bulgu",
+        "usage_snippet": """# Hibrit Denetim ve Token Bütçesi:
+/denetci
+python .agent/skills/musgoku/scripts/check_token_budget.py --enforce
+python .agent/skills/denetci/scripts/external_audit.py --root . --dry-run""",
+        "emergency": [
+            {
+                "symptom": "DENETCI_AI_API_KEY tanımlı değil (T1 Fallback)",
+                "cause": ".env içinde harici farklı-aile denetçi anahtarı ayarlı değil.",
+                "action": "Sistem otomatik olarak FALLBACK_T2 ile temiz bağlamlı alt ajana düşer; hata değildir."
+            }
+        ],
+        "category": "Kabul & Doğrulama"
     }
 ]
 
@@ -965,7 +989,7 @@ DOMAINS_MAP = [
         "color_var": "var(--status-info)",
         "subtle_var": "var(--status-info-subtle)",
         "border_var": "var(--status-info-border)",
-        "commands": ["/verify-last", "/verify-sprint", "/verify-prd", "/spec-reconcile", "/test-spec", "/test-spec-run", "/smoke-test"]
+        "commands": ["/verify-last", "/verify-sprint", "/verify-prd", "/denetci", "/spec-reconcile", "/test-spec", "/test-spec-run", "/smoke-test"]
     }
 ]
 
@@ -1698,134 +1722,15 @@ python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py triage --s
 python .agent/skills/test-spec-generator/scripts/check_test_spec.py --spec docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md --inventory docs/testing/test-inventory.json --state docs/testing/test-spec-state.json"""
     },
     "verify-prd": {
-        "status": "Makro Doğrulama",
+        "status": "Makro Doğrulama + Süper Prompt",
         "badge_class": "badge-info",
-        "file": "PRODUCT.md / PRD / 5-Katman Dikey Dilim",
-        "features": ["Retrospektif Sahte Bitti Avcısı", "5 Katmanlı Dikey Dilim Kanıtı", "Mock/LocalStorage Taraması", "PRD Kabul Karnesi"],
-        "detail": "Tüm proje ve PRD genelinde tamamlandı beyan edilen özelliklerin gerçekte 5 katmanının (DB, View/RPC, API, UI, Admin Formu) tam olup olmadığını bağımsız denetler.",
-        "sample_prompt": "/verify-prd: Son tamamlanan özelliğin kabul kriterlerini, 5 katman dikey dilim bütünlüğünü ve regression risklerini bağımsız denetle.",
-        "config_snippet": """# Makro PRD Doğrulama Tetikleme:
-/verify-prd"""
-    },
-    "fix-bug": {
-        "status": "Kırmızı Döngü Orkestratörü",
-        "badge_class": "badge-warning",
-        "file": "diagnosing-bugs → musgoku → karpathy",
-        "features": ["Önce Kırmızı Kanıt Döngüsü", "3 Hipotez & İzolasyon", "Cerrahi Onarım", "Regresyon Testi"],
-        "detail": "Hata ayıklama orkestratörü; kod değiştirmeden önce hatayı kanıtlayan kırmızı geri bildirim döngüsü kurar, kök nedeni onarır ve regresyon testi ekler.",
-        "sample_prompt": "/fix-bug: Çöken endpoint için önce kırmızı geri bildirim döngüsü kur, 3 hipotez üret ve cerrahi düzeltme yap.",
-        "config_snippet": """# Hata Teşhis ve Onarım Komutu:
-/fix-bug <hata mesajı veya senaryo>"""
-    },
-    "check-security": {
-        "status": "Güvenlik Orkestratörü",
-        "badge_class": "badge-danger",
-        "file": "security-audit + Public Form Kalkanı",
-        "features": [
-            "6 Çekirdek Güvenlik Sütunu (RLS, Storage, Spend Cap, Red-Team)",
-            "20 Maddelik Uygulama Güvenliği (S1-S20 security_checker.py)",
-            "Public Form 6-Katman Kalkanı (Turnstile, Rate-limit, Blind Insert)",
-            "Yetki Aşımı & Kiracı İzolasyonu (RLS / IDOR / BOLA)",
-            "Secret & Env Sızıntı Taraması (VITE_/NEXT_PUBLIC_ Blockers)",
-            "Güvenlik Başlıkları & CORS Canlı Testi (HSTS, CSP, X-Frame)"
-        ],
-        "detail": "OWASP güvenlik denetimi, 6 Çekirdek Güvenlik Sütunu (DB RLS, Server Keys, Private Storage Bucket, Rate Limit & AI Spend Cap, Yasal Sayfalar & A11y, AI Red-Team) ve 20 Maddelik Uygulama Güvenliği Kontrol Listesini (S1-S20: API Keys, Env, Admin Routes, Auth, RBAC, Form Sanitization, XSS, Rate Limit, API, CORS, Headers, Debug Mode, CVE Deps, Unused Pkgs, Exposed Files, Secure DB, Argon2id/bcrypt Hashing, Git Leaks, Full Audit, Zero-Mistake) doğrulayan orkestratör.",
-        "sample_prompt": "/check-security: 6 çekirdek güvenlik sütununu ve 20 maddelik mekanik güvenlik kontrol listesini derinlemesine tara.",
-        "config_snippet": """# 1. 20 Maddelik Hızlı Uygulama Güvenliği Taraması (S1-S20):
-python .agent/skills/prelaunch-audit/scripts/security_checker.py --dir .
-
-# Canlı URL Güvenlik Başlıkları ve Reflected CORS Denetimi:
-python .agent/skills/prelaunch-audit/scripts/security_checker.py --dir . --url https://app.example.com
-
-# 2. Tam Güvenlik Denetimi & Çok Ajanlı Zafiyet Avcılığı:
-/check-security
-node .agent/skills/security-audit/scripts/validate-findings.cjs""",
-        "cli_cmd": "python .agent/skills/prelaunch-audit/scripts/security_checker.py --dir ."
-    },
-    "council": {
-        "status": "Konsey Orkestratörü",
-        "badge_class": "badge-info",
-        "file": "council_ranker.py + docs/adr/",
-        "features": ["Stage 1: Anonim Öneriler", "Stage 2: Kör Hakemlik", "Stage 3: Borda Sentezi", "Otomatik ADR Kaydı"],
-        "detail": "Üç aşamalı LLM konseyi ve kör hakemlik orkestratörü; mimari ikilemlerde alternatif üretip Borda skoruyla sentezler ve docs/adr/ altında karar kaydı üretir.",
-        "sample_prompt": "/council: Mimari ikilem için 3 alternatifli kör hakemlik konseyi topla, Borda puanı hesapla ve ADR kaydı çıkar.",
-        "config_snippet": """# Konsey Hakemliği ve Borda Hesaplayıcı:
-/council <mimari ikilem>
-python .agent/skills/karpathy-guidelines/scripts/council_ranker.py --sample"""
-    },
-    "seo-apply": {
-        "status": "SEO & GEO Orkestratörü",
-        "badge_class": "badge-accent",
-        "file": "seo_checker.py + JSON-LD + /llms.txt",
-        "features": ["Meta & OpenGraph Enjeksiyonu", "JSON-LD Schema.org", "AI Crawler robots.txt & llms.txt", "seo_checker.py --strict"],
-        "detail": "Uçtan uca SEO, yapay zeka arama motoru optimizasyonu (GEO) ve yapısal veri orkestratörü; meta etiketleri, OpenGraph, JSON-LD ve llms.txt kurup mekanik kapıyla doğrular.",
-        "sample_prompt": "/seo-apply: Sitemiz için JSON-LD şemaları, OpenGraph etiketleri, robots.txt ve llms.txt dosyalarını kur ve doğrula.",
-        "config_snippet": """# Uçtan Uca SEO Kurulumu ve Kapı Doğrulaması:
-/seo-apply
-python .agent/skills/seo-growth/scripts/seo_checker.py --strict"""
-    },
-    "commitx": {
-        "status": "Otonom Yayın",
-        "badge_class": "badge-success",
-        "file": "git-release-workflow (Semver + Push)",
-        "features": ["Peşin Kullanıcı Yetkisi", "Otomatik Kapı Doğrulaması", "Semantik Tag (vX.Y.Z)", "Kesintisiz Commit & Push"],
-        "detail": "Peşin kullanıcı yetkisiyle kesintisiz otonom sürüm yayını orkestratörü; doğrulama kapılarını çalıştırıp semantik sürüm artışı, commit, tag ve push adımlarını tek seferde tamamlar.",
-        "sample_prompt": "commitx: Değişiklikleri doğrula, semantik tag artır ve uzak depoya push et.",
-        "config_snippet": """# Peşin Yetkili Sürüm Yayını:
-commitx
-/commitx"""
-    },
-    "gs-update": {
-        "status": "Cerrahi Güncelleyici",
-        "badge_class": "badge-info",
-        "file": "npx goku-dev-skills update",
-        "features": ["Workspace & Global Kapsamı", "Sıfır-Şişkinlik (Zero-Bloat)", "Proje Kuralı Koruması", "--check Dry-Run Önizleme", "--remote GitHub Senkronu"],
-        "detail": "Sıfır şişkinlik ve proje kuralı korumalı cerrahi skill seti güncelleme orkestratörü; kullanıcıya workspace veya global kapsamını sorarak kurulu olmayan skill indirmeden dağıtımı günceller.",
-        "sample_prompt": "/goku-skills-update: Kurulu skill setini güncelle, kapsamı (workspace / global) sorarak ilerle.",
-        "config_snippet": """# Cerrahi Skill Seti Güncelleme Komutları:
-npx goku-dev-skills update --check
-npx goku-dev-skills update
-npx goku-dev-skills update --remote"""
-    },
-    "prelaunch": {
-        "status": "Canlıya Alma Orkestratörü",
-        "badge_class": "badge-success",
-        "file": "PRELAUNCH-REPORT.md (GO / NO-GO)",
-        "features": ["20 Çekirdek Madde", "KVKK & Consent Mode v2", "Ham HTML SEO", "WCAG 2.2 AA Axe"],
-        "detail": "Yirmi maddelik canlıya alma denetimi ve GO/NO-GO karar orkestratörü; KVKK, Consent Mode v2, ham HTML SEO ve erişilebilirliği doğrulayıp raporlar.",
-        "sample_prompt": "/prelaunch: Sitemizi yayına almaya hazır mıyız? 20 maddelik çekirdek denetimi ve yasal onay mekanizmalarını doğrula.",
-        "config_snippet": """# Canlıya Alma Denetimi:
-/prelaunch
-python .agent/skills/prelaunch-audit/scripts/prelaunch_checker.py --dir ."""
-    },
-    "test-spec-run": {
-        "status": "Otonom TestSprite Döngüsü",
-        "badge_class": "badge-info",
-        "file": "testsprite_bridge.py + test_spec_tracker.py",
-        "cli_cmd": "python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --spec docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md --state docs/testing/test-spec-state.json --plan testsprite_tests/testsprite_frontend_test_plan.json --json",
-        "features": ["Sıfır Tarama Delta Koşumu", "4 Sınıflı Kök Neden Triajı (ENV/NON_UI/FE/BE_PEER)", "Otonom fix-bug & Kardeş Repo Müdahalesi", "Kredi Korumalı --scenarios Re-Run (Maks 2 Tur)"],
-        "detail": "Mevcut test-spec-generator çıktılarını tekrar taramadan TestSprite MCP ile koşar, FAIL bulgularını sınıflandırıp frontend ve kardeş backend repoda otonom fix-bug yürütür, NON_UI_OBSERVABLE senaryoları yerel testle record eder ve onarılanları hedefli re-run yapar (--no-fix opt-out).",
-        "sample_prompt": "/test-spec-run: Mevcut test-spec-generator çıktılarını TestSprite MCP ile koş, FAIL bulgularını otonom onar ve defteri güncelle.",
-        "config_snippet": """# 1. Mevcut delta senaryolarını TestSprite planına çevir (tarama yok):
-python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --spec docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md --state docs/testing/test-spec-state.json --plan testsprite_tests/testsprite_frontend_test_plan.json --json
-
-# 2. TestSprite koşumu sonrası state defterini mühürle & kök neden sınıfına göre triaj et:
-python .agent/skills/test-spec-generator/scripts/test_spec_tracker.py record --state docs/testing/test-spec-state.json --import-testsprite testsprite_tests/tmp/test_results.json --runner testsprite
-python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py triage --state docs/testing/test-spec-state.json --inventory docs/testing/test-inventory.json --report testsprite_tests/tmp/test_results.json --json
-
-# 3. Otonom onarım sonrası yalnızca onarılan alt kümeyi hedefli yeniden planla:
-python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --spec docs/testing/<SLUG>_ACCEPTANCE_TEST_SPEC.md --state docs/testing/test-spec-state.json --plan testsprite_tests/testsprite_frontend_test_plan.json --scenarios SC-ADM-02,SC-ADM-04 --json"""
-    },
-    "prelaunch-update": {
-        "status": "Mevzuat Senkronu",
-        "badge_class": "badge-warning",
-        "file": "prelaunch_updater.py",
-        "features": ["KVKK İdari Para Cezası Senkronu", "7499 s. Kanun Bildirim Sınırları", "Reklam Kurulu 28/B", "AI Bot Kuralları"],
-        "detail": "Mevzuat idari para cezaları ve platform kuralları dinamik senkron orkestratörü; resmi kaynakları tarayarak prelaunch-audit referans maddelerini günceller.",
-        "sample_prompt": "/prelaunch-update: Güncel KVKK ve GDPR idari para cezalarını resmi tebliğlerden sorgula ve dokümanları güncelle.",
-        "config_snippet": """# Mevzuat Tazelik Kontrolü:
-/prelaunch-update
-python .agent/skills/prelaunch-audit/scripts/prelaunch_updater.py --check"""
+        "file": "PRODUCT.md / PRD / 5-Katman + 5-Boyut",
+        "features": ["Retrospektif Sahte Bitti Avcısı", "5 Katmanlı Dikey Dilim Kanıtı", "5-Boyutlu Süper Prompt (Faz 6)", "Kapsayıcı Bulgu & Müdahale Menüsü"],
+        "detail": "Tüm proje ve PRD genelinde tamamlandı beyan edilen özelliklerin 5 katmanını doğrular; en sonunda Teknoloji, Optimizasyon, Mimari, Kullanım Pratiği ve Gerçek Sonuç Dönmesi açısından Süper Prompt incelemesi koşar.",
+        "sample_prompt": "/verify-prd: Tüm projeyi 5 katmanlı dikey dilim, Spec Drift, sahte bitti ve 5-boyutlu Süper Prompt ile denetle.",
+        "config_snippet": """# Makro PRD Doğrulama & Faz 6 Süper Prompt:
+/verify-prd
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-prompt"""
     }
 }
 
@@ -1874,16 +1779,7 @@ SAMPLE_PROMPTS = {
 
     "review-prd": "/review-prd: Elimdeki PRD'yi bu projeye göre 6 şapka, council Borda ve 5 katman fizibiliteyle tek raporda değerlendir.",
     "test-spec-generator": "/test-spec: Tüm projeyi (kod + doküman) inceleyip tek bir dosyada Gherkin senaryoları ve Acceptance Criteria çıkar.",
-    "test-spec-run": "/test-spec-run: Mevcut test-spec-generator çıktılarını TestSprite MCP ile koş, FAIL bulgularını otonom onar ve hedefli re-run yap.",
-    "verify-prd": "/verify-prd: Son tamamlanan özelliğin kabul kriterlerini, 5 katman dikey dilim bütünlüğünü ve regression risklerini bağımsız denetle.",
-    "check-security": "/check-security: Sistem genelinde yetki aşımı, public form abuse riskleri ve env sızıntılarını derinlemesine tara.",
-    "fix-bug": "/fix-bug: Çöken endpoint için önce kırmızı geri bildirim döngüsü kur, 3 hipotez üret ve cerrahi düzeltme yap.",
-    "council": "/council: Mimari ikilem için 3 alternatifli kör hakemlik konseyi topla, Borda puanı hesapla ve ADR kaydı çıkar.",
-    "prelaunch": "/prelaunch: Sitemizi yayına almaya hazır mıyız? 20 maddelik çekirdek denetimi ve yasal onay mekanizmalarını doğrula.",
-    "prelaunch-update": "/prelaunch-update: Güncel KVKK ve GDPR idari para cezalarını resmi tebliğlerden sorgula ve dokümanları güncelle.",
-    "seo-apply": "/seo-apply: Sitemiz için JSON-LD şemaları, OpenGraph etiketleri, robots.txt ve llms.txt dosyalarını kur ve doğrula.",
-    "commitx": "commitx: Değişiklikleri doğrula, semantik tag artır ve uzak depoya push et.",
-    "gs-update": "/goku-skills-update: Kurulu skill setini güncelle, kapsamı (workspace / global) sorarak ilerle.",
+    "verify-prd": "/verify-prd: Tüm projeyi 5 katmanlı dikey dilim, Spec Drift, sahte bitti ve 5-boyutlu Süper Prompt ile denetle.",
     "ui-polish": "/ui-polish --skeleton: Kart bileşenine geometry-matched skeleton kasetini entegre et; 16 kilitli temayla arayüzü parlat ve W4 spinner slop denetimini doğrula.",
     "ui-toast": "/ui-toast --warning --top-left: Sileo yay fiziği toast bildirim motorunu ve konumlandırmasını entegre et.",
     "plan": "/plan: Karmaşık geliştirme için TDD dikiş noktası ve 5 katmanlı dilim içeren mimari plan hazırla.",
@@ -1975,7 +1871,7 @@ def parse_skill_md(skill_path: Path) -> dict:
         search_keywords.extend(lc.get("aliases", []))
     if "features" in cfg:
         search_keywords.extend(cfg["features"])
-    if name == "check-security":
+    if name == "security-audit":
         search_keywords.extend([
             "6 çekirdek güvenlik sütunu", "rls", "row level security", "database lock",
             "server keys", "storage bucket", "cap requests spend", "ai key rate limit",

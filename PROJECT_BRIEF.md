@@ -28,7 +28,7 @@ related_docs:
 
 ## 1. Teknoloji Yığını & Altyapı
 - **Proje Adı / Slug:** skillSetWorks (`skillSetWorks`)
-- **Paket / Sürüm:** `goku-dev-skills` v1.62.0 (`package.json`)
+- **Paket / Sürüm:** `goku-dev-skills` v1.62.3 (`package.json`)
 - **Birincil Dil:** Python 3.11 / Node.js 18+ / Markdown
 - **Frameworkler & Kütüphaneler:** Python `unittest`, `pytest`, `pytest-cov`, `argparse`, Node.js CLI runtime
 - **Veritabanı / Altyapı:** Yok (Uygulama kodu içermez; kural, skill ve dağıtım motorudur)
@@ -85,4 +85,4 @@ related_docs:
 
 ## 5. Yaşatma & Operasyonel Döngü
 - **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `check_token_budget.py`, `check_excuse_comments.py`, `check_feature_map.py`, `external_audit.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`
-- **Son Başarılı Doğrulama:** 2026-12-15 · `GSW-FEAT-032` Token Diyeti & 3-Kademeli Hibrit Denetçi (45 skill, her-tur sabit bağlam −25%+, kurallar −42%, vurgu −69%) · `run_all_gates.py --self-check` 0 FAIL · Skill kataloğu (45 skill, 25 slash komutu) PASS
+- **Son Başarılı Doğrulama:** 2026-12-17 · `GSW-FEAT-032` & `/verify-prd` 5-Boyutlu Süper Prompt Faz 6 + 11-Bulgu Onarımı (45 skill, 26 slash komutu) · `run_all_gates.py --self-check` 0 FAIL · Skill kataloğu (45 skill, 26 slash komutu) PASS
