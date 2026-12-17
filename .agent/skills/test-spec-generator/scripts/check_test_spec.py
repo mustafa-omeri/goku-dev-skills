@@ -393,11 +393,101 @@ def validate_test_spec(
     }
 
 
+def validate_capability_coverage(
+    graph_path: Path | str,
+    *,
+    specs_dir: Path | str | None = None,
+    testunex_report_path: Path | str | None = None,
+    threshold: float = 0.90,
+) -> dict[str, Any]:
+    """Completeness & Mathematical Edge Coverage Gate over `docs/app-map.graph.json`."""
+    gp = Path(graph_path)
+    errors: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    if not gp.is_file():
+        _add_issue(errors, "E_MISSING_APP_MAP_GRAPH", f"Graph IR bulunamadı: {gp}")
+        return {"status": "FAIL", "errors": errors, "warnings": warnings, "metrics": {}}
+
+    graph = json.loads(_read_text(gp))
+    edges = graph.get("edges", [])
+    orphans = graph.get("orphans", [])
+
+    # Collect feature text corpus from specs/capabilities/**/*.feature
+    corpus = ""
+    if specs_dir and Path(specs_dir).is_dir():
+        for fp in sorted(Path(specs_dir).rglob("*.feature")):
+            corpus += "\n" + _read_text(fp)
+
+    # Check P0 flows for negative/edge scenarios (reject happy-path-only)
+    happy_only_flows: list[str] = []
+    if specs_dir and Path(specs_dir).is_dir():
+        for fp in sorted(Path(specs_dir).rglob("*.feature")):
+            txt = _read_text(fp)
+            if "@p0" in txt.lower() and not any(
+                tag in txt.lower() for tag in ("@edge-case", "@negative", "@security", "@validation", "401", "403", "422", "500")
+            ):
+                happy_only_flows.append(fp.name)
+
+    uncovered_edges: list[str] = []
+    total_branches = 0
+    covered_branches = 0
+    report_uncovered: set[str] = set()
+    if testunex_report_path and Path(testunex_report_path).is_file():
+        rep = json.loads(_read_text(Path(testunex_report_path)))
+        for ue in rep.get("coverage_and_drift", {}).get("uncoveredEdges", []):
+            if ue.get("edgeId"):
+                report_uncovered.add(str(ue["edgeId"]))
+
+    for e in edges:
+        eid = str(e.get("id", ""))
+        outcomes = e.get("outcomes") or [{}]
+        total_branches += max(1, len(outcomes))
+        ver = e.get("verificationStatus", "untested")
+        api_info = e.get("api") or {}
+        api_sig = f"{api_info.get('method', '')} {api_info.get('path', '')}".strip()
+        covered_in_spec = bool(corpus and ((eid and eid in corpus) or (api_sig and api_sig in corpus)))
+        if ver == "covered" or (ver == "untested" and covered_in_spec and eid not in report_uncovered):
+            covered_branches += max(1, len(outcomes))
+        else:
+            uncovered_edges.append(eid)
+
+    ratio = (covered_branches / total_branches) if total_branches else 1.0
+    if orphans:
+        _add_issue(errors, "E_UNTRACKED_SURFACE", f"{len(orphans)} yetim/kapsanmayan yüzey tespit edildi.")
+    if happy_only_flows:
+        _add_issue(errors, "E_HAPPY_PATH_ONLY", f"P0 akışlarda negatif/kenar senaryo eksik: {', '.join(happy_only_flows[:5])}")
+    if ratio < threshold and total_branches > 0:
+        _add_issue(
+            errors,
+            "E_EDGE_COVERAGE_BELOW_THRESHOLD",
+            f"Graf kenar/dal kapsama oranı {ratio:.1%} < {threshold:.0%} ({len(uncovered_edges)} kapsanmayan kenar).",
+        )
+
+    return {
+        "status": "FAIL" if errors else "PASS",
+        "errors": errors,
+        "warnings": warnings,
+        "metrics": {
+            "total_edges": len(edges),
+            "total_branches": total_branches,
+            "covered_branches": covered_branches,
+            "edge_coverage_ratio": round(ratio, 4),
+            "uncovered_edges": uncovered_edges[:20],
+            "orphans_count": len(orphans),
+            "happy_path_only_flows": happy_only_flows,
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Tek dosya ACCEPTANCE_TEST_SPEC.md kapsama, Gherkin ve state kapısı."
+        description="Tek dosya ACCEPTANCE_TEST_SPEC.md ve app-map.graph.json kapsama, Gherkin ve state kapısı."
     )
-    parser.add_argument("--spec", required=True, help="Doğrulanacak test spesifikasyonu (.md) yolu")
+    parser.add_argument("--spec", default="", help="Doğrulanacak test spesifikasyonu (.md) yolu")
+    parser.add_argument("--graph", default="", help="app-map.graph.json yolu (Edge Coverage Gate)")
+    parser.add_argument("--capability-dir", default="specs/capabilities", help="Kanonik .feature klasörü")
+    parser.add_argument("--testunex-report", default="", help="Opsiyonel testunex-report.json yolu")
+    parser.add_argument("--threshold", type=float, default=0.90, help="Minimum kenar kapsama eşiği")
     parser.add_argument("--inventory", default="", help="test_spec_scanner.py tarafından üretilen JSON dosyası")
     parser.add_argument("--state", default="", help="test-spec-state.json defteri yolu")
     parser.add_argument("--sb-advisory", default="", help="Second Brain QA danışma özeti (docs/testing/sb-advisory.json) yolu")
@@ -406,6 +496,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ignore-route", action="append", default=[], help="Hariç tutulacak rota/prefix")
     parser.add_argument("--json", action="store_true", help="JSON çıktısı ver")
     args = parser.parse_args(argv)
+
+    if args.graph and not args.spec:
+        gres = validate_capability_coverage(
+            args.graph,
+            specs_dir=args.capability_dir,
+            testunex_report_path=args.testunex_report or None,
+            threshold=args.threshold,
+        )
+        if args.json:
+            print(json.dumps(gres, ensure_ascii=False, indent=2))
+        else:
+            print(f"[{gres['status']}] Edge Coverage: {gres['metrics'].get('edge_coverage_ratio', 0):.1%}")
+            for e in gres["errors"]:
+                print(f"  ERROR {e['code']}: {e['message']}")
+        return 0 if gres["status"] == "PASS" else 1
+
+    if not args.spec:
+        print("[FAIL] --spec veya --graph parametresi gerekli.", file=sys.stderr)
+        return 2
 
     inv: dict[str, Any] | None = None
     if args.inventory:

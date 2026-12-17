@@ -1,0 +1,74 @@
+# Testunex Konfigürasyon Şablonu (Proje Bağımsız)
+# Dosya adı: testunex.yaml (testunex.config.yaml alias olarak da desteklenir)
+
+projectName: "ornek-proje"
+targetUrl: "http://localhost:3000"
+proxyPrefix: "/api"
+
+roe:
+  engagementName: "local-e2e-security"
+  authorizationReference: "self-owned-project"
+  allowedHosts:
+    - "localhost"
+    - "127.0.0.1"
+    - "*.staging.local"
+  allowMutations: false
+  allowProductionTarget: false
+  excludedPaths:
+    - "/admin/delete"
+    - "/billing/charge"
+
+allowedHostPatterns:
+  - "localhost"
+  - "127.0.0.1"
+  - "*.staging.local"
+
+authProbe:
+  probeEndpoint: "/api/auth/me"
+  logoutTriggerSelector: "[data-testid='btn-logout']"
+  logoutConfirmSelector: "[data-testid='btn-confirm-logout']"
+  loginRedirectPattern: "/login"
+  storageKeysToClear:
+    - "access_token"
+    - "refresh_token"
+    - "user_session"
+
+deadControlProbe:
+  enabled: true
+  settleMs: 600
+  networkSettleMaxMs: 3000
+  retryOnceOnSilent: true
+  destructivePatterns:
+    - "Sil"
+    - "Delete"
+    - "Hesabı Kapat"
+    - "Çıkış"
+    - "Logout"
+    - "Öde"
+
+verification:
+  mode: "none" # none | hook | readonly_sql
+  hook:
+    basePath: "/_testunex"
+    secretEnvVar: "TESTUNEX_HOOK_SECRET"
+  readonlySql:
+    driver: "postgres" # postgres | mysql | sqlite
+    connectionEnvVar: "TESTUNEX_RO_DATABASE_URL"
+    queries:
+      active_user_sessions: "SELECT COUNT(*) AS cnt FROM sessions WHERE user_id = $1 AND revoked_at IS NULL"
+      item_soft_deleted: "SELECT deleted_at FROM items WHERE id = $1"
+
+uat:
+  enabled: true
+  maxRoutes: 25
+  maxControlsPerRoute: 40
+  testModals: true
+  testCrud: "auto"
+  testApiContracts: true
+
+uxAudit:
+  enabled: true
+  viewports:
+    - "desktop"
+    - "mobile"
+  vision: "off"

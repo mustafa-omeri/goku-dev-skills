@@ -262,3 +262,228 @@ def build_knowledge_graph(
             )
 
     return kg, graph_facts
+
+
+def _slug_flow_id(domain: str, idx: int) -> str:
+    prefix = "".join(c for c in domain.upper() if c.isalnum())[:4] or "CAP"
+    return f"{prefix}-{idx:02d}"
+
+
+def export_app_map_graph(
+    kg: KnowledgeGraph,
+    profile: ProjectProfile,
+    shared_state: dict[str, Any],
+    project_slug: str = "",
+) -> dict[str, Any]:
+    """Deterministically project KnowledgeGraph + analyzer shared_state into `app-map/graph@1`."""
+    from datetime import datetime, timezone
+
+    fe_state = shared_state.get("frontend", {})
+    be_state = shared_state.get("backend", {})
+    routes = fe_state.get("declared_routes", [])
+    route_role_map = fe_state.get("route_role_map", {})
+    modals = fe_state.get("modals", [])
+    forms = fe_state.get("forms", [])
+    controls = fe_state.get("controls", [])
+    http_calls = fe_state.get("http_calls", [])
+    ui_signals = fe_state.get("ui_states_signals", {})
+    endpoints = be_state.get("endpoints", [])
+
+    nodes_out: list[dict[str, Any]] = []
+    edges_out: list[dict[str, Any]] = []
+    orphans_out: list[dict[str, Any]] = []
+    seen_node_ids: set[str] = set()
+    seen_edge_ids: set[str] = set()
+
+    def _add_node(obj: dict[str, Any]) -> None:
+        if obj["id"] not in seen_node_ids:
+            seen_node_ids.add(obj["id"])
+            nodes_out.append(obj)
+
+    def _add_edge(obj: dict[str, Any]) -> None:
+        if obj["id"] not in seen_edge_ids:
+            seen_edge_ids.add(obj["id"])
+            edges_out.append(obj)
+
+    flow_counter_by_domain: dict[str, int] = {}
+
+    def _next_flow_id(domain: str) -> str:
+        flow_counter_by_domain[domain] = flow_counter_by_domain.get(domain, 0) + 1
+        return _slug_flow_id(domain, flow_counter_by_domain[domain])
+
+    route_to_flow: dict[str, str] = {}
+    for rpath in sorted(routes):
+        domain = (rpath.strip("/").split("/")[0] or "root").lower()
+        fid = _next_flow_id(domain)
+        route_to_flow[rpath] = fid
+        roles = route_role_map.get(rpath.strip("/") or "/", {}).get("roles", [])
+        is_auth = bool(roles) or not any(tok in rpath.lower() for tok in ("login", "register", "signup", "forgot", "public"))
+        _add_node(
+            {
+                "id": f"page:{rpath}",
+                "type": "route",
+                "flowId": fid,
+                "domain": domain,
+                "path": rpath,
+                "authRequired": is_auth,
+                "allowedRoles": roles,
+                "requiredUiStates": ["loading", "empty", "populated", "error", "responsive_390px"],
+                "origin": "static",
+            }
+        )
+
+    # Map files to route node IDs via KG Route->renders->Screen/Component
+    file_to_route: dict[str, str] = {}
+    for edge in kg.edges:
+        if edge.kind == "renders" and edge.source.startswith("Route:"):
+            rpath = edge.source[len("Route:") :]
+            tgt = kg.nodes.get(edge.target)
+            if tgt and tgt.file:
+                file_to_route[tgt.file] = f"page:{rpath}"
+
+    # Modal nodes + open_modal edges
+    for m in modals:
+        mfile = m.get("file", "")
+        parent_route = file_to_route.get(mfile, f"page:{routes[0]}" if routes else "page:/")
+        domain = mfile.split("/")[-2].lower() if "/" in mfile else "ui"
+        if domain == "components" and mfile.count("/") >= 2:
+            domain = mfile.split("/")[-3].lower()
+        mid = f"modal:{m['name'].lower()}-{m.get('line', 1)}"
+        parent_node_obj = next((n for n in nodes_out if n["id"] == parent_route), None)
+        fid = (
+            parent_node_obj["flowId"]
+            if parent_node_obj and parent_node_obj.get("domain") == domain
+            else _next_flow_id(domain)
+        )
+        _add_node(
+            {
+                "id": mid,
+                "type": "modal",
+                "flowId": fid,
+                "domain": domain,
+                "title": m["name"],
+                "parentNode": parent_route,
+                "resetOnClose": True,
+                "closeTriggers": ["key:Escape", "click:backdrop"],
+                "selector": f"[data-testid='{m['testid']}']" if m.get("testid") else None,
+                "origin": "static",
+                "sourceRef": f"{mfile}:{m.get('line', 1)}",
+            }
+        )
+        _add_edge(
+            {
+                "id": f"edge:open-{mid}",
+                "flowId": fid,
+                "from": parent_route,
+                "to": mid,
+                "edgeType": "open_modal",
+                "allowedRoles": [],
+                "trigger": {
+                    "type": "click",
+                    "selector": f"[data-testid='{m['testid']}']" if m.get("testid") else None,
+                    "label": m["name"],
+                    "destructive": False,
+                },
+                "outcomes": [{"condition": "modal_opened", "to": mid, "expectedSignals": ["dom:modal-visible"]}],
+                "origin": "static",
+                "sourceRef": f"{mfile}:{m.get('line', 1)}",
+                "verificationStatus": "untested",
+            }
+        )
+
+    # Controls -> navigate / action edges
+    for idx, c in enumerate(controls):
+        cfile = c.get("file", "")
+        from_node = file_to_route.get(cfile, f"page:{routes[0]}" if routes else "page:/")
+        parent_node_obj = next((n for n in nodes_out if n["id"] == from_node), None)
+        fid = parent_node_obj["flowId"] if parent_node_obj else "UI-01"
+        _add_edge(
+            {
+                "id": f"edge:ctrl-{idx+1}-{c.get('line', 1)}",
+                "flowId": fid,
+                "from": from_node,
+                "edgeType": "logout_chain" if "logout" in c.get("label", "").lower() or "çıkış" in c.get("label", "").lower() else "navigate",
+                "allowedRoles": [],
+                "trigger": {
+                    "type": "click",
+                    "selector": c.get("selector"),
+                    "label": c.get("label"),
+                    "destructive": bool(c.get("destructive")),
+                },
+                "outcomes": [{"condition": "control_alive", "expectedSignals": ["dom:mutation_or_nav_or_network"]}],
+                "origin": "static",
+                "sourceRef": f"{cfile}:{c.get('line', 1)}",
+                "verificationStatus": "untested",
+            }
+        )
+
+    # Forms & HTTP calls -> submit/api_call edges with 2xx/422/500 outcomes
+    matched_ep_keys: set[tuple[str, str]] = set()
+    module_flow_ids: dict[str, str] = {}
+    for call in http_calls:
+        key = (call["method"], call["normalized_path"])
+        matched_ep_keys.add(key)
+        cfile = call.get("file", "")
+        from_node = file_to_route.get(cfile, f"page:{routes[0]}" if routes else "page:/")
+        parent_node_obj = next((n for n in nodes_out if n["id"] == from_node), None)
+        cparts = [p.lower() for p in cfile.replace("\\", "/").split("/") if p]
+        if "modules" in cparts and cparts.index("modules") + 1 < len(cparts):
+            domain = cparts[cparts.index("modules") + 1]
+        elif call["normalized_path"].startswith("/rest/v1/rpc/") and len(cparts) >= 2:
+            domain = cparts[-2]
+        else:
+            domain = call["normalized_path"].strip("/").split("/")[0] or "api"
+        if parent_node_obj and parent_node_obj.get("domain") == domain:
+            fid = parent_node_obj["flowId"]
+        else:
+            fid = module_flow_ids.setdefault(domain, _next_flow_id(domain))
+        is_mut = call["method"] in {"POST", "PUT", "PATCH", "DELETE"}
+        outcomes: list[dict[str, Any]] = [
+            {
+                "condition": "valid_request",
+                "httpStatus": 201 if call["method"] == "POST" else 200,
+                "to": from_node,
+                "expectedSignals": ["network:2xx"],
+                **({"persistenceCheck": {"hardReload": True, "readBackApi": f"GET {call['raw_path']}"}} if is_mut else {}),
+            }
+        ]
+        if is_mut:
+            outcomes.append({"condition": "invalid_payload", "httpStatus": 422, "to": from_node, "expectedSignals": ["dom:inline-validation-error"]})
+            outcomes.append({"condition": "server_error", "httpStatus": 500, "to": from_node, "expectedSignals": ["dom:error-toast", "no_white_screen"]})
+        _add_edge(
+            {
+                "id": f"edge:api-{call['method'].lower()}-{call['normalized_path'].strip('/').replace('/', '-')}-{call.get('line', 1)}",
+                "flowId": fid,
+                "domain": domain,
+                "from": from_node,
+                "to": from_node,
+                "edgeType": "submit" if is_mut else "api_call",
+                "allowedRoles": [],
+                "guards": ["prevent_double_submit"] if is_mut else [],
+                "api": {"method": call["method"], "path": call["raw_path"], "requestFields": []},
+                "outcomes": outcomes,
+                "origin": "static",
+                "sourceRef": f"{cfile}:{call.get('line', 1)}",
+                "verificationStatus": "untested",
+            }
+        )
+
+    # Orphan backend endpoints (not triggered by any UI HttpCall)
+    for ep in endpoints:
+        if (ep["method"], ep["normalized_path"]) not in matched_ep_keys:
+            orphans_out.append(
+                {
+                    "type": "endpoint_without_ui_edge",
+                    "target": f"{ep['method']} {ep['path']}",
+                    "sourceRef": f"{ep.get('rel_file', ep.get('file', ''))}:{ep.get('line', 1)}",
+                }
+            )
+
+    return {
+        "schemaVersion": "app-map/graph@1",
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "projectSlug": project_slug or profile.root.name,
+        "nodes": nodes_out,
+        "edges": edges_out,
+        "orphans": orphans_out,
+    }

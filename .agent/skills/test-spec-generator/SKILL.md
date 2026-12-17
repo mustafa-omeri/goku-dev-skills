@@ -33,10 +33,11 @@ Her çalıştırmada önce artımlı takip motoru koşturulur:
 # Mevcut test-spec-state.json varsa Major vs Minor fark analizi (Fast-path SHA-256 + KG impact):
 python .agent/skills/test-spec-generator/scripts/test_spec_tracker.py plan --root . --state docs/testing/test-spec-state.json --json
 
-# Tam envanter çıktısı gerekirse (ilk kurulum / --peer / --focus):
-python .agent/skills/test-spec-generator/scripts/test_spec_scanner.py --root . --json --out docs/testing/test-inventory.json
+# Tam envanter + Graph IR (app-map.graph.json + CAPABILITY_MAP.md + Mermaid .mmd):
+python .agent/skills/test-spec-generator/scripts/test_spec_scanner.py --root . --emit-graph --json --out docs/testing/test-inventory.json
+python .agent/skills/test-spec-generator/scripts/check_test_spec.py --graph docs/app-map.graph.json --capability-dir specs/capabilities --threshold 0.90
 ```
-*(Ayrı backend/frontend deposu varsa `--peer <kardeş-repo-yolu>`, zorla modül güncellemek için `--force-module <mod>` eklenir).*
+*(Ayrı backend/frontend deposu varsa `--peer <kardeş-repo-yolu>`, zorla modül güncellemek için `--force-module <mod>` eklenir. `testunex_bootstrap_and_run` / `testunex_scan_and_generate` çağrısında `docs/testing/sb-advisory.json` zaten varsa çift çağrıyı önlemek için `useSecondBrain: false` geçirilir).*
 
 **Sınıflandırma Kuralları (Sıfır Gereksiz Yeniden Üretim):**
 - **`NO_OP` / `UNCHANGED` (`SKIP`):** Dosyaların `raw_hash` değeri değişmediyse tarama atlanır; mevcut senaryolar ve `PASS` referansları aynen korunur.

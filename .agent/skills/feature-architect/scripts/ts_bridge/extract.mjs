@@ -35,7 +35,13 @@ const result = {
   http_calls: [],
   dead_controls: [],
   hardcoded_arrays: [],
+  modals: [],
+  forms: [],
+  controls: [],
 };
+
+const MODAL_TAG_RE = /(?:Dialog|Modal|AlertDialog|Drawer|Sheet|Popup)$/;
+const CONTROL_TAG_RE = /^(?:button|Button|IconButton|DropdownMenuItem|MenuItem|Tab|a)$/;
 
 function lineOf(sf, pos) {
   return sf.getLineAndCharacterOfPosition(pos).line + 1;
@@ -54,7 +60,8 @@ for (const relFile of files) {
 
   const ifaceMap = new Map();
 
-  function visit(node) {
+  function visit(node, enclosingComp = null) {
+    let nextComp = enclosingComp;
     if (ts.isInterfaceDeclaration(node)) {
       const name = node.name.text;
       const fields = [];
@@ -72,6 +79,7 @@ for (const relFile of files) {
 
     if (ts.isFunctionDeclaration(node) && node.name && /^[A-Z]/.test(node.name.text)) {
       const compName = node.name.text;
+      nextComp = compName;
       let propTypeName = null;
       if (node.parameters.length > 0 && node.parameters[0].type) {
         propTypeName = node.parameters[0].type.getText(sf).trim();
@@ -92,6 +100,27 @@ for (const relFile of files) {
       for (const decl of node.declarationList.declarations) {
         if (ts.isIdentifier(decl.name) && decl.initializer) {
           const varName = decl.name.text;
+          if (
+            /^[A-Z]/.test(varName) &&
+            (ts.isArrowFunction(decl.initializer) || ts.isFunctionExpression(decl.initializer))
+          ) {
+            nextComp = varName;
+            const fn = decl.initializer;
+            let propTypeName = null;
+            if (fn.parameters.length > 0 && fn.parameters[0].type) {
+              propTypeName = fn.parameters[0].type.getText(sf).trim();
+            }
+            const textBody = fn.body ? fn.body.getText(sf) : "";
+            result.components.push({
+              name: varName,
+              file: relFile,
+              line: lineOf(sf, decl.getStart(sf)),
+              prop_type: propTypeName,
+              has_state: /\buseState\s*\(/.test(textBody),
+              has_api: /\b(useQuery|useMutation|fetch|axios|apiClient|[A-Za-z0-9_]*Api\.)/.test(textBody),
+              bound_handlers: Array.from(textBody.matchAll(/onClick\s*=\s*\{\s*([A-Za-z0-9_]+)\s*\}/g)).map((m) => m[1]),
+            });
+          }
           if (ts.isArrayLiteralExpression(decl.initializer) && decl.initializer.elements.length >= 2) {
             const allObjects = decl.initializer.elements.every((el) => ts.isObjectLiteralExpression(el));
             if (allObjects) {
@@ -122,15 +151,57 @@ for (const relFile of files) {
           attrValues[aName] = prop.initializer ? prop.initializer.getText(sf) : "true";
         }
       }
+      const lineNo = lineOf(sf, node.getStart(sf));
       if (/^[A-Z]/.test(tagName)) {
         result.jsx_usages.push({
           component: tagName,
           file: relFile,
-          line: lineOf(sf, node.getStart(sf)),
+          line: lineNo,
           passed_props: attrs,
           has_spread: hasSpread,
           excerpt: node.getText(sf).split(/\r?\n/)[0].slice(0, 140),
         });
+      }
+      const roleVal = (attrValues.role || "").replace(/^['"]|['"]$/g, "");
+      if (MODAL_TAG_RE.test(tagName) || roleVal === "dialog" || roleVal === "alertdialog" || tagName === "dialog") {
+        const cleanModalName =
+          tagName === "div" || tagName === "dialog"
+            ? nextComp || path.basename(relFile, path.extname(relFile))
+            : tagName;
+        result.modals.push({
+          name: cleanModalName,
+          file: relFile,
+          line: lineNo,
+          open_prop: attrValues.open || attrValues.isOpen || null,
+          close_prop: attrValues.onOpenChange || attrValues.onClose || null,
+          testid: (attrValues["data-testid"] || "").replace(/^['"]|['"]$/g, "") || null,
+        });
+      }
+      if (tagName === "form") {
+        result.forms.push({
+          file: relFile,
+          line: lineNo,
+          on_submit: attrValues.onSubmit || attrValues.action || null,
+          testid: (attrValues["data-testid"] || "").replace(/^['"]|['"]$/g, "") || null,
+        });
+      }
+      if (CONTROL_TAG_RE.test(tagName) || roleVal === "button" || roleVal === "menuitem" || roleVal === "tab") {
+        const testid = (attrValues["data-testid"] || "").replace(/^['"]|['"]$/g, "") || null;
+        const aria = (attrValues["aria-label"] || "").replace(/^['"]|['"]$/g, "") || null;
+        const href = (attrValues.href || "").replace(/^['"]|['"]$/g, "") || null;
+        const onClick = attrValues.onClick || null;
+        if (testid || aria || onClick || href) {
+          result.controls.push({
+            tag: tagName,
+            role: roleVal || tagName.toLowerCase(),
+            file: relFile,
+            line: lineNo,
+            testid,
+            aria_label: aria,
+            href,
+            on_click: onClick,
+          });
+        }
       }
       if (tagName === "a" && (attrValues.href === '"#"' || attrValues.href === "'#'" || attrValues.href === '{`#`}')) {
         result.dead_controls.push({
@@ -154,6 +225,36 @@ for (const relFile of files) {
 
     if (ts.isCallExpression(node)) {
       const exprText = node.expression.getText(sf);
+      const arg0 = node.arguments.length >= 1 ? node.arguments[0] : null;
+      const isStaticStr = arg0 && (ts.isStringLiteral(arg0) || ts.isNoSubstitutionTemplateLiteral(arg0));
+      const rpcMatch = exprText.match(/(?:^|\.)rpc$/);
+      if (rpcMatch && isStaticStr) {
+        const rpcName = arg0.text;
+        if (/^[a-zA-Z0-9_]+$/.test(rpcName)) {
+          result.http_calls.push({
+            method: "POST",
+            path: `/rest/v1/rpc/${rpcName}`,
+            response_type: null,
+            file: relFile,
+            line: lineOf(sf, node.getStart(sf)),
+            excerpt: node.getText(sf).split(/\r?\n/)[0].slice(0, 140),
+          });
+        }
+      }
+      const fnInvokeMatch = exprText.match(/functions\.invoke$/);
+      if (fnInvokeMatch && isStaticStr) {
+        const fnName = arg0.text;
+        if (/^[a-zA-Z0-9_-]+$/.test(fnName)) {
+          result.http_calls.push({
+            method: "POST",
+            path: `/functions/v1/${fnName}`,
+            response_type: null,
+            file: relFile,
+            line: lineOf(sf, node.getStart(sf)),
+            excerpt: node.getText(sf).split(/\r?\n/)[0].slice(0, 140),
+          });
+        }
+      }
       const m = exprText.match(/(?:^|\.)(get|post|put|patch|delete|fetch)$/i);
       if (m && node.arguments.length >= 1) {
         const firstArg = node.arguments[0].getText(sf).replace(/^['"`]|['"`]$/g, "");
@@ -171,10 +272,10 @@ for (const relFile of files) {
       }
     }
 
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, nextComp));
   }
 
-  visit(sf);
+  visit(sf, null);
 }
 
 process.stdout.write(JSON.stringify(result));

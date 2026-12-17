@@ -28,7 +28,7 @@ related_docs:
 
 ## 1. Teknoloji Yığını & Altyapı
 - **Proje Adı / Slug:** skillSetWorks (`skillSetWorks`)
-- **Paket / Sürüm:** `goku-dev-skills` v1.62.3 (`package.json`)
+- **Paket / Sürüm:** `goku-dev-skills` v1.63.0 (`package.json`)
 - **Birincil Dil:** Python 3.11 / Node.js 18+ / Markdown
 - **Frameworkler & Kütüphaneler:** Python `unittest`, `pytest`, `pytest-cov`, `argparse`, Node.js CLI runtime
 - **Veritabanı / Altyapı:** Yok (Uygulama kodu içermez; kural, skill ve dağıtım motorudur)
@@ -85,4 +85,4 @@ related_docs:
 
 ## 5. Yaşatma & Operasyonel Döngü
 - **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `check_token_budget.py`, `check_excuse_comments.py`, `check_feature_map.py`, `external_audit.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`
-- **Son Başarılı Doğrulama:** 2026-12-17 · `GSW-FEAT-032` & `/verify-prd` 5-Boyutlu Süper Prompt Faz 6 + 11-Bulgu Onarımı (45 skill, 26 slash komutu) · `run_all_gates.py --self-check` 0 FAIL · Skill kataloğu (45 skill, 26 slash komutu) PASS
+- **Son Başarılı Doğrulama:** 2026-12-17 · Graph-First `app-map/graph@1`, `CAPABILITY_MAP`, sıfır-LLM Mermaid (`graph_to_mermaid.py`), Testunex v2 çift-yönlü sözleşme + Supabase BaaS simetrisi · `tests/run_all.py` 52/52 PASS · `run_all_gates.py --self-check` 0 FAIL · `delivery.py --verify` 5 tam / 0 sorunlu

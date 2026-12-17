@@ -124,6 +124,32 @@ ROLE_VISIBILITY_RE = re.compile(
     r"(?:role\s*===\s*[\"']([A-Z0-9_]+)[\"']|roles\s*:\s*\[([^\]]+)\]|allowedRoles\s*=\s*\{\[([^\]]+)\]\})"
 )
 HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b")
+MODAL_TAG_RE = re.compile(
+    r"<([A-Z][A-Za-z0-9_]*(?:Dialog|Modal|AlertDialog|Drawer|Sheet|Popup)|dialog)\b([^>]{0,400})(?:>|/>)",
+    re.DOTALL,
+)
+FORM_BLOCK_RE = re.compile(r"<form\b([^>]*)>([\s\S]{0,6000}?)</form>", re.IGNORECASE)
+INPUT_FIELD_RE = re.compile(
+    r"<(?:input|Input|select|Select|textarea|Textarea)\b([^>]{0,400})(?:>|/>)",
+    re.DOTALL,
+)
+CONTROL_BTN_RE = re.compile(
+    r"<(button|Button|IconButton|DropdownMenuItem|MenuItem)\b([^>]{0,400})>(.{0,120}?)</\1>",
+    re.DOTALL,
+)
+TESTID_ATTR_RE = re.compile(r"""data-testid\s*=\s*["']([^"']+)["']""")
+ARIA_LABEL_ATTR_RE = re.compile(r"""aria-label\s*=\s*["']([^"']+)["']""")
+NAME_ATTR_RE = re.compile(r"""\bname\s*=\s*["']([^"']+)["']""")
+TYPE_ATTR_RE = re.compile(r"""\btype\s*=\s*["']([^"']+)["']""")
+MINLEN_RULE_RE = re.compile(r"""\bminLength\s*=\s*\{?(\d+)\}?|\.min\(\s*(\d+)""")
+ROUTE_GUARD_ROLES_RE = re.compile(
+    r"""(?:RequireAuth|ProtectedRoute|PrivateRoute|AuthGuard)\b[^>]*?\broles\s*=\s*\{\s*\[([^\]]+)\]\s*\}""",
+    re.DOTALL,
+)
+
+
+def _strip_tags(raw: str) -> str:
+    return re.sub(r"<[^>]+>", " ", raw).strip()
 
 
 def _read_balanced_braces(text: str, open_brace_idx: int) -> str:
@@ -411,7 +437,7 @@ class FrontendAnalyzer:
                 for fp in code_files
                 if fp.suffix.lower() in {".ts", ".tsx", ".js", ".jsx"}
             ]
-            ast_data = _run_ts_bridge(root, ctx.profile.ts_compiler_path, ts_files[:25])
+            ast_data = _run_ts_bridge(root, ctx.profile.ts_compiler_path, ts_files[:200])
             if ast_data is not None:
                 derivation_mode = "ast"
         else:
@@ -440,10 +466,18 @@ class FrontendAnalyzer:
         http_calls: list[dict[str, Any]] = []
         route_role_map: dict[str, dict[str, Any]] = {}
         action_items: list[dict[str, Any]] = []
+        modals: list[dict[str, Any]] = []
+        forms: list[dict[str, Any]] = []
+        controls: list[dict[str, Any]] = []
+        ui_states_signals: dict[str, dict[str, bool]] = {}
         ui_identifiers: set[str] = set()
         ident_re = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
         hardcoded_hex_count = 0
         skeleton_files = 0
+        comp_by_file: dict[str, list[str]] = {}
+        modals_by_file: dict[str, list[str]] = {}
+        forms_by_file: dict[str, list[str]] = {}
+        calls_by_file: dict[str, list[str]] = {}
 
         for fpath in code_files:
             rel = fpath.relative_to(root).as_posix()
@@ -549,6 +583,16 @@ class FrontendAnalyzer:
                     relative_children.append(clean_rel)
                     if comp_name:
                         route_to_comp[clean_rel] = (comp_name, rel, r_line)
+                guard_m = ROUTE_GUARD_ROLES_RE.search(full_attrs)
+                if guard_m:
+                    guard_roles = sorted(set(re.findall(r"[A-Z][A-Z0-9_]{1,}", guard_m.group(1))))
+                    if guard_roles:
+                        route_role_map[r_path.strip("/") or "/"] = {
+                            "path": r_path,
+                            "roles": guard_roles,
+                            "file": rel,
+                            "line": r_line,
+                        }
 
             for nm in NAV_ROLE_ITEM_RE.finditer(text):
                 nav_path = nm.group(1).strip().strip("/")
@@ -629,14 +673,22 @@ class FrontendAnalyzer:
                     )
                 )
 
-            # Components & prop wiring
-            if fpath.suffix.lower() in {".tsx", ".jsx"}:
+            # Components & prop wiring (TSX/JSX + Vue/Svelte + Next.js anonymous default page)
+            if fpath.suffix.lower() in {".tsx", ".jsx", ".vue", ".svelte"}:
                 comp_matches: list[tuple[str, str, int]] = []
                 for cm in COMP_FUNC_RE.finditer(text):
                     comp_matches.append((cm.group(1), cm.group(2), text[: cm.start()].count("\n") + 1))
                 for cm in COMP_ARROW_RE.finditer(text):
                     param_sig = f"{cm.group(3)}: {cm.group(2)}" if cm.group(2) else cm.group(3)
                     comp_matches.append((cm.group(1), param_sig, text[: cm.start()].count("\n") + 1))
+                if not comp_matches and (
+                    fpath.suffix.lower() in {".vue", ".svelte"}
+                    or re.search(r"\bexport\s+default\s+function\s*\(", text)
+                ):
+                    stem_name = "".join(p.capitalize() for p in re.split(r"[-_.]", fpath.stem) if p) or "Page"
+                    if stem_name.lower() in {"page", "index"} and fpath.parent.name:
+                        stem_name = f"{fpath.parent.name.capitalize()}Page"
+                    comp_matches.append((stem_name, "", 1))
 
                 for cname, param_sig, cline in comp_matches:
                     prop_type = None
@@ -665,10 +717,11 @@ class FrontendAnalyzer:
                         visible_roles.extend(re.findall(r"[A-Z][A-Z0-9_]{2,}", raw_r))
 
                     is_screen = any(
-                        seg in rel.lower() for seg in ("/pages/", "/views/", "page.tsx", "view.tsx")
+                        seg in rel.lower() for seg in ("/pages/", "/views/", "page.tsx", "view.tsx", ".vue", ".svelte")
                     )
                     kind = "Screen" if is_screen else "Component"
                     node_id = f"{kind}:{cname}"
+                    comp_by_file.setdefault(rel, []).append(node_id)
                     components[cname] = {
                         "id": node_id,
                         "kind": kind,
@@ -714,6 +767,112 @@ class FrontendAnalyzer:
                                 "has_role_guard": bool(re.search(r"\broles?\b", act_m.group(0), re.IGNORECASE)),
                             }
                         )
+
+                # UI-state signals per file (loading / empty / error / responsive)
+                low_text = text.lower()
+                ui_states_signals[rel] = {
+                    "loading": "skeleton" in low_text or "animate-pulse" in low_text or "isloading" in low_text,
+                    "empty": "empty" in low_text or "no data" in low_text or "kayıt yok" in low_text or "henüz" in low_text,
+                    "error": "iserror" in low_text or "errorboundary" in low_text or "toast.error" in low_text or "role=\"alert\"" in low_text,
+                }
+
+                # Modals / Dialogs / Drawers
+                for mm in MODAL_TAG_RE.finditer(text):
+                    mname = mm.group(1)
+                    mattrs = mm.group(2)
+                    mline = text[: mm.start()].count("\n") + 1
+                    m_testid = TESTID_ATTR_RE.search(mattrs)
+                    modal_id = f"Modal:{mname}@{rel}:{mline}"
+                    modals_by_file.setdefault(rel, []).append(modal_id)
+                    modals.append(
+                        {
+                            "id": modal_id,
+                            "name": mname,
+                            "file": rel,
+                            "line": mline,
+                            "testid": m_testid.group(1) if m_testid else None,
+                            "has_close": bool(re.search(r"onOpenChange|onClose|Escape|dismiss", mattrs)),
+                        }
+                    )
+                    nodes.append(
+                        Node(
+                            id=modal_id,
+                            kind="Modal",
+                            name=mname,
+                            file=rel,
+                            line=mline,
+                            attrs={"testid": m_testid.group(1) if m_testid else None},
+                        )
+                    )
+
+                # Forms & Field Constraints
+                for fm_blk in FORM_BLOCK_RE.finditer(text):
+                    fattrs, fbody = fm_blk.group(1), fm_blk.group(2)
+                    fline = text[: fm_blk.start()].count("\n") + 1
+                    f_testid = TESTID_ATTR_RE.search(fattrs)
+                    fields_extracted: list[dict[str, Any]] = []
+                    for inp in INPUT_FIELD_RE.finditer(fbody):
+                        iattrs = inp.group(1)
+                        fname_m = NAME_ATTR_RE.search(iattrs) or TESTID_ATTR_RE.search(iattrs)
+                        if not fname_m:
+                            continue
+                        ftype_m = TYPE_ATTR_RE.search(iattrs)
+                        min_m = MINLEN_RULE_RE.search(iattrs)
+                        fields_extracted.append(
+                            {
+                                "name": fname_m.group(1),
+                                "type": ftype_m.group(1).lower() if ftype_m else "text",
+                                "required": bool(re.search(r"\brequired\b", iattrs)),
+                                "min_length": int(min_m.group(1) or min_m.group(2)) if min_m else None,
+                            }
+                        )
+                    form_id = f"Form:{rel}:{fline}"
+                    forms_by_file.setdefault(rel, []).append(form_id)
+                    forms.append(
+                        {
+                            "id": form_id,
+                            "file": rel,
+                            "line": fline,
+                            "testid": f_testid.group(1) if f_testid else None,
+                            "fields": fields_extracted,
+                        }
+                    )
+                    nodes.append(
+                        Node(
+                            id=form_id,
+                            kind="Form",
+                            name=f_testid.group(1) if f_testid else Path(rel).stem,
+                            file=rel,
+                            line=fline,
+                            attrs={"fields": fields_extracted},
+                        )
+                    )
+
+                # Action Controls (buttons / menu items)
+                for bm in CONTROL_BTN_RE.finditer(text):
+                    btag, battrs, binner = bm.group(1), bm.group(2), _strip_tags(bm.group(3))
+                    bline = text[: bm.start()].count("\n") + 1
+                    b_tid = TESTID_ATTR_RE.search(battrs)
+                    b_aria = ARIA_LABEL_ATTR_RE.search(battrs)
+                    b_label = (b_aria.group(1) if b_aria else binner) or (b_tid.group(1) if b_tid else "")
+                    b_label = re.sub(r"\s+", " ", b_label).strip()[:60]
+                    if not (b_tid or b_aria or b_label):
+                        continue
+                    ctrl_selector = (
+                        f"[data-testid='{b_tid.group(1)}']"
+                        if b_tid
+                        else (f"[aria-label='{b_aria.group(1)}']" if b_aria else f"button:has-text('{b_label}')")
+                    )
+                    controls.append(
+                        {
+                            "tag": btag,
+                            "label": b_label,
+                            "selector": ctrl_selector,
+                            "file": rel,
+                            "line": bline,
+                            "destructive": bool(re.search(r"\b(delete|sil|logout|çıkış|remove|destroy|pay|öde)\b", b_label, re.I)),
+                        }
+                    )
 
                 # JSX element call sites (for unwired prop & graph edges)
                 for jm in re.finditer(r"<([A-Z][A-Za-z0-9_]*)\b([^>]*?)(/?)>", text, re.DOTALL):
@@ -918,6 +1077,7 @@ class FrontendAnalyzer:
                             evidence_ref=f"{rel}:{cline}",
                         )
                     )
+                calls_by_file.setdefault(rel, []).append(call_id)
                 http_calls.append(
                     {
                         "id": call_id,
@@ -939,6 +1099,7 @@ class FrontendAnalyzer:
                 excerpt_line = lines[fline - 1].strip()[:160] if fline - 1 < len(lines) else ""
                 norm_p = normalize_api_path(raw_path)
                 call_id = f"HttpCall:{verb}:{raw_path}@{rel}:{fline}"
+                calls_by_file.setdefault(rel, []).append(call_id)
                 nodes.append(
                     Node(
                         id=call_id,
@@ -963,6 +1124,113 @@ class FrontendAnalyzer:
                     }
                 )
 
+        # Merge AST bridge data (`ast_data`) when available so AST components/modals/forms/controls/http_calls enrich syntax scan
+        if ast_data:
+            for ac in ast_data.get("components", []):
+                cname = ac.get("name")
+                crel = ac.get("file", "")
+                if cname and cname not in components:
+                    is_screen = any(seg in crel.lower() for seg in ("/pages/", "/views/", "page.tsx", "view.tsx"))
+                    kind = "Screen" if is_screen else "Component"
+                    node_id = f"{kind}:{cname}"
+                    comp_by_file.setdefault(crel, []).append(node_id)
+                    components[cname] = {
+                        "id": node_id,
+                        "kind": kind,
+                        "name": cname,
+                        "file": crel,
+                        "line": ac.get("line", 1),
+                        "prop_type": ac.get("prop_type"),
+                        "bound_handlers": ac.get("bound_handlers", []),
+                        "has_state": bool(ac.get("has_state")),
+                        "has_save_handler": False,
+                        "has_api": bool(ac.get("has_api")),
+                        "visible_roles": [],
+                    }
+                    nodes.append(Node(id=node_id, kind=kind, name=cname, file=crel, line=ac.get("line", 1)))
+            existing_modal_keys = {(m["name"], m["file"]) for m in modals}
+            for am in ast_data.get("modals", []):
+                if (am.get("name"), am.get("file")) not in existing_modal_keys:
+                    mid = f"Modal:{am['name']}@{am['file']}:{am.get('line', 1)}"
+                    modals_by_file.setdefault(am["file"], []).append(mid)
+                    modals.append({**am, "id": mid, "has_close": bool(am.get("close_prop"))})
+                    nodes.append(Node(id=mid, kind="Modal", name=am["name"], file=am["file"], line=am.get("line", 1)))
+            existing_call_keys = {(c["method"], c["raw_path"], c["file"]) for c in http_calls}
+            for acall in ast_data.get("http_calls", []):
+                cpath = str(acall.get("path") or "")
+                cmethod = str(acall.get("method") or "GET").upper()
+                cfile = str(acall.get("file") or "")
+                if cpath and (cmethod, cpath, cfile) not in existing_call_keys:
+                    norm_p = normalize_api_path(cpath)
+                    cline = int(acall.get("line") or 1)
+                    cid = f"HttpCall:{cmethod}:{cpath}@{cfile}:{cline}"
+                    existing_call_keys.add((cmethod, cpath, cfile))
+                    calls_by_file.setdefault(cfile, []).append(cid)
+                    nodes.append(
+                        Node(
+                            id=cid,
+                            kind="HttpCall",
+                            name=f"{cmethod} {cpath}",
+                            file=cfile,
+                            line=cline,
+                            attrs={"method": cmethod, "raw_path": cpath, "normalized_path": norm_p},
+                        )
+                    )
+                    http_calls.append(
+                        {
+                            "id": cid,
+                            "method": cmethod,
+                            "raw_path": cpath,
+                            "normalized_path": norm_p,
+                            "response_type": acall.get("response_type"),
+                            "client": "ast",
+                            "file": cfile,
+                            "line": cline,
+                            "excerpt": str(acall.get("excerpt") or "")[:160],
+                        }
+                    )
+            existing_ctrl_keys = {(c["selector"], c["file"]) for c in controls}
+            for actrl in ast_data.get("controls", []):
+                sel = (
+                    f"[data-testid='{actrl['testid']}']"
+                    if actrl.get("testid")
+                    else (f"[aria-label='{actrl['aria_label']}']" if actrl.get("aria_label") else None)
+                )
+                if sel and (sel, actrl.get("file")) not in existing_ctrl_keys:
+                    controls.append(
+                        {
+                            "tag": actrl.get("tag", "button"),
+                            "label": actrl.get("aria_label") or actrl.get("testid") or sel,
+                            "selector": sel,
+                            "file": actrl.get("file", ""),
+                            "line": actrl.get("line", 1),
+                            "destructive": False,
+                        }
+                    )
+
+        # Connect Screen/Component -> Component, Modal, Form, HttpCall edges
+        for usage in jsx_usages:
+            src_comps = comp_by_file.get(usage["file"], [])
+            tgt_comp = components.get(usage["component"])
+            if src_comps and tgt_comp:
+                edges.append(
+                    Edge(
+                        source=src_comps[0],
+                        target=tgt_comp["id"],
+                        kind="renders",
+                        derivation=derivation_mode,
+                        evidence_ref=f"{usage['file']}:{usage['line']}",
+                    )
+                )
+        for rel_path, comp_ids in comp_by_file.items():
+            src_id = comp_ids[0]
+            for mid in modals_by_file.get(rel_path, []):
+                edges.append(Edge(source=src_id, target=mid, kind="opens_modal", derivation=derivation_mode, evidence_ref=f"{rel_path}:1"))
+            for fid in forms_by_file.get(rel_path, []):
+                edges.append(Edge(source=src_id, target=fid, kind="submits_form", derivation=derivation_mode, evidence_ref=f"{rel_path}:1"))
+            for cid in calls_by_file.get(rel_path, []):
+                edges.append(Edge(source=src_id, target=cid, kind="requests", derivation=derivation_mode, evidence_ref=f"{rel_path}:1"))
+
         # Evaluate routes & broken navigation links
         wildcard_prefixes: set[str] = set()
         declared_set: set[str] = set()
@@ -980,7 +1248,8 @@ class FrontendAnalyzer:
                     route_to_comp[full_child] = route_to_comp[child]
 
         for r_decl in sorted(declared_set):
-            nodes.append(Node(id=f"Route:{r_decl}", kind="Route", name=r_decl))
+            r_roles = route_role_map.get(r_decl.strip("/") or "/", {}).get("roles", [])
+            nodes.append(Node(id=f"Route:{r_decl}", kind="Route", name=r_decl, attrs={"allowed_roles": r_roles}))
             if r_decl in route_to_comp:
                 comp_name, rfile, rline = route_to_comp[r_decl]
                 target_id = components.get(comp_name, {}).get("id", f"Component:{comp_name}")
@@ -1000,7 +1269,20 @@ class FrontendAnalyzer:
             seen_broken: set[tuple[str, str, int]] = set()
             for lnk in links:
                 lp = lnk["path"]
-                if not _route_matches(lp, declared_set, wildcard_prefixes, bool(relative_children)):
+                if _route_matches(lp, declared_set, wildcard_prefixes, bool(relative_children)):
+                    src_comps = comp_by_file.get(lnk["file"], [])
+                    src_node = src_comps[0] if src_comps else f"File:{lnk['file']}"
+                    edges.append(
+                        Edge(
+                            source=src_node,
+                            target=f"Route:{lp}",
+                            kind="navigates_to",
+                            derivation=derivation_mode,
+                            evidence_ref=f"{lnk['file']}:{lnk['line']}",
+                            unresolved=False,
+                        )
+                    )
+                else:
                     key = (lp, lnk["file"], lnk["line"])
                     if key not in seen_broken:
                         seen_broken.add(key)
@@ -1241,6 +1523,10 @@ class FrontendAnalyzer:
             "route_role_map": route_role_map,
             "action_items": action_items,
             "jsx_usages": jsx_usages,
+            "modals": modals,
+            "forms": forms,
+            "controls": controls,
+            "ui_states_signals": ui_states_signals,
             "ui_identifiers": ui_identifiers,
             "declared_routes": sorted(declared_set),
             "links": v1_links,

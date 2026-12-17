@@ -166,7 +166,7 @@ def iter_repo_files(root: Path, suffixes: set[str] | frozenset[str] | None = Non
         dirnames[:] = sorted(
             d
             for d in dirnames
-            if d not in IGNORE_DIRS and (not d.startswith(".") or d in {".github"})
+            if d not in IGNORE_DIRS and not d.startswith("dist-") and (not d.startswith(".") or d in {".github"})
         )
         # Skip generated council output directories inside target repos for determinism
         rel_dir = Path(dirpath).relative_to(root).as_posix().lower()

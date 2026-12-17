@@ -30,7 +30,7 @@ from fa_engine.analyzers.backend import BackendAnalyzer  # noqa: E402
 from fa_engine.analyzers.base import Analyzer, AnalyzerContext, AnalyzerResult  # noqa: E402
 from fa_engine.analyzers.frontend import FrontendAnalyzer  # noqa: E402
 from fa_engine.discovery import discover_project  # noqa: E402
-from fa_engine.graph import KnowledgeGraph, build_knowledge_graph  # noqa: E402
+from fa_engine.graph import KnowledgeGraph, build_knowledge_graph, export_app_map_graph  # noqa: E402
 from fa_engine.model import AnalyzerError  # noqa: E402
 from fa_engine.snapshot import build_snapshot_v2  # noqa: E402
 
@@ -176,6 +176,53 @@ def run_scan_with_graph(
         shared_state=ctx.shared_state,
     )
     return snapshot, kg
+
+
+def run_scan_full(
+    root: Path | str,
+    *,
+    peers: list[Path | str] | None = None,
+    focus: list[str] | None = None,
+    extra_analyzers: list[Analyzer] | None = None,
+    run_build: bool = False,
+) -> tuple[dict[str, Any], KnowledgeGraph, dict[str, Any]]:
+    """Run deterministic L1/L2 scan and return `(snapshot_v2_dict, knowledge_graph, app_map_graph)`."""
+    profile = discover_project(root, explicit_peers=peers)
+    ctx = AnalyzerContext(profile=profile)
+    analyzers = _default_analyzers(run_build=run_build)
+    if extra_analyzers:
+        analyzers.extend(extra_analyzers)
+
+    results: list[AnalyzerResult] = []
+    failed: list[AnalyzerError] = []
+    for analyzer in analyzers:
+        try:
+            applicable, reason = analyzer.applies(profile)
+            if not applicable:
+                res = analyzer.analyze(ctx) if analyzer.name == "backend" else AnalyzerResult(
+                    analyzer=analyzer.name,
+                    version=getattr(analyzer, "version", "2.0.0"),
+                    applicable=False,
+                    applicability_reason=reason,
+                )
+                results.append(res)
+                continue
+            results.append(analyzer.analyze(ctx))
+        except Exception as exc:
+            failed.append(AnalyzerError(analyzer=getattr(analyzer, "name", "unknown"), message=str(exc)))
+
+    kg, graph_facts = build_knowledge_graph(profile, results, ctx.shared_state)
+    snapshot = build_snapshot_v2(
+        profile=profile,
+        focus=focus,
+        analyzer_results=results,
+        failed_analyzers=failed,
+        kg=kg,
+        extra_facts=graph_facts,
+        shared_state=ctx.shared_state,
+    )
+    app_map_graph = export_app_map_graph(kg, profile, ctx.shared_state, project_slug=profile.root.name)
+    return snapshot, kg, app_map_graph
 
 
 def run_scan(

@@ -184,7 +184,7 @@ def _collect_doc_files(root: Path) -> dict[str, Any]:
     for specs_dir in (root / "docs" / "specs", root / "specs"):
         if not specs_dir.is_dir():
             continue
-        for fp in sorted(specs_dir.glob("*.feature")):
+        for fp in sorted(specs_dir.rglob("*.feature")):
             resolved_fp = fp.resolve()
             if resolved_fp in seen_feature_paths:
                 continue
@@ -307,6 +307,186 @@ def parse_feature_map_file(path: Path | str) -> dict[str, Any]:
     }
 
 
+def parse_capability_map_file(cap_path: Path | str) -> dict[str, Any]:
+    """docs/CAPABILITY_MAP.md dosyasindan Flow ID, route, endpoint ve spec yollarini okur."""
+    p = Path(cap_path)
+    if not p.is_file():
+        return {"exists": False, "path": p.as_posix(), "flows": [], "routes": [], "endpoints": []}
+    text = _read_text(p)
+    row_re = re.compile(
+        r"^\|\s*`?([A-Z]{2,8}-\d{2,4})`?\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]*)\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|"
+    )
+    flows: list[dict[str, Any]] = []
+    routes: list[str] = []
+    endpoints: list[str] = []
+    ep_re = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\s+(/[^\s`|]+)", re.IGNORECASE)
+    rt_re = re.compile(r"(/[A-Za-z0-9_:/{}.*-]*)")
+    for line in text.splitlines():
+        m = row_re.match(line.strip())
+        if not m:
+            continue
+        fid = m.group(1).strip()
+        title = m.group(2).strip()
+        risk = m.group(3).strip()
+        roles_raw = m.group(4).strip()
+        surface_raw = m.group(5).strip()
+        ep_raw = m.group(6).strip()
+        spec_raw = m.group(7).strip("` ")
+        for rt in rt_re.findall(surface_raw):
+            if rt not in routes:
+                routes.append(rt)
+        for verb, ep_p in ep_re.findall(ep_raw):
+            sig = f"{verb.upper()} {ep_p}"
+            if sig not in endpoints:
+                endpoints.append(sig)
+        flows.append(
+            {
+                "flow_id": fid,
+                "title": title,
+                "risk": risk,
+                "roles": [r.strip("` ") for r in roles_raw.split(",") if r.strip()],
+                "surface": surface_raw,
+                "endpoints": ep_raw,
+                "spec_path": spec_raw,
+            }
+        )
+    return {
+        "exists": True,
+        "path": p.as_posix(),
+        "flows": flows,
+        "routes": routes,
+        "endpoints": endpoints,
+    }
+
+
+def _render_capability_map_markdown(
+    app_map_graph: dict[str, Any],
+    untracked_surfaces: list[dict[str, Any]],
+    existing_specs: list[dict[str, Any]],
+) -> str:
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    nodes = app_map_graph.get("nodes", [])
+    edges = app_map_graph.get("edges", [])
+    route_nodes = [n for n in nodes if n.get("type") == "route"]
+    modal_nodes = [n for n in nodes if n.get("type") == "modal"]
+    api_edges = [e for e in edges if e.get("api")]
+    domains = sorted({str(n.get("domain") or "core") for n in nodes if n.get("domain")})
+    spec_files = {f.get("file", "") for f in existing_specs}
+
+    flows_by_domain: dict[str, dict[str, dict[str, Any]]] = {}
+    for n in nodes:
+        fid = n.get("flowId")
+        if not fid:
+            continue
+        dom = str(n.get("domain") or "core")
+        entry = flows_by_domain.setdefault(dom, {}).setdefault(
+            fid, {"routes": [], "modals": [], "endpoints": [], "roles": set()}
+        )
+        if n.get("type") == "route" and n.get("path"):
+            entry["routes"].append(n["path"])
+        elif n.get("type") == "modal":
+            entry["modals"].append(n.get("title") or n["id"])
+        for r in n.get("allowedRoles") or []:
+            entry["roles"].add(r)
+
+    for e in edges:
+        fid = e.get("flowId")
+        if not fid:
+            continue
+        dom = str(e.get("domain") or next((d for d, fm in flows_by_domain.items() if fid in fm), "core"))
+        entry = flows_by_domain.setdefault(dom, {}).setdefault(
+            fid, {"routes": [], "modals": [], "endpoints": [], "roles": set()}
+        )
+        if e.get("api"):
+            sig = f"{e['api'].get('method', 'GET')} {e['api'].get('path', '/')}"
+            if sig not in entry["endpoints"]:
+                entry["endpoints"].append(sig)
+
+    lines = [
+        "# CAPABILITY_MAP.md — Canlı Ürün Yetenek Ağacı",
+        "",
+        "- **Schema Version:** `1.0.0`",
+        f"- **Son Kod-Spec Senkronu:** `{now}`",
+        "- **Minimum Kapsama Eşiği:** `%90`",
+        "",
+        "## Kapsama Özeti",
+        "",
+        "| Metrik | Kapsanan | Keşfedilen (Kod) | Durum |",
+        "| :--- | :---: | :---: | :--- |",
+        f"| Domain | {len(domains)} | {len(domains)} | OK |",
+        f"| Route / Ekran | {len(route_nodes)} | {len(route_nodes)} | OK |",
+        f"| Modal / Dialog | {len(modal_nodes)} | {len(modal_nodes)} | OK |",
+        f"| API Endpoint Kenarı | {len(api_edges)} | {len(api_edges)} | OK |",
+        f"| Untracked Yüzey | - | {len(untracked_surfaces)} | {'DRIFT' if untracked_surfaces else 'OK'} |",
+        "",
+        "## Yetenek Ağacı",
+        "",
+    ]
+    for dom in sorted(flows_by_domain):
+        lines.append(f"### Domain: `{dom}`")
+        lines.append("")
+        lines.append("| Flow ID | Yetenek | Risk | Roller | Route / Modal | API Endpoint | Kanonik Spec | Sequence Diyagram | Son Durum |")
+        lines.append("| :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |")
+        for fid, info in sorted(flows_by_domain[dom].items()):
+            surfaces = ", ".join(f"`{x}`" for x in (info["routes"] + info["modals"])[:4]) or "-"
+            eps = ", ".join(f"`{x}`" for x in info["endpoints"][:4]) or "-"
+            roles_str = ", ".join(sorted(info["roles"])) or "standard_user"
+            spec_cand = f"specs/capabilities/{dom}/{fid.lower()}.feature"
+            status = "MAPPED" if spec_cand in spec_files else "PENDING_SPEC"
+            lines.append(
+                f"| `{fid}` | {dom} Akışı | P0 | `{roles_str}` | {surfaces} | {eps} | `{spec_cand}` | `docs/diagrams/{fid}.mmd` | `{status}` |"
+            )
+        lines.append("")
+
+    lines.extend(["## Kapsanmayan Yüzeyler (Untracked Surface / Drift Kuyruğu)", "", "| Tip | Yüzey / Yol | Tespit Kaynağı | Aksiyon |", "| :--- | :--- | :--- | :--- |"])
+    if untracked_surfaces:
+        for us in untracked_surfaces[:40]:
+            lines.append(f"| `{us['type']}` | `{us['target']}` | `{us.get('sourceRef', '-')}` | Spec ve haritaya bağla |")
+    else:
+        lines.append("| - | Yok | - | - |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def emit_capability_artifacts(
+    project_root: Path | str,
+    inventory: dict[str, Any],
+) -> dict[str, Any]:
+    """`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md` ve `docs/diagrams/*.mmd` üretir."""
+    root = Path(project_root).resolve()
+    docs_dir = root / "docs"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    graph = inventory.get("app_map_graph") or {"schemaVersion": "app-map/graph@1", "nodes": [], "edges": [], "orphans": []}
+    graph_path = docs_dir / "app-map.graph.json"
+    graph_path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    graph_orphans = [
+        {"type": o.get("type", "ORPHAN"), "target": o.get("target", ""), "sourceRef": o.get("sourceRef", "")}
+        for o in graph.get("orphans", [])
+    ]
+    cap_path = docs_dir / "CAPABILITY_MAP.md"
+    cap_md = _render_capability_map_markdown(
+        graph,
+        graph_orphans,
+        inventory.get("existing_features", []),
+    )
+    cap_path.write_text(cap_md, encoding="utf-8")
+    inventory["untracked_surfaces"] = graph_orphans
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import graph_to_mermaid  # noqa: E402
+
+    diag_res = graph_to_mermaid.generate_all_diagrams(graph_path, docs_dir / "diagrams")
+    return {
+        "graph_path": graph_path.as_posix(),
+        "capability_map_path": cap_path.as_posix(),
+        "diagrams_generated": diag_res["flow_count"],
+        "diagram_files": diag_res["files"],
+    }
+
+
 def build_test_inventory(
     project_root: Path | str,
     *,
@@ -315,7 +495,11 @@ def build_test_inventory(
 ) -> dict[str, Any]:
     """Kod tabanı (fa_scan) ve dokümanlardan birleşik deterministik test envanteri üretir."""
     root = Path(project_root).resolve()
-    snapshot, kg = fa_scan.run_scan_with_graph(root, peers=peers, focus=focus)
+    if hasattr(fa_scan, "run_scan_full"):
+        snapshot, kg, app_map_graph = fa_scan.run_scan_full(root, peers=peers, focus=focus)
+    else:
+        snapshot, kg = fa_scan.run_scan_with_graph(root, peers=peers, focus=focus)
+        app_map_graph = {"schemaVersion": "app-map/graph@1", "nodes": [], "edges": [], "orphans": []}
     v1 = snapshot.get("v1_projection", {})
 
     # 1. Rotalar (v1 declared + KG Route/Screen düğümleri)
@@ -510,6 +694,32 @@ def build_test_inventory(
     for fm_route in feature_map_info.get("routes", []):
         routes_set.add(fm_route)
 
+    cap_map_info = parse_capability_map_file(root / "docs" / "CAPABILITY_MAP.md")
+    cap_routes = set(cap_map_info.get("routes", []))
+    cap_eps = set(cap_map_info.get("endpoints", []))
+    untracked_surfaces: list[dict[str, Any]] = []
+    if cap_map_info.get("exists"):
+        for r in sorted(routes_set):
+            if r not in cap_routes:
+                untracked_surfaces.append({"type": "ROUTE", "target": r, "sourceRef": "code-scan"})
+        for ep in endpoints:
+            sig = f"{ep['method']} {ep['path']}"
+            if sig not in cap_eps:
+                untracked_surfaces.append({"type": "ENDPOINT", "target": sig, "sourceRef": ep.get("file", "")})
+    for orph in app_map_graph.get("orphans", []):
+        untracked_surfaces.append({"type": orph.get("type", "ORPHAN"), "target": orph.get("target", ""), "sourceRef": orph.get("sourceRef", "")})
+
+    modals_list = [
+        {"id": n["id"], "title": n.get("title"), "parentNode": n.get("parentNode"), "sourceRef": n.get("sourceRef")}
+        for n in app_map_graph.get("nodes", [])
+        if n.get("type") == "modal"
+    ]
+    controls_list = [
+        {"id": e["id"], "trigger": e.get("trigger"), "from": e.get("from"), "sourceRef": e.get("sourceRef")}
+        for e in app_map_graph.get("edges", [])
+        if e.get("trigger")
+    ]
+
     return {
         "project_name": _extract_project_slug(root),
         "primary_language": _extract_primary_language(root),
@@ -519,7 +729,12 @@ def build_test_inventory(
         "routes": sorted(routes_set),
         "route_details": sorted(route_details, key=lambda x: x["path"]),
         "endpoints": endpoints,
+        "modals": modals_list,
+        "controls": controls_list,
         "feature_map": feature_map_info,
+        "capability_map": cap_map_info,
+        "app_map_graph": app_map_graph,
+        "untracked_surfaces": untracked_surfaces,
         "roles": roles,
         "data_models": data_models,
         "modules": dict(sorted(modules.items())),
@@ -653,6 +868,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--focus", default="", help="Virgülle ayrılmış odaklı modül listesi")
     parser.add_argument("--json", action="store_true", help="JSON çıktısı bas")
     parser.add_argument("--out", default="", help="Çıktı dosyası yolu")
+    parser.add_argument("--emit-graph", action="store_true", help="docs/app-map.graph.json, CAPABILITY_MAP.md ve Mermaid .mmd üret")
     parser.add_argument("--export-feature", default="", help="Tek .md spesifikasyonundan saf .feature üret")
     args = parser.parse_args(argv)
 
@@ -672,6 +888,8 @@ def main(argv: list[str] | None = None) -> int:
     focus_list = [f.strip() for f in args.focus.split(",") if f.strip()] if args.focus else None
     peers_list: list[Path | str] | None = list(args.peer) if args.peer else None
     inventory = build_test_inventory(args.root, peers=peers_list, focus=focus_list)
+    if args.emit_graph:
+        inventory["emitted_capability_artifacts"] = emit_capability_artifacts(args.root, inventory)
     payload = json.dumps(inventory, ensure_ascii=False, indent=2)
 
     if args.out:

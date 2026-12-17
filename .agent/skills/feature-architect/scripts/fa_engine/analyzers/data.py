@@ -257,6 +257,54 @@ class DataGovernanceAnalyzer:
                         )
                     )
 
+                # SQL RLS Policies (`CREATE POLICY ... ON <table> FOR <SELECT|INSERT|UPDATE|DELETE>`)
+                for pm in re.finditer(
+                    r"CREATE\s+POLICY\s+[\"`]?([A-Za-z0-9_ ]+?)[\"`]?\s+ON\s+(?:[A-Za-z0-9_]+\.)?[\"`]?(\w+)[\"`]?\s+(?:AS\s+\w+\s+)?(?:FOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE))?",
+                    txt,
+                    re.IGNORECASE,
+                ):
+                    pol_name, tname, pol_op = pm.group(1).strip(), pm.group(2), (pm.group(3) or "ALL").upper()
+                    pline = txt[: pm.start()].count("\n") + 1
+                    nodes.append(
+                        Node(
+                            id=f"Table:{tname}",
+                            kind="Table",
+                            name=tname,
+                            file=rel,
+                            line=pline,
+                            root_label=label,
+                            attrs={"rls_policies": [{"name": pol_name, "op": pol_op, "file": rel, "line": pline}]},
+                        )
+                    )
+
+            # 4. Node ORMs (TypeORM @Entity, Drizzle pgTable/mysqlTable/sqliteTable, Mongoose Schema)
+            for nf in iter_repo_files(r, {".ts", ".js"}):
+                txt = nf.read_text(encoding="utf-8", errors="replace")
+                rel = nf.relative_to(r).as_posix()
+                if "@Entity(" in txt:
+                    for em in re.finditer(r"@Entity\s*\([^)]*\)\s*(?:export\s+)?class\s+([A-Z][A-Za-z0-9_]*)", txt):
+                        scanned += 1
+                        entity = em.group(1)
+                        nodes.append(Node(id=f"Entity:{entity}", kind="Entity", name=entity, file=rel, line=1, root_label=label))
+                for drm in re.finditer(r"\b(?:pgTable|mysqlTable|sqliteTable)\s*\(\s*[\"']([a-zA-Z0-9_]+)[\"']", txt):
+                    scanned += 1
+                    tname = drm.group(1)
+                    nodes.append(Node(id=f"Table:{tname}", kind="Table", name=tname, file=rel, line=1, root_label=label))
+                for mgm in re.finditer(r"new\s+(?:mongoose\.)?Schema\s*\(", txt):
+                    scanned += 1
+                    stem_ent = nf.stem.replace(".model", "").replace(".schema", "").capitalize()
+                    nodes.append(Node(id=f"Entity:{stem_ent}", kind="Entity", name=stem_ent, file=rel, line=1, root_label=label))
+
+            # 5. Python SQLAlchemy (`__tablename__`)
+            for pf in iter_repo_files(r, {".py"}):
+                txt = pf.read_text(encoding="utf-8", errors="replace")
+                if "__tablename__" not in txt:
+                    continue
+                scanned += 1
+                rel = pf.relative_to(r).as_posix()
+                for sqm in re.finditer(r"class\s+([A-Z][A-Za-z0-9_]*)\s*\([^)]+\)\s*:[\s\S]{0,240}?__tablename__\s*=\s*[\"']([a-zA-Z0-9_]+)[\"']", txt):
+                    nodes.append(Node(id=f"Entity:{sqm.group(1)}", kind="Entity", name=sqm.group(1), file=rel, line=1, root_label=label, attrs={"table": sqm.group(2)}))
+
         # Missing FK index check
         for tname, fk_col, rel, fline, excerpt in fk_cols:
             if fk_col.lower() not in indexed_cols_by_table.get(tname.lower(), set()):

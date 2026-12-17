@@ -102,6 +102,7 @@ class FrontendCall:
     source_file: str
     line: int
     call_type: str = "API_CALL"  # API_CALL, ROUTE_LINK, STUB_MARKER
+    method: str = ""
 
 
 @dataclass
@@ -363,14 +364,21 @@ class ReconcileScanner:
                     # 1. API Call Invocations (fetch, axios, apiClient, api, http)
                     for match in FE_FETCH_RE.finditer(line):
                         url = match.group(1).strip()
+                        verb_m = re.search(r"\.(get|post|put|patch|delete)\s*\(", match.group(0), re.I)
+                        fmethod = verb_m.group(1).upper() if verb_m else ""
+                        if not fmethod:
+                            m_opt = re.search(r"\bmethod\s*:\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']", line, re.I)
+                            fmethod = m_opt.group(1).upper() if m_opt else "GET"
                         self.frontend_calls.append(
-                            FrontendCall(url=url, source_file=str(full_path), line=lineno, call_type="API_CALL")
+                            FrontendCall(url=url, source_file=str(full_path), line=lineno, call_type="API_CALL", method=fmethod)
                         )
                     for match in FE_EXTENDED_CLIENT_RE.finditer(line):
                         url = match.group(1).strip()
+                        verb_m = re.search(r"\.(get|post|put|patch|delete)\s*\(", match.group(0), re.I)
+                        fmethod = verb_m.group(1).upper() if verb_m else "GET"
                         if not any(c.url == url and c.line == lineno for c in self.frontend_calls):
                             self.frontend_calls.append(
-                                FrontendCall(url=url, source_file=str(full_path), line=lineno, call_type="API_CALL")
+                                FrontendCall(url=url, source_file=str(full_path), line=lineno, call_type="API_CALL", method=fmethod)
                             )
                     for match in FE_TEMPLATE_LITERAL_RE.finditer(line):
                         url = match.group(1).strip()
@@ -500,13 +508,17 @@ class ReconcileScanner:
                     )
                 )
 
-        # 2. Frontend / Backend Contract Mismatch (Orphan Client API Calls)
+        # 2. Frontend / Backend Contract Mismatch (Orphan Client API Calls + Method Parity)
         if self.frontend_path and self.frontend_calls:
             for fe_call in self.frontend_calls:
                 fe_url = fe_call.url.split("?")[0]
-                matched = any(
-                    fe_url == be_p or re.sub(r"\$\{[^\}]+\}", "[^/]+", fe_url) == be_p
-                    for be_p in be_paths
+                matched_eps = [
+                    ep
+                    for ep in self.backend_endpoints
+                    if fe_url == ep.path or re.sub(r"\$\{[^\}]+\}", "[^/]+", fe_url) == ep.path
+                ]
+                matched = bool(matched_eps) and (
+                    not fe_call.method or any(ep.method == fe_call.method for ep in matched_eps)
                 )
                 if not matched and (fe_url.startswith("/api/") or "/api/" in fe_url or fe_url.startswith("/v1/")):
                     self.findings.append(

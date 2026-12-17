@@ -309,12 +309,32 @@ class BackendAnalyzer:
                         evidence_ref=f"{rel_file}:{line_no}",
                     )
                 )
+                if req_dto:
+                    edges.append(
+                        Edge(
+                            source=ep_id,
+                            target=f"Dto:{req_dto}",
+                            kind="accepts",
+                            derivation="syntax",
+                            evidence_ref=f"{rel_file}:{line_no}",
+                        )
+                    )
                 if ret_dto:
                     edges.append(
                         Edge(
                             source=ep_id,
                             target=f"Dto:{ret_dto}",
                             kind="returns",
+                            derivation="syntax",
+                            evidence_ref=f"{rel_file}:{line_no}",
+                        )
+                    )
+                for svc_ref in sorted(set(re.findall(r"\b([A-Z][A-Za-z0-9_]*Service)\b", txt))):
+                    edges.append(
+                        Edge(
+                            source=ep_id,
+                            target=f"Service:{svc_ref}",
+                            kind="calls",
                             derivation="syntax",
                             evidence_ref=f"{rel_file}:{line_no}",
                         )
@@ -603,6 +623,12 @@ class BackendAnalyzer:
                         full = "/" + "/".join(s for s in (prefix, sub) if s)
                         eline = txt[: mm.start()].count("\n") + 1
                         ep_id = f"Endpoint:{verb}:{full}"
+                        nest_roles: list[str] = []
+                        nest_win = txt[max(0, mm.start() - 220) : min(len(txt), mm.end() + 220)]
+                        for rm in re.finditer(r"@Roles\s*\(([^)]+)\)", nest_win):
+                            nest_roles.extend(re.findall(r"[\"']([A-Za-z0-9_]+)[\"']", rm.group(1)))
+                        nest_req_m = re.search(r"@Body\s*\([^)]*\)\s*[A-Za-z0-9_]+\s*:\s*([A-Z][A-Za-z0-9_]*)", nest_win)
+                        nest_req_dto = nest_req_m.group(1) if nest_req_m else None
                         endpoints.append(
                             {
                                 "id": ep_id,
@@ -614,9 +640,9 @@ class BackendAnalyzer:
                                 "line": eline,
                                 "root_label": label,
                                 "return_dto": None,
-                                "request_dto": None,
-                                "allowed_roles": [],
-                                "authenticated": "@UseGuards" in txt,
+                                "request_dto": nest_req_dto,
+                                "allowed_roles": sorted({r.upper() for r in nest_roles}),
+                                "authenticated": "@UseGuards" in txt or bool(nest_roles),
                             }
                         )
                         nodes.append(
@@ -629,6 +655,10 @@ class BackendAnalyzer:
                                 root_label=label,
                             )
                         )
+                        for svc_ref in sorted(set(re.findall(r"\b([A-Z][A-Za-z0-9_]*Service)\b", txt))):
+                            edges.append(
+                                Edge(source=ep_id, target=f"Service:{svc_ref}", kind="calls", derivation="syntax", evidence_ref=f"{rel}:{eline}")
+                            )
 
             # 3. Python Backend (FastAPI / Flask + Pydantic DTOs — AST-first with regex fallback)
             for pf in iter_repo_files(r, {".py"}):
@@ -746,6 +776,79 @@ class BackendAnalyzer:
                                     attrs={"fields": fields},
                                 )
                             )
+
+            # 4. Supabase Edge Functions & PostgreSQL RPC Endpoints
+            seen_supa_eps = {(e["method"], e["normalized_path"]) for e in endpoints}
+            for ef in iter_repo_files(r, {".ts", ".js"}):
+                rel = ef.relative_to(r).as_posix()
+                em = re.match(r"^(?:.*/)?supabase/functions/([a-zA-Z0-9_-]+)/index\.[tj]s$", rel)
+                if em:
+                    if "supabase-edge" not in be_stacks:
+                        be_stacks.append("supabase-edge")
+                    ep_path = f"/functions/v1/{em.group(1)}"
+                    norm_p = normalize_api_path(ep_path)
+                    if ("POST", norm_p) not in seen_supa_eps:
+                        seen_supa_eps.add(("POST", norm_p))
+                        ep_id = f"Endpoint:POST:{ep_path}"
+                        endpoints.append(
+                            {
+                                "id": ep_id,
+                                "method": "POST",
+                                "path": ep_path,
+                                "normalized_path": norm_p,
+                                "file": ef.name,
+                                "rel_file": rel,
+                                "line": 1,
+                                "root_label": label,
+                                "return_dto": None,
+                                "request_dto": None,
+                                "allowed_roles": [],
+                                "authenticated": True,
+                            }
+                        )
+                        nodes.append(
+                            Node(id=ep_id, kind="Endpoint", name=f"POST {ep_path}", file=rel, line=1, root_label=label)
+                        )
+            for sf in iter_repo_files(r, {".sql"}):
+                rel = sf.relative_to(r).as_posix()
+                if "supabase" not in rel.lower() and "rpc" not in rel.lower():
+                    continue
+                txt = sf.read_text(encoding="utf-8", errors="replace")
+                scanned += 1
+                for rm in re.finditer(
+                    r"\bcreate\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\s*\(",
+                    txt,
+                    re.IGNORECASE,
+                ):
+                    fn_name = rm.group(1)
+                    if fn_name.startswith("handle_") or fn_name.startswith("trigger_"):
+                        continue
+                    ep_path = f"/rest/v1/rpc/{fn_name}"
+                    norm_p = normalize_api_path(ep_path)
+                    if ("POST", norm_p) in seen_supa_eps:
+                        continue
+                    seen_supa_eps.add(("POST", norm_p))
+                    eline = txt[: rm.start()].count("\n") + 1
+                    ep_id = f"Endpoint:POST:{ep_path}"
+                    endpoints.append(
+                        {
+                            "id": ep_id,
+                            "method": "POST",
+                            "path": ep_path,
+                            "normalized_path": norm_p,
+                            "file": sf.name,
+                            "rel_file": rel,
+                            "line": eline,
+                            "root_label": label,
+                            "return_dto": None,
+                            "request_dto": None,
+                            "allowed_roles": ["ADMIN", "SUPER_ADMIN"] if fn_name.startswith("admin_") else [],
+                            "authenticated": True,
+                        }
+                    )
+                    nodes.append(
+                        Node(id=ep_id, kind="Endpoint", name=f"POST {ep_path}", file=rel, line=eline, root_label=label)
+                    )
 
         ctx.shared_state["backend"] = {
             "endpoints": endpoints,

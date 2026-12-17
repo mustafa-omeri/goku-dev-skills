@@ -69,6 +69,7 @@ TEST_SCRIPTS = [
     ("Test Excuse Comments Gate", HERE / "test_excuse_comments.py"),
     ("Test Independent Verifier", HERE / "test_independent_verifier.py"),
     ("Test Feature Map", HERE / "test_feature_map.py"),
+    ("Test Graph Capability Pipeline", HERE / "test_graph_capability_pipeline.py"),
 ]
 
 

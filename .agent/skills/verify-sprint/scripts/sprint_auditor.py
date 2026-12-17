@@ -132,8 +132,15 @@ def audit_sprint(
     board_text = _read_text(board_path)
     columns = parse_kanban(board_text)
     done_cards = columns.get("Yapıldı", [])
+    wip_cards = columns.get("Yapılıyor", [])
 
     findings: List[Dict[str, Any]] = []
+    if len(wip_cards) > 3:
+        findings.append({
+            "card_id": "WIP_LIMIT",
+            "title": "KANBAN WIP Limiti İhlali",
+            "issues": [{"type": "WIP_LIMIT_EXCEEDED", "msg": f"Yapılıyor kolonunda {len(wip_cards)} kart var (maksimum 3 olmalı)."}],
+        })
 
     guide_path = root / "docs" / "KULLANICI_TEST_REHBERI.md"
     if not guide_path.is_file():
@@ -202,7 +209,7 @@ def audit_sprint(
             issues.append({"type": "MISSING_GHERKIN", "msg": f"{card_id}: gherkin alanı boş veya placeholder."})
         else:
             parts = gherkin_val.split("#", 1)
-            fpath = root / parts[0].strip()
+            fpath = root / parts[0].strip("` ")
             if not fpath.is_file():
                 issues.append({"type": "MISSING_GHERKIN", "msg": f"{card_id}: feature dosyası yok -> {parts[0]}"})
             else:
@@ -214,6 +221,23 @@ def audit_sprint(
         test_val = fields.get("test", "").strip()
         if not test_val or test_val.lower() in PLACEHOLDERS:
             issues.append({"type": "INVALID_USER_TEST", "msg": f"{card_id}: 'test' alanı boş veya placeholder (kullanıcı test adımı yok)."})
+
+        # 2.5. Sprint-to-Capability Terfi Kancası (docs/CAPABILITY_MAP.md / specs/capabilities/ varsa)
+        cap_map_p = root / "docs" / "CAPABILITY_MAP.md"
+        cap_dir_p = root / "specs" / "capabilities"
+        if gherkin_val and (cap_map_p.is_file() or cap_dir_p.is_dir()):
+            cap_corpus = _read_text(cap_map_p) if cap_map_p.is_file() else ""
+            if cap_dir_p.is_dir():
+                for cfp in sorted(cap_dir_p.rglob("*.feature")):
+                    cap_corpus += "\n" + _read_text(cfp)
+            src_feat = root / gherkin_val.split("#", 1)[0].strip("` ")
+            src_scenarios = re.findall(r"^\s*Scenario(?: Outline)?\s*:\s*(.+)$", _read_text(src_feat), re.MULTILINE) if src_feat.is_file() else []
+            promoted = (card_id in cap_corpus) or any(sc.strip() in cap_corpus for sc in src_scenarios)
+            if not promoted and src_scenarios:
+                issues.append({
+                    "type": "CAPABILITY_PROMOTION_MISSING",
+                    "msg": f"{card_id}: Tamamlanan sprint senaryoları henüz `specs/capabilities/` veya `docs/CAPABILITY_MAP.md` içine terfi ettirilmedi.",
+                })
 
         if issues:
             findings.append({

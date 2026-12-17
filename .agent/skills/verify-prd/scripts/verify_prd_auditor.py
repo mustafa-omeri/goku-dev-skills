@@ -198,7 +198,7 @@ def discover_prd_files(root: Path) -> list[Path]:
 def _collect_traceability_corpus(root: Path, prd_files: set[Path]) -> str:
     """PRD dışı test spec, feature, HANDOFF ve test dosyalarının birleşik metnini toplar."""
     chunks: list[str] = []
-    for name in ("HANDOFF.md", "SPRINT_PLAN.md", "KANBAN.md", "RELEASE_PLAN.md"):
+    for name in ("HANDOFF.md", "SPRINT_PLAN.md", "KANBAN.md", "RELEASE_PLAN.md", "docs/CAPABILITY_MAP.md"):
         cand = root / name
         if cand.is_file():
             chunks.append(_read_text(cand))
@@ -277,6 +277,66 @@ def audit_prd(
         else:
             advisory_findings.append(item)
             dim_buckets[dim]["advisory"].append(item)
+
+    # 1.5. Testunex Runtime Evidence Bridge (Anti-Phantom-Done)
+    report_candidates = [
+        root_p / ".testunex" / "testunex-report.json",
+        root_p / "testunex-report.json",
+    ]
+    findings_dir = root_p / "testunex-tests" / "findings"
+    if findings_dir.is_dir():
+        report_candidates.extend(sorted(findings_dir.rglob("testunex-report.json")))
+    loaded_testunex_report: dict[str, Any] | None = None
+    for rc in report_candidates:
+        if rc.is_file():
+            try:
+                loaded_testunex_report = json.loads(_read_text(rc))
+                break
+            except Exception:
+                pass
+    if loaded_testunex_report:
+        for cv in loaded_testunex_report.get("prd_bridge", {}).get("capabilityVerdicts", []):
+            st = str(cv.get("status", ""))
+            if st in {"FAILED_FUNCTIONAL", "FAILED_SECURITY"}:
+                fid = str(cv.get("flowId", "FLOW"))
+                defects = ", ".join(cv.get("blockingDefectIds") or [])
+                dim = "architecture" if st == "FAILED_SECURITY" else "real_outcomes"
+                item = {
+                    "code": "TESTUNEX_CAPABILITY_FAILED",
+                    "severity": "CRITICAL",
+                    "category": "SECURITY" if st == "FAILED_SECURITY" else "FUNCTIONAL",
+                    "dimension": dim,
+                    "location": f"testunex-report.json#{fid}",
+                    "summary": f"Testunex runtime doğrulaması `{fid}` akışında `{st}` verdi ({defects or 'bloklayıcı hata'}); Phantom Done yasaktır.",
+                    "source": "testunex_runtime",
+                }
+                findings.append(item)
+                dim_buckets[dim]["blocking"].append(item)
+        for ue in loaded_testunex_report.get("coverage_and_drift", {}).get("uncoveredEdges", []):
+            eid = str(ue.get("edgeId", ""))
+            item = {
+                "code": "TESTUNEX_UNCOVERED_EDGE",
+                "severity": "HIGH",
+                "category": "TRACEABILITY",
+                "dimension": "real_outcomes",
+                "location": f"docs/app-map.graph.json#{eid}",
+                "summary": f"Testunex graf kapsamasında test edilmemiş kenar: `{eid}` ({ue.get('from', '')} -> {ue.get('to', '')}).",
+                "source": "testunex_runtime",
+            }
+            findings.append(item)
+            dim_buckets["real_outcomes"]["blocking"].append(item)
+        for ux in loaded_testunex_report.get("ui_ux_advisory", []):
+            adv = {
+                "code": str(ux.get("category", "UX_ADVISORY")),
+                "severity": str(ux.get("severity", "MEDIUM")).upper(),
+                "category": "USABILITY",
+                "dimension": "usability",
+                "location": str(ux.get("route", "/")),
+                "summary": str(ux.get("title", "Testunex UI/UX bulgusu")),
+                "source": "testunex_runtime",
+            }
+            advisory_findings.append(adv)
+            dim_buckets["usability"]["advisory"].append(adv)
 
     # 2. PRD Requirement Traceability check
     covered_count = len(prd_requirements)
