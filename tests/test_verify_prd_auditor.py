@@ -96,6 +96,44 @@ class VerifyPrdAuditorTests(unittest.TestCase):
 
             res = auditor.audit_prd(root)
             self.assertEqual(res["status"], "PASSED", f"Unexpected findings: {res['findings']}")
+            self.assertEqual(res["metrics"]["traceability_coverage_pct"], 100.0)
+            self.assertFalse(res["metrics"]["has_user_test_guide"])
+            self.assertEqual(set(res["dimensions"].keys()), set(auditor.DIMENSION_ORDER))
+            self.assertEqual(res["dimensions"]["real_outcomes"]["status"], "HEALTHY")
+
+    def test_super_prompt_context_and_five_dimensions_markdown(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok", "dependencies": {"react": "^18.0.0"}}\n', encoding="utf-8")
+            (root / "PRODUCT.md").write_text("# Ürün\n- AC-001: Ana sayfa açılır.\n- AC-002: Rapor döner.\n", encoding="utf-8")
+            (root / "docs").mkdir(parents=True)
+            (root / "docs" / "KULLANICI_TEST_REHBERI.md").write_text("# Test Rehberi\n1. Ana sayfayı aç.\n", encoding="utf-8")
+            (root / "HANDOFF.md").write_text("- AC-001 doğrulandı.\n", encoding="utf-8")
+            src = root / "src"
+            src.mkdir(parents=True)
+            (src / "App.tsx").write_text("export function App() { return <div>OK</div>; }\n", encoding="utf-8")
+
+            res = auditor.audit_prd(root)
+            self.assertEqual(res["status"], "FAILED")
+            self.assertEqual(res["metrics"]["traceability_coverage_pct"], 50.0)
+            self.assertTrue(res["metrics"]["has_user_test_guide"])
+            self.assertEqual(res["dimensions"]["real_outcomes"]["status"], "BROKEN")
+            self.assertIn("teknoloji, optimizasyon, mimari", res["super_prompt_context"]["prompt"].lower())
+
+            md = auditor.format_super_prompt_markdown(res)
+            self.assertIn("Teknoloji & Stack Sağlığı", md)
+            self.assertIn("Optimizasyon & Performans", md)
+            self.assertIn("Mimari & Kod Sağlığı", md)
+            self.assertIn("Kullanım Pratiği & Operasyon", md)
+            self.assertIn("Gerçek Sonuç Dönmesi", md)
+
+            # Verify SKILL.md & rubric contract
+            skill_md = (REPO_ROOT / ".agent" / "skills" / "verify-prd" / "SKILL.md").read_text(encoding="utf-8")
+            rubric_md = (REPO_ROOT / ".agent" / "skills" / "verify-prd" / "references" / "super-prompt-rubric.md").read_text(encoding="utf-8")
+            self.assertIn("super-prompt-rubric.md", skill_md)
+            self.assertIn("Süper Prompt", skill_md)
+            self.assertIn("Gerçek Sonuç Dönmesi", rubric_md)
 
 
 if __name__ == "__main__":

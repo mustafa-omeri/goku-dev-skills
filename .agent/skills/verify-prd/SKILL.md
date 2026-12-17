@@ -19,18 +19,22 @@ Bu yetenek, projenin geçmişten bugüne `SPRINT_PLAN.md`, `KANBAN.md` veya `HAN
 
 ---
 
-## Deterministik CLI Denetim Kapısı (Zorunlu İlk Adım)
+## Deterministik CLI Denetim Kapısı (T0 İlk Adım)
 
 `/verify-prd` yalnız LLM göz okumasına bırakılmaz; önce aşağıdaki deterministik denetçi çalıştırılır:
 ```powershell
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --json
+# Opsiyonel derleme/tip sağlığı ile:
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --run-build --json
+# Faz 6 Süper Prompt T0 kanıt özeti:
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-prompt
 ```
-- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`) ve PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`) tarar.
+- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
 - **Kural:** Birim testleri yeşil olsa dahi `verify_prd_auditor.py` `exit 1 (FAILED)` dönüyorsa proje "BİTTİ" ilan edilemez.
 
 ---
 
-## 5 Aşamalı Tüm Proje Denetim ve Bulgu İşleme Protokolü
+## 6 Aşamalı Tüm Proje Denetim ve Bulgu İşleme Protokolü
 
 ### 1. Şartname & Kapsam Taraması (Spec vs Kod)
 - `docs/*-prd.md`, `PRODUCT.md` ve `HANDOFF.md` içindeki tüm fonksiyonel gereksinimleri (`FR`), User Story'leri (`US`) ve yol haritası (`PL`) maddelerini listele.
@@ -72,6 +76,14 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
    - Katmanı eksik olduğu halde `Yapıldı` işaretlenmiş kartlar derhal `Yapılıyor` veya `Bekliyor` sütununa geri çekilir; durum `🔴 Kapatılamaz (YARIM)` olarak güncellenir.
 4. **FAZ 1..N — Dilimli Cerrahi Onarım (Sliced Remediation):**
    - Faz 0 dosya mühürlemesi tamamlandıktan sonra `.agent/rules/skill-trigger-routing.md` §D.1 (Post-Verification Remediation Matrix) kurallarına göre 3'erli WIP dilimleri halinde (`🔴 Kritik` 1..N ➔ `🟡 İyileştirme` 1..M sırasıyla) ilgili yetenekler (`fix-bug`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) devreye alınarak onarım yürütülür. Her dilim bittiğinde `HANDOFF.md` §3 panosu kaydırılır.
+
+### 6. Final Aşaması — Zenginleştirilmiş Süper Prompt Koşumu (5 Boyutlu Derinlemesine İnceleme)
+Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları tamamlandıktan sonra **en sonda** aşağıdaki Süper Prompt'u [super-prompt-rubric.md](references/super-prompt-rubric.md) protokolüyle zenginleştirerek koşar:
+> *"Projeyi dikkatlice inceleyip teknoloji, optimizasyon, mimari, kullanım pratiği ve gerçek sonuç dönmesi açısından dosya:satır kanıtlarıyla detaylıca incele."*
+
+- Önce `verify_prd_auditor.py --root . --super-prompt` çıktısındaki `dimensions` ve `metrics` sinyallerini yükle.
+- 5 eksenin her birini (`Teknoloji & Stack`, `Optimizasyon & Performans`, `Mimari & Kod Sağlığı`, `Kullanım Pratiği & Operasyon`, `Gerçek Sonuç Dönmesi`) doğrudan kod/komut kanıtıyla (`dosya:satır` veya test/build çıktısı) değerlendir; kanıtsız iddia üretme (`[KANITSIZ]` işaretle).
+- Sonucu raporun `#### 7. Süper Prompt: 5 Boyutlu Derinlemesine Değerlendirme` bölümüne yaz ve en yüksek kaldıraçlı 3 iyileştirmeyi listele.
 
 ---
 
@@ -116,6 +128,18 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
 #### 6. Önerilen Cerrahi Müdahale ve Aksiyon Menüsü
 1. ⚡ **Anında Dilimli Cerrahi Onarım (Fix Now — Faz 1..N):** Faz 0 ile mühürlenen `🔴 Kritik` maddeleri (3'erli WIP dilimleriyle) ve ardından `🟡 İyileştirme` maddelerini ilgili yeteneklerle (`diagnosing-bugs`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) sırayla çöz.
 2. 📋 **Görev Panosunda Bırak (Plan Next):** Tüm bulguları PRD `## BULGULAR`, `HANDOFF.md` ve `KANBAN.md` üzerinde kayıtlı tutarak mevcut oturumu güvenle devret.
+
+#### 7. Süper Prompt: 5 Boyutlu Derinlemesine Değerlendirme
+| Eksen | Durum | T0 Sinyal | Birincil Kanıt (`dosya:satır` / komut) | Öncelikli Cerrahi Aksiyon |
+|---|---|---|---|---|
+| 1. Teknoloji & Stack | [Sağlam/Riskli/Kırık] | [0 blok / X danışma] | [Kanıt] | [Öneri] |
+| 2. Optimizasyon & Performans | [Sağlam/Riskli/Kırık] | [0 blok / X danışma] | [Kanıt] | [Öneri] |
+| 3. Mimari & Kod Sağlığı | [Sağlam/Riskli/Kırık] | [0 blok / X danışma] | [Kanıt] | [Öneri] |
+| 4. Kullanım Pratiği & Operasyon | [Sağlam/Riskli/Kırık] | [0 blok / X danışma] | [Kanıt] | [Öneri] |
+| 5. Gerçek Sonuç Dönmesi | [Sağlam/Riskli/Kırık] | [0 blok / X danışma] | [Kanıt] | [Öneri] |
+
+- **Genel Gerçeklik Hükmü:** [Üretime Hazır / Koşullu Hazır / YARIM — tek cümle]
+- **En Yüksek Kaldıraçlı 3 İyileştirme:** 1. ... · 2. ... · 3. ...
 ```
 
 ## Bağımsız Hibrit Denetim Protokolü

@@ -67,6 +67,85 @@ BLOCKING_FACT_CODES = {
     "RESOURCE_OWNERSHIP_GAP",
 }
 
+DIMENSION_ORDER = (
+    "technology",
+    "optimization",
+    "architecture",
+    "usability",
+    "real_outcomes",
+)
+
+DIMENSION_LABELS = {
+    "technology": "Teknoloji & Stack Sağlığı",
+    "optimization": "Optimizasyon & Performans",
+    "architecture": "Mimari & Kod Sağlığı",
+    "usability": "Kullanım Pratiği & Operasyon",
+    "real_outcomes": "Gerçek Sonuç Dönmesi (Anti-Phantom)",
+}
+
+SUPER_PROMPT_TEXT = (
+    "Projeyi dikkatlice inceleyip teknoloji, optimizasyon, mimari, kullanım pratiği "
+    "ve gerçek sonuç dönmesi açısından dosya:satır kanıtlarıyla detaylıca incele."
+)
+
+_TECH_CODES = {"SCHEMA_SOURCE_CONFLICT", "BUILD_FAILURE", "TYPECHECK_FAILURE"}
+_OPT_CODES = {"STATIC_N_PLUS_ONE_CANDIDATE"}
+_ARCH_CODES = {
+    "CIRCULAR_DEPENDENCY",
+    "LAYER_DRIFT",
+    "DTO_CONTRACT_MISMATCH",
+    "BACKEND_AUTHORIZATION_GAP",
+    "RESOURCE_OWNERSHIP_GAP",
+    "ROLE_MAPPER_DRIFT",
+    "TRIGGER_REGRESSION_RISK",
+    "ORPHAN_EVENT_PRODUCER",
+}
+_USABILITY_CODES = {
+    "STUB_PAGE",
+    "BROKEN_ROUTE",
+    "UNMOUNTED_COMPONENT",
+    "UNWIRED_ACTION_PROP",
+    "MISSING_USER_TEST_GUIDE",
+}
+_REAL_OUTCOME_CODES = {
+    "LOCALSTORAGE_PHANTOM_PERSISTENCE",
+    "UI_WITHOUT_BACKEND",
+    "STALE_VIEW_REFERENCE",
+    "VIEW_COLUMN_MISMATCH",
+    "RPC_AUTH_OWNERSHIP_GAP",
+    "RPC_FLAG_GUARD_MISSING",
+    "RLS_SUPERUSER_TEST_ILLUSION",
+    "BROKEN_DATA_PIPELINE",
+    "UNCOVERED_PRD_REQUIREMENT",
+}
+
+
+def _classify_dimension(code: str, category: str = "", *, blocking: bool = False) -> str:
+    """Bulguyu Süper Prompt'un 5 boyutundan birine deterministik olarak atar."""
+    up_code = code.upper()
+    up_cat = category.upper()
+    if up_code in _TECH_CODES or up_code.startswith("BUILD_") or up_cat in {"BUILD", "TOOLCHAIN", "TECHNOLOGY"}:
+        return "technology"
+    if up_code in _OPT_CODES or up_code.startswith(("PERF_", "BUNDLE_")) or up_cat in {"PERFORMANCE", "OPTIMIZATION"}:
+        return "optimization"
+    if up_code in _USABILITY_CODES or up_cat in {"UX", "USABILITY", "OPERATIONS", "OBSERVABILITY"}:
+        return "usability"
+    if up_code in _REAL_OUTCOME_CODES:
+        return "real_outcomes"
+    if up_code in _ARCH_CODES or up_code.startswith(("ADR_", "API_CONTRACT")) or up_cat in {
+        "ARCHITECTURE",
+        "CONTRACT",
+        "SECURITY",
+        "AUTHZ",
+        "DATA_GOVERNANCE",
+    }:
+        return "architecture"
+    return "real_outcomes" if blocking else "architecture"
+
+
+def _has_user_test_guide(root: Path) -> bool:
+    return (root / "docs" / "KULLANICI_TEST_REHBERI.md").is_file() or (root / "KULLANICI_TEST_REHBERI.md").is_file()
+
 
 def _read_text(path: Path) -> str:
     try:
@@ -133,8 +212,13 @@ def _is_external_http_url(raw_path: str) -> bool:
     return not low.startswith(("http://localhost", "https://localhost", "http://127.0.0.1", "https://127.0.0.1"))
 
 
-def audit_prd(root: Path | str, *, peers: list[Path | str] | None = None) -> dict[str, Any]:
-    """Tüm PRD şartnameleri ve kod tabanı üzerinde deterministik 5-katman denetimi yürütür."""
+def audit_prd(
+    root: Path | str,
+    *,
+    peers: list[Path | str] | None = None,
+    run_build: bool = False,
+) -> dict[str, Any]:
+    """Tüm PRD şartnameleri ve kod tabanı üzerinde deterministik 5-katman ve 5-boyut denetimi yürütür."""
     root_p = Path(root).resolve()
     prd_files = discover_prd_files(root_p)
 
@@ -149,47 +233,124 @@ def audit_prd(root: Path | str, *, peers: list[Path | str] | None = None) -> dic
             prd_requirements.setdefault(m.group(1), rel)
 
     findings: list[dict[str, Any]] = []
+    advisory_findings: list[dict[str, Any]] = []
+    dim_buckets: dict[str, dict[str, Any]] = {
+        dim: {"label": DIMENSION_LABELS[dim], "blocking": [], "advisory": []}
+        for dim in DIMENSION_ORDER
+    }
 
     # 1. Code & Architecture full-stack scan via fa_scan
-    snapshot, _kg = fa_scan.run_scan_with_graph(root_p, peers=peers)
+    snapshot, _kg = fa_scan.run_scan_with_graph(root_p, peers=peers, run_build=run_build)
     for fact in snapshot.get("facts", []):
         code = str(fact.get("code", ""))
         sev = str(fact.get("severity", "MEDIUM")).upper()
+        cat = str(fact.get("category", ""))
         if code == "BROKEN_DATA_PIPELINE" and _is_external_http_url(str((fact.get("attrs") or {}).get("path", ""))):
             continue
-        if code in BLOCKING_FACT_CODES or sev == "CRITICAL":
-            findings.append(
-                {
-                    "code": code,
-                    "severity": sev,
-                    "location": fact.get("location", ""),
-                    "summary": fact.get("summary", ""),
-                    "source": "fa_scan",
-                }
-            )
+        is_blocking = code in BLOCKING_FACT_CODES or sev == "CRITICAL"
+        dim = _classify_dimension(code, cat, blocking=is_blocking)
+        item = {
+            "code": code,
+            "severity": sev,
+            "category": cat,
+            "dimension": dim,
+            "location": fact.get("location", ""),
+            "summary": fact.get("summary", ""),
+            "source": "fa_scan",
+        }
+        if is_blocking:
+            findings.append(item)
+            dim_buckets[dim]["blocking"].append(item)
+        else:
+            advisory_findings.append(item)
+            dim_buckets[dim]["advisory"].append(item)
 
     # 2. PRD Requirement Traceability check
+    covered_count = len(prd_requirements)
     if prd_requirements:
         corpus = _collect_traceability_corpus(root_p, {p.resolve() for p in prd_files})
         uncovered = [
             (rid, src) for rid, src in sorted(prd_requirements.items()) if rid not in corpus
         ]
+        covered_count = len(prd_requirements) - len(uncovered)
         if uncovered:
             sample = ", ".join(rid for rid, _ in uncovered[:10])
-            findings.append(
-                {
-                    "code": "UNCOVERED_PRD_REQUIREMENT",
-                    "severity": "HIGH",
-                    "location": uncovered[0][1],
-                    "summary": (
-                        f"{len(uncovered)}/{len(prd_requirements)} PRD gereksinimi "
-                        f"(`{sample}`{'...' if len(uncovered) > 10 else ''}) "
-                        f"HANDOFF/test-spec/feature veya test dosyalarında izlenmiyor."
-                    ),
-                    "source": "prd_traceability",
-                    "uncovered_ids": [rid for rid, _ in uncovered],
-                }
-            )
+            req_item = {
+                "code": "UNCOVERED_PRD_REQUIREMENT",
+                "severity": "HIGH",
+                "category": "TRACEABILITY",
+                "dimension": "real_outcomes",
+                "location": uncovered[0][1],
+                "summary": (
+                    f"{len(uncovered)}/{len(prd_requirements)} PRD gereksinimi "
+                    f"(`{sample}`{'...' if len(uncovered) > 10 else ''}) "
+                    f"HANDOFF/test-spec/feature veya test dosyalarında izlenmiyor."
+                ),
+                "source": "prd_traceability",
+                "uncovered_ids": [rid for rid, _ in uncovered],
+            }
+            findings.append(req_item)
+            dim_buckets["real_outcomes"]["blocking"].append(req_item)
+
+    traceability_pct = (
+        round((covered_count / len(prd_requirements)) * 100.0, 1) if prd_requirements else 100.0
+    )
+    has_test_guide = _has_user_test_guide(root_p)
+
+    dimensions: dict[str, dict[str, Any]] = {}
+    priority_focus: list[str] = []
+    for dim in DIMENSION_ORDER:
+        b_list = dim_buckets[dim]["blocking"]
+        a_list = dim_buckets[dim]["advisory"]
+        if b_list:
+            dim_status = "BROKEN"
+            priority_focus.append(f"{DIMENSION_LABELS[dim]} ({len(b_list)} bloklayıcı)")
+        elif a_list:
+            dim_status = "AT_RISK"
+            priority_focus.append(f"{DIMENSION_LABELS[dim]} ({len(a_list)} danışma bulgusu)")
+        else:
+            dim_status = "HEALTHY"
+        dimensions[dim] = {
+            "label": DIMENSION_LABELS[dim],
+            "status": dim_status,
+            "blocking_count": len(b_list),
+            "advisory_count": len(a_list),
+            "findings": (b_list + a_list)[:10],
+        }
+
+    v1_stack = (snapshot.get("v1_projection") or {}).get("stack") or {}
+    radar = snapshot.get("readiness_radar") or {}
+    entities = snapshot.get("entities_summary") or {}
+    stack_profile = {
+        "frontend": v1_stack.get("frontend", []),
+        "backend": v1_stack.get("backend", []),
+        "i18n_files": len(v1_stack.get("i18n", [])),
+        "scanned_files": radar.get("analysis_coverage_files", 0),
+        "pipeline_integrity_pct": radar.get("pipeline_integrity_pct", 100.0),
+        "entities": entities,
+    }
+    metrics = {
+        "traceability_coverage_pct": traceability_pct,
+        "has_user_test_guide": has_test_guide,
+        "blocking_count": len(findings),
+        "advisory_count": len(advisory_findings),
+        "run_build_enabled": run_build,
+    }
+    super_prompt_context = {
+        "prompt": SUPER_PROMPT_TEXT,
+        "stack_profile": stack_profile,
+        "metrics": metrics,
+        "dimension_summary": {
+            dim: {
+                "label": dimensions[dim]["label"],
+                "status": dimensions[dim]["status"],
+                "blocking_count": dimensions[dim]["blocking_count"],
+                "advisory_count": dimensions[dim]["advisory_count"],
+            }
+            for dim in DIMENSION_ORDER
+        },
+        "priority_focus": priority_focus or ["Bloklayıcı veya danışma sinyali yok; kod derinliği ve runtime kanıtı doğrulanmalı."],
+    }
 
     status = "FAILED" if findings else ("SKIPPED" if not prd_files and not (root_p / "src").is_dir() else "PASSED")
     return {
@@ -200,23 +361,62 @@ def audit_prd(root: Path | str, *, peers: list[Path | str] | None = None) -> dic
         "phased_rollout_detected": phased_rollout_detected,
         "findings_count": len(findings),
         "findings": findings,
+        "advisory_findings": advisory_findings,
+        "stack_profile": stack_profile,
+        "metrics": metrics,
+        "dimensions": dimensions,
+        "super_prompt_context": super_prompt_context,
         "summary": (
-            f"{len(prd_files)} PRD dosyası · {len(prd_requirements)} gereksinim · "
-            f"{len(findings)} bloklayıcı bulgu"
+            f"{len(prd_files)} PRD dosyası · {len(prd_requirements)} gereksinim "
+            f"(%{traceability_pct} izlenebilir) · {len(findings)} bloklayıcı · "
+            f"{len(advisory_findings)} danışma bulgusu"
         ),
     }
 
 
+def format_super_prompt_markdown(res: dict[str, Any]) -> str:
+    """Faz 6 Zenginleştirilmiş Süper Prompt için T0 deterministik kanıt özetini Markdown olarak üretir."""
+    ctx = res["super_prompt_context"]
+    sp = ctx["stack_profile"]
+    m = ctx["metrics"]
+    lines = [
+        "### 🔎 SÜPER PROMPT T0 KANIT ÖZETİ (`/verify-prd` Faz 6)",
+        f"- **Temel Soru:** {ctx['prompt']}",
+        f"- **Stack:** Frontend={sp['frontend'] or ['yok']} · Backend={sp['backend'] or ['yok']} · Taranan Dosya={sp['scanned_files']}",
+        (
+            f"- **Metrikler:** PRD İzlenebilirlik=%{m['traceability_coverage_pct']} · "
+            f"Pipeline Bütünlüğü=%{sp['pipeline_integrity_pct']} · "
+            f"Kullanıcı Test Rehberi={'Var' if m['has_user_test_guide'] else 'Yok'} · "
+            f"Bloklayıcı={m['blocking_count']} · Danışma={m['advisory_count']}"
+        ),
+        "",
+        "| Boyut | T0 Durumu | Bloklayıcı | Danışma |",
+        "|---|---|---:|---:|",
+    ]
+    for dim in DIMENSION_ORDER:
+        ds = ctx["dimension_summary"][dim]
+        lines.append(
+            f"| {ds['label']} | {ds['status']} | {ds['blocking_count']} | {ds['advisory_count']} |"
+        )
+    lines.append("")
+    lines.append("**Öncelikli İnceleme Odakları:** " + "; ".join(ctx["priority_focus"]))
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Deterministic /verify-prd Auditor (5-Layer + PRD Traceability)")
+    parser = argparse.ArgumentParser(description="Deterministic /verify-prd Auditor (5-Layer + 5-Dimension + PRD Traceability)")
     parser.add_argument("--root", default=".", help="Proje kök dizini")
     parser.add_argument("--peer", action="append", default=[], help="Opsiyonel kardeş repo yolu")
+    parser.add_argument("--run-build", action="store_true", help="Opsiyonel derleme/tip sağlığı analizörünü çalıştır")
+    parser.add_argument("--super-prompt", action="store_true", help="Faz 6 Süper Prompt T0 kanıt özetini Markdown bas")
     parser.add_argument("--json", action="store_true", help="JSON çıktı formatı")
     args = parser.parse_args(argv)
 
-    res = audit_prd(args.root, peers=args.peer or None)
+    res = audit_prd(args.root, peers=args.peer or None, run_build=args.run_build)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
+    elif args.super_prompt:
+        print(format_super_prompt_markdown(res))
     else:
         print(f"[{res['status']}] {res['summary']}")
         for f in res["findings"]:
