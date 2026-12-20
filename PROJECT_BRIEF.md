@@ -85,4 +85,4 @@ related_docs:
 
 ## 5. Yaşatma & Operasyonel Döngü
 - **Kapsam İçi Kapılar:** `rules_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_design_skills.py`, `check_test_spec.py`, `check_token_budget.py`, `check_excuse_comments.py`, `check_feature_map.py`, `external_audit.py`, `plan_conflict_guard.py`, `archive_plan.py`, `diff_triage.py`, `impact_mapper.py`, `smoke_runner.py`
-- **Son Başarılı Doğrulama:** 2026-12-17 · `v1.64.0` (`check_capability_map.py` + `structureHash` determinizmi, `check_prd_sync.py --strict --auto-since`, `check_handoff` monorepo/tooling kapsama, `summarize_project.py --mode prd` + `verify-prd` Aşama 0 ön-kapısı, `install-hooks`) · `tests/run_all.py` & `run_all_gates.py --self-check` & `delivery.py --verify` PASS
+- **Son Başarılı Doğrulama:** 2026-12-21 · `v1.67.1` (`docs/**/*_PROJECT_SUMMARY_LONG.md` default PRD fallback, `skills-catalog.html` `delivery.py` dışı güncelleme komutları ve `npm` sürüm uyarısı) · `tests/test_skills_catalog.py` & `run_all_gates.py --self-check` PASS

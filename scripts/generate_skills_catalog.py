@@ -715,14 +715,20 @@ commitle
         "sample_prompt": "/goku-skills-update: Kurulu skill setini güncelle, kapsamı (workspace / global) sorarak ilerle.",
         "protocol": "1. npx goku-dev-skills update --check -> Değişiklik ve sürüm farkı önizlemesi ➜ 2. Cerrahi Dosya Senkronu -> Kurulu skill ve kuralların güncellenmesi ➜ 3. Proje Bazlı Ek Kurallar Korunması -> AGENTS.md özel bloğunun geri yazımı ➜ 4. rules_gates.py --strict -> 0 ihlal ile sistem doğrulaması",
         "usage_snippet": """# 1. Disk Değişikliği Yapmadan Güncellemeleri Önizle:
-npx goku-dev-skills update --check
+npx goku-dev-skills update --remote --check
 
-# 2. Yalnızca Kurulu Skill ve Kuralları Cerrahi Güncelle:
-⚠️ CRITICAL: Güncelleme sırasında AGENTS.md içindeki '## Proje Bazlı Ek Kurallar' bloğu ASLA ezilmemelidir; cerrahi geri yazım uygulanır.
-npx goku-dev-skills update
+# 2. delivery.py Dışı Projede Güncel Sürümü Alma (En Hızlı / Yerel):
+⚠️ CRITICAL: Düz `npx goku-dev-skills update` npm'de yayınlı eski sürümü kullanabilir!
+Güncel sürüm için yerel repo CLI'ı veya `--remote` / GitHub tag kullanın.
+node <skillSetWorks-yolu>/bin/cli.js update
 
-# 3. GitHub Uzak Depodan Doğrudan Güncelle:
-npx goku-dev-skills update --remote""",
+# 3. GitHub main Dalından veya Belirli Tag'den Güncelle:
+npx goku-dev-skills update --remote
+npx github:mustafa-omeri/goku-dev-skills#v1.67.0 update
+
+# 4. AGENTS.md '## Proje Bazlı Ek Kurallar' Bloğu Korunur;
+#    npm paketindeki sürümle yerel/uzak farkı için:
+npm view goku-dev-skills version""",
         "emergency": [
             {
                 "symptom": "Özel proje kuralları güncelleme sonrası kayboldu",
@@ -745,7 +751,7 @@ npx goku-dev-skills update --remote""",
         "badge_class": "badge-accent",
         "skills": ["project-summary", "doc-coauthoring", "domain-modeling", "codebase-design"],
         "goal": "Slug İle /docs Altında Kısa veya Kapsamlı PRD Konsolidasyonu",
-        "description": "Projenin kısa (short) veya kapsamlı (long) özetini slug ile /docs altında üretir. Long modunda projedeki tüm PRD ve referans dokümanlarını tek bir belgede konsolide eder; dil uyumu, versiyonlama damgası ve PROJECT_BRIEF.md senkronizasyonunu zorunlu kılar.",
+        "description": "Projenin kısa (short) veya kapsamlı (long) özetini slug ile /docs altında üretir. Long modunda projedeki tüm PRD ve referans dokümanlarını tek bir belgede konsolide eder; dil uyumu, versiyonlama damgası ve PROJECT_BRIEF.md senkronizasyonunu zorunlu kılar. Kanonik PRD (PRODUCT.md / PRD.md / docs/*prd*.md) yoksa docs/**/*_PROJECT_SUMMARY_LONG.md otomatik olarak varsayılan PRD kabul edilir.",
         "sample_prompt": "projenin kapsamlı özetini çıkar: Tüm PRD ve referans dokümanlarını tek bir dokümanda konsolide et.",
         "protocol": "1. Slug & Dil Tespiti -> Proje adı ve varsayılan dil analizi ➜ 2. PRD & Referans Taraması -> docs/ altındaki tüm belgelerin toplanması ➜ 3. Konsolidasyon & Versiyonlama Damgası -> Tarih/saat damgalı sentez metni ➜ 4. docs/<SLUG>_PROJECT_SUMMARY_<MODE>.md Senkronu -> Dosya yazımı ve brief eşitleme",
         "usage_snippet": """# Sohbette Doğrudan Tetikleme:
@@ -4443,6 +4449,11 @@ def generate_catalog_html(skills: list[dict]) -> str:
                 <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--status-success);">python delivery.py --keep 1</td>
               </tr>
               <tr style="border-bottom:1px solid var(--border-subtle);">
+                <td style="padding:6px 8px; font-weight:600;">delivery.py Dışı Repo (.agent/)</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono);">&lt;repo&gt;/.agent/</td>
+                <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--accent-primary);">node &lt;skillSetWorks&gt;/bin/cli.js update · npx goku-dev-skills update --remote</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border-subtle);">
                 <td style="padding:6px 8px; font-weight:600;">OpenCode (Global / Local)</td>
                 <td style="padding:6px 8px; font-family:var(--font-mono);">~/.config/opencode/ (veya ./.opencode/)</td>
                 <td style="padding:6px 8px; font-family:var(--font-mono); color:var(--accent-primary);">node bin/cli.js sync-opencode [--local]</td>
@@ -4455,7 +4466,7 @@ def generate_catalog_html(skills: list[dict]) -> str:
             </tbody>
           </table>
         </div>
-        <p style="margin:0.5rem 0 0 0; font-size:0.74rem; color:var(--text-muted);">Not: Paket henüz npmjs.org'da yayınlanmadıysa uzak kurulum için <code>npx github:mustafa-omeri/goku-dev-skills sync-opencode</code> kullanılabilir.</p>
+        <p style="margin:0.5rem 0 0 0; font-size:0.74rem; color:var(--text-muted);">⚠️ <strong>npm Sürüm Uyarısı:</strong> Düz <code>npx goku-dev-skills update</code> npmjs.org'da yayınlı sürümü (geride kalabilir) kullanır; güncel sürüm için <code>--remote</code> (GitHub <code>main</code>), <code>npx github:mustafa-omeri/goku-dev-skills#vX.Y.Z update</code> veya yerel <code>node &lt;skillSetWorks&gt;/bin/cli.js update</code> çalıştırın. Kontrol: <code>npm view goku-dev-skills version</code>. Önizleme için her komuta <code>--check</code> eklenebilir.</p>
       </div>
 
       <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:1rem;">
