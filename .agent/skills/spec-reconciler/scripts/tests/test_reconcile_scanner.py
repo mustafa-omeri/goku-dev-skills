@@ -65,6 +65,21 @@ class TestReconcileScanner(unittest.TestCase):
         self.assertIn("PRD.md", discovered_names)
         self.assertIn("PRD-Auth.md", discovered_names)
 
+    def test_discover_project_summary_long_as_default_prd_fallback(self):
+        docs_dir = self.root / "docs"
+        docs_dir.mkdir(parents=True)
+        summary_long = docs_dir / "PROJECT_BRIEF_TESTUNEX_PROJECT_SUMMARY_LONG.md"
+        summary_long.write_text("# Long Summary", encoding="utf-8")
+
+        discovered = discover_prd_files(self.root)
+        self.assertEqual([p.name for p in discovered], ["PROJECT_BRIEF_TESTUNEX_PROJECT_SUMMARY_LONG.md"])
+
+        # Kanonik PRD eklenince fallback devre dışı kalmalı
+        prd_root = self.root / "PRD.md"
+        prd_root.write_text("# Canonical PRD", encoding="utf-8")
+        discovered_with_canonical = discover_prd_files(self.root)
+        self.assertEqual([p.name for p in discovered_with_canonical], ["PRD.md"])
+
     def test_frontend_orphan_link_and_stub_marker_detection(self):
         fe_dir = self.root / "frontend" / "src"
         fe_dir.mkdir(parents=True)

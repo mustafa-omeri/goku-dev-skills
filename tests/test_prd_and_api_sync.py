@@ -62,6 +62,48 @@ class TestCheckPrdSync(unittest.TestCase):
             self.assertEqual(warnings, [])
             self.assertTrue(stats["skipped"])
 
+    def test_project_summary_long_used_as_default_prd_when_no_canonical_prd(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            _init_git(tmp)
+            docs = tmp / "docs"
+            docs.mkdir()
+            summary_long = docs / "PROJECT_BRIEF_TESTUNEX_PROJECT_SUMMARY_LONG.md"
+            summary_long.write_text("# Testunex Long Summary\nTarih: 2026-12-01\n", encoding="utf-8")
+            (tmp / "src").mkdir()
+            (tmp / "src" / "index.ts").write_text("export const a = 1;\n", encoding="utf-8")
+            _commit_all(tmp)
+
+            (tmp / "src" / "feature.ts").write_text("export const f = 2;\n", encoding="utf-8")
+
+            errors, _warnings, stats = check_prd_sync.check(tmp)
+            self.assertFalse(stats["skipped"])
+            self.assertEqual(stats["prd_files"], ["docs/PROJECT_BRIEF_TESTUNEX_PROJECT_SUMMARY_LONG.md"])
+            self.assertIn("E1", _codes(errors))
+
+            # LONG özet güncellenince temiz geçmeli
+            summary_long.write_text(
+                "# Testunex Long Summary\nTarih: 2026-12-21\n- feature eklendi\n",
+                encoding="utf-8",
+            )
+            errors2, warnings2, stats2 = check_prd_sync.check(tmp)
+            self.assertEqual(errors2, [])
+            self.assertEqual(warnings2, [])
+            self.assertTrue(stats2["prd_updated"])
+
+    def test_project_summary_long_ignored_when_canonical_prd_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            (tmp / "PRODUCT.md").write_text("# Canonical PRD\nTarih: 2026-12-01\n", encoding="utf-8")
+            docs = tmp / "docs"
+            docs.mkdir()
+            (docs / "PROJECT_BRIEF_TESTUNEX_PROJECT_SUMMARY_LONG.md").write_text(
+                "# Long Summary\nTarih: 2026-12-01\n",
+                encoding="utf-8",
+            )
+            discovered = [p.relative_to(tmp).as_posix() for p in check_prd_sync.discover_prd_files(tmp)]
+            self.assertEqual(discovered, ["PRODUCT.md"])
+
     def test_e1_when_new_feature_file_added_without_prd_update(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             tmp = Path(d)

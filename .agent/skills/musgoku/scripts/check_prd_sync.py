@@ -58,6 +58,7 @@ NON_PROD_PREFIXES = (".agent/", "docs/", "tests/", "test/", "__tests__/", "spec/
 TEST_FILE_RE = re.compile(r"(?:^|/)(?:tests?|__tests__|spec)/|\.(?:test|spec)\.|(?:^|/)test_[^/]+\.py$", re.IGNORECASE)
 PLAN_OR_WALKTHROUGH_RE = re.compile(r"^docs/plans/(?:plan_[^/]+\.md|.*walkthrough[^/]*\.md)$", re.IGNORECASE)
 PRD_PLACEHOLDER_RE = re.compile(r"\[PROJE_ADI\]|\{\{PROJE_ADI\}\}|<doldur", re.IGNORECASE)
+SUMMARY_LONG_SUFFIX = "_project_summary_long.md"
 EXEMPTION_RE = re.compile(r"\[PRD-NO-CHANGE(?:\s*:[^\]]*)?\]", re.IGNORECASE)
 DATE_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
 KANBAN_DONE_ADD_RE = re.compile(r"^\+\s*\|\s*durum\s*\|\s*Yapıldı\s*\|", re.IGNORECASE | re.MULTILINE)
@@ -78,20 +79,25 @@ def _read_text(path: Path) -> str:
 
 
 def discover_prd_files(root: Path) -> list[Path]:
-    """Projedeki PRD dosyalarını (`PRODUCT.md`, `PRD.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`) bulur."""
+    """Projedeki PRD dosyalarını bulur.
+
+    Öncelikli kanonik PRD'ler: `PRODUCT.md`, `PRD.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`.
+    Kanonik PRD yoksa fallback: `docs/**/*_PROJECT_SUMMARY_LONG.md` (varsayılan PRD olarak kabul edilir).
+    """
     found: list[Path] = []
+    summary_long_fallback: list[Path] = []
     seen: set[Path] = set()
 
-    def _add(p: Path) -> None:
+    def _add(p: Path, target: list[Path]) -> None:
         rp = p.resolve()
         if p.is_file() and rp not in seen:
             seen.add(rp)
-            found.append(p)
+            target.append(p)
 
     for root_name in ("PRODUCT.md", "PRD.md"):
         cand = root / root_name
         if cand.is_file():
-            _add(cand)
+            _add(cand, found)
 
     docs_dir = root / "docs"
     if docs_dir.is_dir():
@@ -105,10 +111,13 @@ def discover_prd_files(root: Path) -> list[Path]:
                 continue
             if low.startswith("docs/plans/") and not low.startswith("docs/plans/user-added/"):
                 continue
-            if low.startswith("docs/plans/user-added/") or "prd" in p.name.lower():
-                _add(p)
+            name_low = p.name.lower()
+            if low.startswith("docs/plans/user-added/") or "prd" in name_low:
+                _add(p, found)
+            elif name_low.endswith(SUMMARY_LONG_SUFFIX):
+                _add(p, summary_long_fallback)
 
-    return found
+    return found if found else summary_long_fallback
 
 
 def _is_production_code(rel_path: str) -> bool:

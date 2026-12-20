@@ -700,11 +700,23 @@ def discover_project(
 
     prd_found: list[str] = []
     for label, r in active_roots:
+        root_prds: list[str] = []
+        root_long_fallback: list[str] = []
         for mf in iter_repo_files(r, {".md"}):
             rel = mf.relative_to(r).as_posix()
+            low_rel = rel.lower()
             low_name = mf.name.lower()
+            tagged = f"{label}:{rel}" if label != "primary" else rel
             if low_name in {"product.md", "prd.md"} or "prd" in low_name or "product_spec" in low_name:
-                prd_found.append(f"{label}:{rel}" if label != "primary" else rel)
+                root_prds.append(tagged)
+            elif (
+                low_rel.startswith("docs/")
+                and "/archive/" not in f"/{low_rel}"
+                and "/backup/" not in f"/{low_rel}"
+                and low_name.endswith("_project_summary_long.md")
+            ):
+                root_long_fallback.append(tagged)
+        prd_found.extend(root_prds if root_prds else root_long_fallback)
     profile.prd_files = sorted(set(prd_found))
 
     has_fe = bool(profile.frontend_stacks)

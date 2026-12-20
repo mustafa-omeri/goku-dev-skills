@@ -180,6 +180,7 @@ def discover_prd_files(root: Path, explicit_path: Optional[Path] = None) -> List
                 return files
 
     found: List[Path] = []
+    summary_long_fallback: List[Path] = []
     seen: Set[str] = set()
 
     # Kökteki doğrudan adaylar
@@ -196,17 +197,23 @@ def discover_prd_files(root: Path, explicit_path: Optional[Path] = None) -> List
         sub_dir = root / sub
         if sub_dir.is_dir():
             for p in sub_dir.rglob("*.md"):
+                if any(
+                    part.lower() in ("node_modules", ".git", "target", "build", "dist", ".next", "archive", "backup")
+                    for part in p.parts
+                ):
+                    continue
                 name_lower = p.name.lower()
+                p_res = p.resolve()
+                if str(p_res) in seen:
+                    continue
                 if any(k in name_lower for k in ("prd", "spec", "sartname", "product")):
-                    p_res = p.resolve()
-                    if str(p_res) not in seen and not any(
-                        part.lower() in ("node_modules", ".git", "target", "build", "dist", ".next")
-                        for part in p.parts
-                    ):
-                        seen.add(str(p_res))
-                        found.append(p)
+                    seen.add(str(p_res))
+                    found.append(p)
+                elif sub == "docs" and name_lower.endswith("_project_summary_long.md"):
+                    seen.add(str(p_res))
+                    summary_long_fallback.append(p)
 
-    return sorted(found)
+    return sorted(found) if found else sorted(summary_long_fallback)
 
 
 def discover_api_docs_path(root: Path, explicit_path: Optional[Path] = None) -> Optional[Path]:
