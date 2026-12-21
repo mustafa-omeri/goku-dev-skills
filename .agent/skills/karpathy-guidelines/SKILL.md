@@ -23,6 +23,7 @@ Before implementing:
 - If multiple interpretations exist, present them - don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
 - If something is unclear, stop. Name what's confusing. Ask.
+- **Derin Sorgulama & Stres Testi (`/grill-me`):** Gereksinim gevşekse, büyük bir plan/fikir öncesi kör noktaları çıkarmak için [`references/transferred_grill_me.md`](references/transferred_grill_me.md) protokolünü (*Frontier Round Batching*, *Assumptions Ledger*, *Grillable/Ungrillable*, *Coverage Check*) uygula.
 
 ---
 

@@ -42,6 +42,8 @@ If user declines, work freeform. If user accepts, proceed to Stage 1.
 
 **Goal:** Close the gap between what the user knows and what Claude knows, enabling smart guidance later.
 
+> **Sorgulama Protokolü (Opsiyonel):** Dağınık veya belirsiz bağlamda soru dalgaları, `verified`/`unverified` varsayım takibi ve `ungrillable` prototip kesmesi için [`../karpathy-guidelines/references/transferred_grill_me.md`](../karpathy-guidelines/references/transferred_grill_me.md) uygula.
+
 ### Initial Questions
 
 Start by asking the user for meta-context about the document:

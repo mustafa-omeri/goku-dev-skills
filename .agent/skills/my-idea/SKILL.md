@@ -99,6 +99,8 @@ Kullanıcı bir fikir seçtiğinde (ör. *"1 ile ilerleyelim"*), sıfırdan haya
 ```
 [Seçilen Fikir]
        ↓
+0. Stres Testi (`karpathy-guidelines/references/transferred_grill_me.md` — kapsam belirsizse 1–3 Frontier turu)
+       ↓
 1. PRD / Kapsam Senkronizasyonu (`doc-coauthoring` / PRODUCT.md güncellemesi)
        ↓
 2. Sprint / Kanban Planlama (`sprint-delivery-workflow` — SPRINT_PLAN.md'ye kart ekleme)

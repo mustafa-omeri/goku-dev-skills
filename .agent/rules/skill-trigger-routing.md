@@ -53,7 +53,7 @@ Detaylı kombinasyon senaryoları, ayrım karar ağacı, triyaj matrisi ve sözl
 | tdd, test güdümlü, önce test yaz / test driven development, red green refactor | `tdd` | `skills/tdd/SKILL.md` |
 | kod mimarisi, derin modül, seam, silme testi / codebase design, architectural seam | `codebase-design` | `skills/codebase-design/SKILL.md` |
 | domain model, terimler sözlüğü, glossary, ADR / ubiquitous language, adr decision | `domain-modeling` | `skills/domain-modeling/SKILL.md` |
-| `/council`, `/caveman`, basitleştir, varsayım ne, llm council / simplify this, prose compression | `karpathy-guidelines` | `skills/karpathy-guidelines/SKILL.md` |
+| `/council`, `/caveman`, `/grill-me`, beni sorgula, stres testi, basitleştir, varsayım ne, llm council / simplify this, prose compression, grill me | `karpathy-guidelines` | `skills/karpathy-guidelines/SKILL.md` |
 | `/PO`, `/ARCH`, `/UX`, `/SEO`, `/GRW`, `/QA`, `/6HAT`, `/TIGHT`, `/DIG`, `/PUSHBACK`, red team | `cognitive-counsel-framework` | `rules/cognitive-counsel-framework.md` |
 
 ### A4. Hata, Denetim, Test, Yayın ve Operasyon
