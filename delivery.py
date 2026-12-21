@@ -254,6 +254,27 @@ def prune_backups(config: dict, keep: int) -> tuple[int, int]:
     return removed, freed // 1024 // 1024
 
 
+def save_preserved_paths(agent: Path, rel_paths: list[str]) -> dict[str, bytes]:
+    """Silmeden once hedef .agent/ icindeki korunacak dosyalari bellekte saklar."""
+    saved: dict[str, bytes] = {}
+    for rel in rel_paths:
+        src = agent / rel
+        if src.is_file():
+            saved[rel] = src.read_bytes()
+    return saved
+
+
+def restore_preserved_paths(agent: Path, saved: dict[str, bytes]) -> list[str]:
+    """Saklanan hedefe ozgu dosyalari kopyalama sonrasinda geri yazar."""
+    restored: list[str] = []
+    for rel, data in saved.items():
+        dst = agent / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        restored.append(rel)
+    return restored
+
+
 def copy_tree(source: Path, target: Path) -> tuple[int, int]:
     """Hedefi tamamen siler, sonra kaynagi kopyalar. Gecici dosyalar gelmez."""
     if target.is_dir():
@@ -348,12 +369,19 @@ def verify(project: dict, source: Path, config: dict) -> bool:
     dst.pop("AGENTS.md", None)
 
     missing = sorted(set(src) - set(dst))
-    extra = sorted(set(dst) - set(src))
+    preserved = {Path(p).as_posix() for p in project.get("preservePaths", [])}
+    extra = sorted(set(dst) - set(src) - preserved)
     differing = sorted(k for k in set(src) & set(dst) if src[k] != dst[k])
     root_problems = verify_root_files(config, source, Path(project["path"]))
 
     print(colour(f"── {name}", BOLD))
     print(f"   kaynak {len(src)} dosya · hedef {len(dst)} dosya")
+    if preserved:
+        present = sorted(p for p in preserved if p in dst)
+        print(colour(f"   korunan: {len(present)}/{len(preserved)}"
+                     f" ({', '.join(present) if present else 'eksik!'})", DIM))
+        for p in sorted(preserved - set(dst)):
+            root_problems.append(f"korunmasi gereken dosya eksik: {p}")
     if missing:
         print(colour(f"   ✗ EKSİK {len(missing)}:", RED))
         for item in missing[:10]:
@@ -454,6 +482,12 @@ def distribute(project: dict, source: Path, config: dict, dry: bool,
     block = extract_project_block(agent / "AGENTS.md")
     print(colour("   proje kuralları: " + ("VAR — korunacak" if block else "yok"), DIM))
 
+    preserve = project.get("preservePaths", [])
+    if preserve:
+        existing = [p for p in preserve if (agent / p).is_file()]
+        print(colour(f"   korunacak: {len(existing)}/{len(preserve)}"
+                     f" ({', '.join(existing) if existing else 'yok'})", DIM))
+
     src_files, src_bytes = dir_stats(source)
     src_skills = len([d for d in (source / "skills").iterdir() if d.is_dir()])
     print(f"   kaynak : {src_files} dosya / {src_bytes // 1024} KB · {src_skills} skill")
@@ -472,8 +506,12 @@ def distribute(project: dict, source: Path, config: dict, dry: bool,
         else:
             print(colour("   yedek  : yok (hedefte .agent/ bulunmadi)", YELLOW))
 
+    saved = save_preserved_paths(agent, preserve) if preserve else {}
     new_files, new_bytes = copy_tree(source, agent)
     print(colour(f"   kopyala: {new_files} dosya / {new_bytes // 1024} KB", GREEN))
+    if saved:
+        restored = restore_preserved_paths(agent, saved)
+        print(colour(f"   korundu: {len(restored)} dosya ({', '.join(restored)})", GREEN))
 
     written, skipped = distribute_root_files(config, source, path)
     if written:
