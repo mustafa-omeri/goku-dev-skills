@@ -267,6 +267,23 @@ def copy_tree(source: Path, target: Path) -> tuple[int, int]:
     return dir_stats(target)
 
 
+BINARY_EXTS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".tiff",
+    ".woff", ".woff2", ".ttf", ".otf", ".eot",
+    ".pdf", ".zip", ".tar", ".gz", ".7z", ".rar",
+    ".mp3", ".mp4", ".wav", ".ogg", ".webm",
+    ".sqlite", ".db", ".bin", ".exe", ".dll", ".so", ".dylib", ".pyc", ".wasm",
+}
+
+
+def file_digest(path: Path) -> str:
+    """Metin dosyalarinda CRLF/LF farkini normalize ederek SHA-256 uretir; ikili dosyalar ham hash alir."""
+    data = path.read_bytes()
+    if path.suffix.lower() not in BINARY_EXTS and b"\x00" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
 def tree_index(root: Path) -> dict[str, str]:
     """Klasördeki her dosyanin göreli yolu -> sha256. Gecici dosyalar haric."""
     ignore = {"__pycache__", ".pytest_cache", ".coverage", "htmlcov"}
@@ -277,7 +294,7 @@ def tree_index(root: Path) -> dict[str, str]:
         if any(part in ignore for part in path.parts):
             continue
         rel = path.relative_to(root).as_posix()
-        out[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+        out[rel] = file_digest(path)
     return out
 
 
@@ -307,8 +324,7 @@ def verify_root_files(config: dict, source: Path, project: Path) -> list[str]:
         target = project / src.name
         if not target.is_file():
             problems.append(f"kok dosya eksik: {src.name}")
-        elif hashlib.sha256(src.read_bytes()).hexdigest() != \
-                hashlib.sha256(target.read_bytes()).hexdigest():
+        elif file_digest(src) != file_digest(target):
             problems.append(f"kok dosya farkli: {src.name}")
     return problems
 

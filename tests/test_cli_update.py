@@ -222,6 +222,64 @@ class TestCliUpdate(unittest.TestCase):
         self.assertNotIn("commitx", meta["installedSkills"])
         self.assertNotIn("gs-update", meta["installedSkills"])
 
+    def test_crlf_vs_lf_only_diff_not_reported_as_updated(self):
+        target_dir = self.temp_dir / "eol_proj"
+        init_cmd = ["node", str(CLI_PATH), "init", "-p", "backend", "--dest", str(target_dir)]
+        res = subprocess.run(init_cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(res.returncode, 0, f"Init failed: {res.stderr}")
+
+        skill_md = target_dir / ".agent" / "skills" / "my-idea" / "SKILL.md"
+        raw = skill_md.read_bytes()
+        lf_bytes = raw.replace(b"\r\n", b"\n")
+        crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+        # Kaynağın tersi satır sonuna çevir
+        flipped = lf_bytes if b"\r\n" in raw else crlf_bytes
+        self.assertNotEqual(raw, flipped, "Test file must contain at least one newline")
+        skill_md.write_bytes(flipped)
+
+        chk = subprocess.run(
+            ["node", str(CLI_PATH), "update", "--check", "--dest", str(target_dir)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(chk.returncode, 0, f"Check failed: {chk.stderr}")
+        self.assertNotIn(".agent/skills/my-idea/SKILL.md", chk.stdout)
+
+        # Gerçek içerik farkı yine de yakalanmalı
+        skill_md.write_bytes(flipped + b"\n# real change\n")
+        chk_real = subprocess.run(
+            ["node", str(CLI_PATH), "update", "--check", "--dest", str(target_dir)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(chk_real.returncode, 0, f"Check failed: {chk_real.stderr}")
+        self.assertIn(".agent/skills/my-idea/SKILL.md", chk_real.stdout)
+
+    def test_delivery_file_digest_normalizes_text_eol_keeps_binary_strict(self):
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        import delivery
+
+        t_lf = self.temp_dir / "sample_lf.md"
+        t_crlf = self.temp_dir / "sample_crlf.md"
+        t_lf.write_bytes(b"line1\nline2\n")
+        t_crlf.write_bytes(b"line1\r\nline2\r\n")
+        self.assertEqual(delivery.file_digest(t_lf), delivery.file_digest(t_crlf))
+
+        t_diff = self.temp_dir / "sample_diff.md"
+        t_diff.write_bytes(b"line1\nline3\n")
+        self.assertNotEqual(delivery.file_digest(t_lf), delivery.file_digest(t_diff))
+
+        b_lf = self.temp_dir / "sample_lf.bin"
+        b_crlf = self.temp_dir / "sample_crlf.bin"
+        b_lf.write_bytes(b"\x00line1\n")
+        b_crlf.write_bytes(b"\x00line1\r\n")
+        self.assertNotEqual(delivery.file_digest(b_lf), delivery.file_digest(b_crlf))
+
 
 if __name__ == "__main__":
     unittest.main()

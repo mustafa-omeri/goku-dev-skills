@@ -1382,6 +1382,36 @@ function cmdSyncOpenCode(options) {
   console.log(`- Next in OpenCode: open TUI and run ${c.cyan}/skills${c.reset} to verify discovery.\n`);
 }
 // Command: update (Surgical updater for already-installed skills & rules)
+const BINARY_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tiff',
+  '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  '.pdf', '.zip', '.tar', '.gz', '.7z', '.rar',
+  '.mp3', '.mp4', '.wav', '.ogg', '.webm',
+  '.sqlite', '.db', '.bin', '.exe', '.dll', '.so', '.dylib', '.pyc', '.wasm',
+]);
+
+function normalizeLfBuffer(buf) {
+  const out = [];
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] === 0x0d && i + 1 < buf.length && buf[i + 1] === 0x0a) {
+      continue;
+    }
+    out.push(buf[i]);
+  }
+  return Buffer.from(out);
+}
+
+function buffersContentEqual(bufA, bufB, filePath) {
+  if (Buffer.compare(bufA, bufB) === 0) return true;
+  const ext = path.extname(filePath || '').toLowerCase();
+  if (BINARY_EXTS.has(ext) || bufA.includes(0) || bufB.includes(0)) return false;
+  return Buffer.compare(normalizeLfBuffer(bufA), normalizeLfBuffer(bufB)) === 0;
+}
+
+function stringsContentEqual(strA, strB) {
+  return strA.replace(/\r\n/g, '\n') === strB.replace(/\r\n/g, '\n');
+}
+
 async function cmdUpdate(options) {
   const cwd = process.cwd();
 
@@ -1571,7 +1601,7 @@ async function cmdUpdate(options) {
 
         if (fs.existsSync(destFile)) {
           const destBuf = fs.readFileSync(destFile);
-          isDifferent = Buffer.compare(srcBuf, destBuf) !== 0;
+          isDifferent = !buffersContentEqual(srcBuf, destBuf, rel);
         }
 
         const displayPath = `.agent/skills/${skill}/${rel}`;
@@ -1602,7 +1632,7 @@ async function cmdUpdate(options) {
         let isDifferent = true;
         if (fs.existsSync(destRule)) {
           const destContent = fs.readFileSync(destRule, 'utf8');
-          isDifferent = content !== destContent;
+          isDifferent = !stringsContentEqual(content, destContent);
         }
 
         const displayPath = `.agent/rules/${rule}`;
@@ -1631,7 +1661,7 @@ async function cmdUpdate(options) {
         let isDifferent = true;
         if (fs.existsSync(destTpl)) {
           const destBuf = fs.readFileSync(destTpl);
-          isDifferent = Buffer.compare(srcBuf, destBuf) !== 0;
+          isDifferent = !buffersContentEqual(srcBuf, destBuf, tpl);
         }
 
         const displayPath = `.agent/templates/${tpl}`;
@@ -1657,7 +1687,7 @@ async function cmdUpdate(options) {
 
         const destAgents = path.join(destAgent, 'AGENTS.md');
         const destContent = fs.existsSync(destAgents) ? fs.readFileSync(destAgents, 'utf8') : '';
-        const isDifferent = content !== destContent;
+        const isDifferent = !stringsContentEqual(content, destContent);
 
         const displayPath = `.agent/AGENTS.md`;
         if (isDifferent) {
@@ -1690,7 +1720,7 @@ async function cmdUpdate(options) {
         let isDifferent = true;
         if (fs.existsSync(destCatalog)) {
           const destBuf = fs.readFileSync(destCatalog);
-          isDifferent = Buffer.compare(srcBuf, destBuf) !== 0;
+          isDifferent = !buffersContentEqual(srcBuf, destBuf, 'skills-catalog.html');
         }
 
         const displayPath = `.agent/skills-catalog.html`;
@@ -1802,7 +1832,7 @@ async function cmdUpdate(options) {
         let isDifferent = true;
         if (fs.existsSync(localFilePath)) {
           const localBuf = fs.readFileSync(localFilePath);
-          isDifferent = Buffer.compare(newContentBuf, localBuf) !== 0;
+          isDifferent = !buffersContentEqual(newContentBuf, localBuf, relPath);
         }
 
         if (isDifferent) {
