@@ -149,9 +149,137 @@ class VerifyPrdAuditorTests(unittest.TestCase):
             skill_md = (REPO_ROOT / ".agent" / "skills" / "verify-prd" / "SKILL.md").read_text(encoding="utf-8")
             rubric_md = (REPO_ROOT / ".agent" / "skills" / "verify-prd" / "references" / "super-prompt-rubric.md").read_text(encoding="utf-8")
             self.assertIn("super-prompt-rubric.md", skill_md)
+            self.assertIn("domain-readiness-checklists.md", skill_md)
             self.assertIn("Süper Prompt", skill_md)
             self.assertIn("Kapsayıcı Aksiyon Menüsü", skill_md)
             self.assertIn("Gerçek Sonuç Dönmesi", rubric_md)
+
+    def test_detects_second_brain_mcp_and_deferred_phases(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok", "dependencies": {"react": "^18.0.0"}}\n', encoding="utf-8")
+            (root / ".mcp.json").write_text('{"mcpServers": {"second-brain-vault": {}}}\n', encoding="utf-8")
+            plans_dir = root / ".agent" / "plans"
+            plans_dir.mkdir(parents=True)
+            (plans_dir / "sb-consult-plan.json").write_text(
+                '{"charter_status": "present", "deferred_prd_phases": ["Faz 2: Harici Redis Cluster"], "explicit_approval_required": []}\n',
+                encoding="utf-8",
+            )
+            (root / "PRODUCT.md").write_text(
+                "# Ürün\n- AC-001: Ana sayfa açılır.\n- AC-201: Harici Redis Cluster ile dağıtık cache.\n",
+                encoding="utf-8",
+            )
+            (root / "HANDOFF.md").write_text("- AC-001 doğrulandı.\n", encoding="utf-8")
+            src = root / "src"
+            src.mkdir(parents=True)
+            (src / "App.tsx").write_text("export function App() { return <div>OK</div>; }\n", encoding="utf-8")
+
+            res = auditor.audit_prd(root)
+            self.assertEqual(res["status"], "PASSED", f"Deferred requirement should not fail: {res['findings']}")
+            self.assertTrue(res["second_brain"]["mcp_configured"])
+            self.assertTrue(res["second_brain"]["consult_plan_found"])
+            self.assertEqual(res["metrics"]["traceability_coverage_pct"], 100.0)
+            adv_codes = {a["code"] for a in res["advisory_findings"]}
+            self.assertIn("DEFERRED_PRD_REQUIREMENT", adv_codes)
+
+    def test_second_brain_missing_consult_plan_emits_advisory(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok"}\n', encoding="utf-8")
+            (root / ".mcp.json").write_text('{"mcpServers": {"second-brain-vault": {}}}\n', encoding="utf-8")
+
+            res = auditor.audit_prd(root)
+            self.assertTrue(res["second_brain"]["mcp_configured"])
+            self.assertFalse(res["second_brain"]["consult_plan_found"])
+            adv_codes = {a["code"] for a in res["advisory_findings"]}
+            self.assertIn("SECOND_BRAIN_CONTEXT_MISSING", adv_codes)
+
+    def test_reuses_plan_conflict_guard_for_queue_collisions_and_duplicates(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok"}\n', encoding="utf-8")
+            plans = root / "docs" / "plans"
+            plans.mkdir(parents=True)
+            (plans / "plan_a.md").write_text(
+                "# Auth Plan A\n\n#### [NEW] src/auth/login.ts\nLogin ekle.\n",
+                encoding="utf-8",
+            )
+            (plans / "plan_b.md").write_text(
+                "# Auth Plan B\n\n#### [NEW] src/auth/login.ts\nAlternatif login.\n",
+                encoding="utf-8",
+            )
+            (root / "KANBAN.md").write_text(
+                "## Bekliyor\n"
+                "### AUTH-01 Kullanıcı giriş ekranı `src/auth/login.ts`\n"
+                "### AUTH-02 Kullanıcı giriş ekranı `src/auth/login.ts`\n",
+                encoding="utf-8",
+            )
+
+            res = auditor.audit_prd(root)
+            col_types = {c["type"] for c in res["backlog_audit"]["collisions"]}
+            self.assertIn("DOUBLE_NEW_COLLISION", col_types)
+            self.assertGreaterEqual(len(res["backlog_audit"]["duplicates"]), 1)
+            adv_codes = {a["code"] for a in res["advisory_findings"]}
+            self.assertIn("BACKLOG_PLAN_COLLISION", adv_codes)
+            self.assertIn("BACKLOG_SEMANTIC_DUPLICATE", adv_codes)
+
+    def test_flags_open_item_likely_already_done(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok", "dependencies": {"react": "^18.0.0"}}\n', encoding="utf-8")
+            src = root / "src" / "pages"
+            src.mkdir(parents=True)
+            (src / "LoginPage.tsx").write_text("export function LoginPage() { return <div>Login</div>; }\n", encoding="utf-8")
+            (root / "src" / "App.tsx").write_text(
+                "import { LoginPage } from './pages/LoginPage';\n"
+                "export function App() { return <Routes><Route path='/login' element={<LoginPage />} /></Routes>; }\n",
+                encoding="utf-8",
+            )
+            (root / "HANDOFF.md").write_text(
+                "## 3. Görev Panosu\n"
+                "| ID | Açıklama | Durum |\n"
+                "|---|---|---|\n"
+                "| AUTH-01 | `src/pages/LoginPage.tsx` sayfası eklenecek | ⬜ Bekliyor |\n",
+                encoding="utf-8",
+            )
+
+            res = auditor.audit_prd(root)
+            likely = res["backlog_audit"]["likely_done"]
+            self.assertEqual(len(likely), 1)
+            self.assertEqual(likely[0]["id"], "AUTH-01")
+            self.assertIn("file:src/pages/LoginPage.tsx", likely[0]["evidence"])
+            adv_codes = {a["code"] for a in res["advisory_findings"]}
+            self.assertIn("OPEN_ITEM_LIKELY_DONE", adv_codes)
+
+    def test_flags_shallow_login_spec_with_best_practice_gaps(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok"}\n', encoding="utf-8")
+            (root / "PRODUCT.md").write_text(
+                "# Ürün\n- [ ] AUTH-01: Login eklenecek\n",
+                encoding="utf-8",
+            )
+
+            res = auditor.audit_prd(root)
+            self.assertGreaterEqual(len(res["shallow_specs"]), 1)
+            auth_sh = next(s for s in res["shallow_specs"] if s["domain"] == "auth")
+            missing = set(auth_sh["missing_checks"])
+            for expected in (
+                "password_policy",
+                "forgot_password_reset",
+                "email_and_username_login",
+                "smtp_or_mail_provider",
+                "auth_ui_states_and_errors",
+            ):
+                self.assertIn(expected, missing)
+            md = auditor.format_super_prompt_markdown(res)
+            self.assertIn("Second Brain MCP:", md)
+            self.assertIn("Açık İş Mutabakatı:", md)
 
 
 if __name__ == "__main__":

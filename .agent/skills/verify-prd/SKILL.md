@@ -19,11 +19,12 @@ Bu yetenek, projenin geçmişten bugüne `SPRINT_PLAN.md`, `KANBAN.md` veya `HAN
 
 ---
 
-## Aşama 0 — PRD Varlık & Güncellik Ön-Kapısı (Otomatik Keşif & Senkron)
+## Aşama 0 — PRD Varlık, Second Brain MCP & Güncellik Ön-Kapısı (Otomatik Keşif & Senkron)
 
-`/verify-prd` başlamadan önce projenin şartname ve yetenek haritası zemini mekanik olarak kurulur:
-1. **PRD Yoksa Üret:** `PRODUCT.md`, `docs/*prd*.md` veya `docs/plans/user-added/` altında şartname yoksa [`summarize_project.py`](../project-summary/scripts/summarize_project.py) (`--mode prd`) otomatik çağrılır; tüm proje (`fa_scan` + `app-map.graph.json` + modüller + `PROJECT_BRIEF.md` + `README.md`) taranarak `PRODUCT.md` ve `docs/CAPABILITY_MAP.md` sentezlenir.
-2. **PRD Varsa Güncellik & Drift Kontrolü:** `check_capability_map.py --sync` + `check_prd_sync.py --strict --auto-since` + Graph IR (`Flow ID` / route / endpoint) kıyaslaması çalışır; bayat veya eksik kalan bölümler önce `summarize_project.py --sync-prd` ile eşitlenir, ardından denetime devam edilir.
+`/verify-prd` başlamadan önce projenin şartname, hafıza ve yetenek haritası zemini mekanik olarak kurulur:
+1. **Second Brain MCP Ön-Kontrolü:** `.mcp.json` içinde `second-brain-vault` tanımlıysa önce `bootstrap`, `get_project_state`, `get_project_prd` ve `consult_plan` çağrılır (erişilemezse açık hata beyanıyla yerel fallback). Bilinçli ertelenmiş fazlar (`deferred_prd_phases`) sahte "eksik" bulgusu olarak işaretlenmez; `.agent/plans/sb-consult-plan.json` yoksa `SECOND_BRAIN_CONTEXT_MISSING` danışma sinyali üretilir.
+2. **PRD Yoksa Üret:** `PRODUCT.md`, `docs/*prd*.md` veya `docs/plans/user-added/` altında şartname yoksa [`summarize_project.py`](../project-summary/scripts/summarize_project.py) (`--mode prd`) otomatik çağrılır; tüm proje (`fa_scan` + `app-map.graph.json` + modüller + `PROJECT_BRIEF.md` + `README.md`) taranarak `PRODUCT.md` ve `docs/CAPABILITY_MAP.md` sentezlenir.
+3. **PRD Varsa Güncellik & Drift Kontrolü:** `check_capability_map.py --sync` + `check_prd_sync.py --strict --auto-since` + Graph IR (`Flow ID` / route / endpoint) kıyaslaması çalışır; bayat veya eksik kalan bölümler önce `summarize_project.py --sync-prd` ile eşitlenir, ardından denetime devam edilir.
 
 ---
 
@@ -40,7 +41,7 @@ python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --run-bui
 # Faz 6 Süper Prompt T0 kanıt özeti:
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-prompt
 ```
-- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), Graph IR (`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md`, `docs/diagrams/*.mmd`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), `testunex-report.json` (`prd_bridge` + `coverage_and_drift` + `ui_ux_advisory`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
+- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), Second Brain bağlamını (`.mcp.json` / `.agent/plans/sb-consult-plan.json`), açık iş mutabakatını (`plan_conflict_guard` ile `collisions`, `duplicates`, `OPEN_ITEM_LIKELY_DONE` ve `SHALLOW_SPEC_NEEDS_ENRICHMENT`), Graph IR (`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md`, `docs/diagrams/*.mmd`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), `testunex-report.json` (`prd_bridge` + `coverage_and_drift` + `ui_ux_advisory`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
 - **Kural:** Birim testleri yeşil olsa dahi `verify_prd_auditor.py` `exit 1 (FAILED)` dönüyorsa proje "BİTTİ" ilan edilemez.
 
 ---
@@ -65,6 +66,11 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
 - Testlerin yeşil olmasına aldanıp gerçek API'ye bağlanmamış sahte fonksiyonlar.
 - Arayüzde tıklanınca hiçbir işlem yapmayan ölü butonlar veya sahte linkler.
 - Mount edilmemiş, import edilip kullanılmayan veya yalnızca testlerde render edilen yetim bileşenler (orphan components).
+
+### 3.5. Açık İş Mutabakatı, Çakışma ve Sığ Madde Kontrolü (Onay Kapılı)
+- **Gerçekte Bitmiş Açık İşler (`backlog_audit.likely_done`):** `HANDOFF.md §3`, `KANBAN.md` ve PRD checklist'inde açık duran ama dosya/endpoint/tablo kanıtı canlı kodda bulunan maddeleri listele. ⛔ **Onay olmadan otomatik `Yapıldı` yapma** (ters Phantom Done riski); kullanıcı onayıyla revize et.
+- **Mükerrer / Çakışan Planlar (`backlog_audit.collisions` & `duplicates`):** `plan_conflict_guard` çıktısındaki `DOUBLE_NEW_COLLISION`, `SHARED_SURFACE_OVERWRITE` ve mükerrer `KANBAN.md` kartlarını birleştirme/sıralama önerisiyle raporla.
+- **Sığ Açık Maddeler (`shallow_specs`):** Tek satırlık sığ maddeleri (örn. *"Login eklenecek"*) [domain-readiness-checklists.md](references/domain-readiness-checklists.md) ile UI/UX + feature + altyapı (SMTP, rate-limit, reset token vb.) alt-maddeleri olarak proje vizyonuna uygun öner; derin ürün konseyi gerekiyorsa `/feature-architect`'e yönlendir.
 
 ### 4. Kullanıcı Gözle Doğrulama & Test Rehberi Uyumu
 - `docs/KULLANICI_TEST_REHBERI.md` (veya kökteki) dosyasını tara: Geçmiş sprintlerde bitti denmiş tüm kritik akışların kullanıcı tarafından tarayıcıda adım adım nasıl test edileceği yazılmış mı?
@@ -122,6 +128,12 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - Dokümanda olup kodda eksik kalanlar: ...
 - Kodda olup dokümante edilmeyenler: ...
 - `docs/KULLANICI_TEST_REHBERI.md` eksik adımları: ...
+
+#### 3.5. Açık İş Mutabakatı, Çakışmalar & Sığ Madde Önerileri
+- **Second Brain MCP:** [configured / consult_plan / ertelenen faz sayısı]
+- **Bitmiş Olabilir (Onay Bekleyen `OPEN_ITEM_LIKELY_DONE`):** [ID + kanıt `file:/endpoint:` veya "Yok"]
+- **Çakışan / Mükerrer İşler (`plan_conflict_guard`):** [DOUBLE_NEW_COLLISION / SHARED_SURFACE_OVERWRITE / DUPLICATE veya "Yok"]
+- **Sığ Maddeler (`SHALLOW_SPEC_NEEDS_ENRICHMENT`):** [ID + eksik domain boyutları + önerilen alt-madde taslağı veya "Yok"]
 
 #### 4. Düzeltme & Tamamlama Eylem Planı (Action Items)
 - **🔴 Kritik (Katman Eksikleri, Kırık Test Ortamı & Sahte Bitti Düzeltmeleri):**
