@@ -8,6 +8,7 @@ from typing import Any
 
 from .analyzers.base import AnalyzerResult
 from .graph import KnowledgeGraph
+from .intelligence import infer_product_intelligence
 from .model import (
     ENGINE_VERSION,
     SNAPSHOT_SCHEMA_VERSION,
@@ -19,6 +20,7 @@ from .model import (
     iter_repo_files,
     normalize_api_path,
 )
+from .sarif import compute_partial_fingerprints
 
 
 def _build_v1_orphan_endpoints(
@@ -74,11 +76,14 @@ def build_snapshot_v2(
     limitations: list[str] = []
     scanned_total = 0
     analyzer_summaries: list[dict[str, Any]] = []
+    evolutionary_summary: dict[str, Any] | None = None
 
     for res in analyzer_results:
         analyzer_versions[res.analyzer] = res.version
         scanned_total += res.coverage.scanned_files
         all_facts.extend(res.facts)
+        if res.artifacts.get("evolutionary_summary"):
+            evolutionary_summary = res.artifacts["evolutionary_summary"]
         for lim in res.limitations:
             if lim not in limitations:
                 limitations.append(lim)
@@ -92,6 +97,15 @@ def build_snapshot_v2(
     )
     for idx, fdict in enumerate(sorted_facts, start=1):
         fdict["seq"] = idx
+        ev_excerpt = ""
+        ev_list = fdict.get("evidence")
+        if isinstance(ev_list, list) and ev_list and isinstance(ev_list[0], dict):
+            ev_excerpt = str(ev_list[0].get("excerpt") or "")
+        fdict["partial_fingerprints"] = compute_partial_fingerprints(
+            str(fdict.get("code") or ""),
+            str(fdict.get("location") or ""),
+            ev_excerpt,
+        )
 
     fe_state = shared_state.get("frontend", {})
     be_state = shared_state.get("backend", {})
@@ -154,8 +168,9 @@ def build_snapshot_v2(
             inferred_by_sev[sev] = inferred_by_sev.get(sev, 0) + 1
 
     kg_summary = kg.integrity_summary()
+    product_intelligence = infer_product_intelligence(profile, sorted_facts)
 
-    return {
+    snapshot_out = {
         "schema_version": SNAPSHOT_SCHEMA_VERSION,
         "engine_version": ENGINE_VERSION,
         "input_hash": input_hash,
@@ -165,6 +180,7 @@ def build_snapshot_v2(
             "tenancy_model": profile.tenancy_model,
             "focus": focus or ["all"],
         },
+        "product_intelligence": product_intelligence,
         "discovery_metadata": profile.to_dict(),
         "analyzer_versions": dict(sorted(analyzer_versions.items())),
         "analysis_coverage": {
@@ -193,3 +209,6 @@ def build_snapshot_v2(
         "limitations": limitations,
         "v1_projection": v1_projection,
     }
+    if evolutionary_summary is not None:
+        snapshot_out["evolutionary_summary"] = evolutionary_summary
+    return snapshot_out

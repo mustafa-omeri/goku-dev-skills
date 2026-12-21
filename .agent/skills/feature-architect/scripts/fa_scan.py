@@ -29,22 +29,30 @@ if str(SCRIPTS_DIR) not in sys.path:
 from fa_engine.analyzers.backend import BackendAnalyzer  # noqa: E402
 from fa_engine.analyzers.base import Analyzer, AnalyzerContext, AnalyzerResult  # noqa: E402
 from fa_engine.analyzers.frontend import FrontendAnalyzer  # noqa: E402
+from fa_engine.cache import classify_incremental_changes  # noqa: E402
 from fa_engine.discovery import discover_project  # noqa: E402
 from fa_engine.graph import KnowledgeGraph, build_knowledge_graph, export_app_map_graph  # noqa: E402
-from fa_engine.model import AnalyzerError  # noqa: E402
+from fa_engine.model import AnalyzerError, iter_repo_files  # noqa: E402
+from fa_engine.sarif import compute_baseline_diff, export_sarif_v210, load_baseline_items  # noqa: E402
 from fa_engine.snapshot import build_snapshot_v2  # noqa: E402
 
 
-def _default_analyzers(run_build: bool = False) -> list[Any]:
+def _default_analyzers(
+    run_build: bool = False,
+    *,
+    git_window: str = "",
+    git_max_commits: int | None = None,
+    openapi_base: str = "",
+) -> list[Any]:
     analyzers: list[Any] = [
         FrontendAnalyzer(),
         BackendAnalyzer(),
     ]
-    # Phase 2 analyzers load dynamically as they are registered in fa_engine/analyzers/
+    # Phase 2+ analyzers load dynamically as they are registered in fa_engine/analyzers/
     optional_modules = [
         ("fa_engine.analyzers.data", "DataGovernanceAnalyzer", {}),
         ("fa_engine.analyzers.supabase_baas", "SupabaseBaasAnalyzer", {}),
-        ("fa_engine.analyzers.api_contract", "ApiContractAnalyzer", {}),
+        ("fa_engine.analyzers.api_contract", "ApiContractAnalyzer", {"base_ref": openapi_base}),
         ("fa_engine.analyzers.authz", "AuthorizationSurfaceAnalyzer", {}),
         ("fa_engine.analyzers.build", "BuildHealthAnalyzer", {"run_build": run_build}),
         ("fa_engine.analyzers.fitness", "ArchitectureFitnessAnalyzer", {}),
@@ -52,6 +60,11 @@ def _default_analyzers(run_build: bool = False) -> list[Any]:
         ("fa_engine.analyzers.adr", "AdrIntelligenceAnalyzer", {}),
         ("fa_engine.analyzers.skill_adapters", "SkillAdaptersAnalyzer", {}),
         ("fa_engine.analyzers.infra_configs", "InfraConfigsAnalyzer", {}),
+        (
+            "fa_engine.analyzers.git_hotspots",
+            "GitHotspotsAnalyzer",
+            {"git_window": git_window, "git_max_commits": git_max_commits},
+        ),
     ]
     for mod_name, cls_name, kwargs in optional_modules:
         try:
@@ -70,12 +83,20 @@ def run_scan_with_graph(
     focus: list[str] | None = None,
     extra_analyzers: list[Analyzer] | None = None,
     run_build: bool = False,
+    git_window: str = "",
+    git_max_commits: int | None = None,
+    openapi_base: str = "",
 ) -> tuple[dict[str, Any], KnowledgeGraph]:
     """Run deterministic L1/L2 scan and return `(snapshot_v2_dict, knowledge_graph)`."""
     profile = discover_project(root, explicit_peers=peers)
     ctx = AnalyzerContext(profile=profile)
 
-    analyzers = _default_analyzers(run_build=run_build)
+    analyzers = _default_analyzers(
+        run_build=run_build,
+        git_window=git_window,
+        git_max_commits=git_max_commits,
+        openapi_base=openapi_base,
+    )
     if extra_analyzers:
         analyzers.extend(extra_analyzers)
 
@@ -233,6 +254,9 @@ def run_scan(
     focus: list[str] | None = None,
     extra_analyzers: list[Analyzer] | None = None,
     run_build: bool = False,
+    git_window: str = "",
+    git_max_commits: int | None = None,
+    openapi_base: str = "",
 ) -> dict[str, Any]:
     """Public seam returning deterministic Snapshot v2 dictionary."""
     snapshot, _ = run_scan_with_graph(
@@ -241,6 +265,9 @@ def run_scan(
         focus=focus,
         extra_analyzers=extra_analyzers,
         run_build=run_build,
+        git_window=git_window,
+        git_max_commits=git_max_commits,
+        openapi_base=openapi_base,
     )
     return snapshot
 
@@ -281,6 +308,16 @@ def _format_summary_markdown(snap: dict[str, Any]) -> str:
         )
     if not snap["facts"]:
         lines.append("- Zero structural issues detected.")
+    ev_sum = snap.get("evolutionary_summary")
+    if isinstance(ev_sum, dict):
+        lines.extend(
+            [
+                "",
+                "## Evolutionary Summary (Git Hotspots)",
+                f"- **Window Used:** `{ev_sum.get('window_used')}` (max `{ev_sum.get('max_commits_used')}`, adaptive_widened=`{ev_sum.get('adaptive_widened')}`, commits=`{ev_sum.get('commits_analyzed')}`, shallow=`{ev_sum.get('is_shallow')}`)",
+                f"- **Top Hotspots:** `{', '.join(ev_sum.get('hotspot_files', [])[:5]) or 'none'}` · **Temporal Couplings:** `{len(ev_sum.get('temporal_couplings', []))}`",
+            ]
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -290,6 +327,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--peer", action="append", default=[], help="Optional explicit peer repo path")
     parser.add_argument("--focus", default="", help="Comma-separated focus areas")
     parser.add_argument("--build", action="store_true", help="Run non-destructive temporary bundle check (L2)")
+    parser.add_argument("--incremental", action="store_true", help="Opt-in content/structural cache classification under .fa/cache")
+    parser.add_argument("--git-window", default="", help="Override git hotspot window (e.g. '6 months ago', '2026-01-01')")
+    parser.add_argument("--git-max-commits", type=int, default=None, help="Override max commits analyzed for git hotspots (1..2000)")
+    parser.add_argument("--openapi-base", default="", help="Optional git ref for OpenAPI breaking-change diff (e.g. HEAD, origin/main)")
+    parser.add_argument("--baseline", default="", help="Optional prior snapshot/merged/SARIF path for baseline diff")
+    parser.add_argument("--sarif-out", default="", help="Optional path to export findings as OASIS SARIF 2.1.0")
     parser.add_argument("--out-dir", default="", help="Optional directory to persist context-snapshot.json & knowledge-graph.json")
     parser.add_argument("--format", choices=["json", "md"], default="json", help="Stdout output format")
     args = parser.parse_args(argv)
@@ -303,13 +346,48 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[ERROR] Peer directory does not exist: {p}", file=sys.stderr)
             return 2
 
+    from fa_engine.analyzers.api_contract import validate_git_ref
+    from fa_engine.analyzers.git_hotspots import validate_git_window, validate_max_commits
+
+    try:
+        validated_window = validate_git_window(args.git_window)
+        validated_max_commits = validate_max_commits(args.git_max_commits)
+        validated_openapi_base = validate_git_ref(args.openapi_base)
+    except ValueError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 2
+
     focus_list = [f.strip() for f in args.focus.split(",") if f.strip()] if args.focus else None
     snapshot, kg = run_scan_with_graph(
         root_path,
         peers=args.peer or None,
         focus=focus_list,
         run_build=args.build,
+        git_window=validated_window,
+        git_max_commits=validated_max_commits,
+        openapi_base=validated_openapi_base,
     )
+
+    if args.incremental:
+        tracked_files = list(iter_repo_files(root_path))
+        snapshot["incremental_summary"] = classify_incremental_changes(root_path, tracked_files)
+
+    if args.baseline:
+        base_path = Path(args.baseline)
+        if not base_path.is_file():
+            print(f"[ERROR] Baseline file does not exist: {args.baseline}", file=sys.stderr)
+            return 2
+        base_doc = json.loads(base_path.read_text(encoding="utf-8", errors="replace"))
+        snapshot["baseline_diff"] = compute_baseline_diff(
+            snapshot.get("facts", []),
+            load_baseline_items(base_doc),
+        )
+
+    if args.sarif_out:
+        sarif_path = Path(args.sarif_out)
+        sarif_path.parent.mkdir(parents=True, exist_ok=True)
+        sarif_doc = export_sarif_v210(snapshot.get("facts", []))
+        sarif_path.write_text(json.dumps(sarif_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     disc = snapshot.get("discovery_metadata", {})
     for c in disc.get("peer_candidates", []):

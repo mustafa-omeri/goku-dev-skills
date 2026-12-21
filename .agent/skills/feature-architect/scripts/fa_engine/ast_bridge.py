@@ -67,7 +67,7 @@ class WebTreeSitterAstBridge:
             return self._runner_fn(root, files)
         if not self.is_available(root):
             return RegexFallbackAstBridge().extract_symbols(root, files)
-        # Graceful fallback when no explicit WASM grammar runner is wired
+        # shortcut: zero-dep syntax fallback (no untrusted target-repo WASM execution), trigger: verified non-TS/non-Python polyglot AST gap >20% false-positive rate
         res = RegexFallbackAstBridge().extract_symbols(root, files)
         res.limitations.append("web-tree-sitter binary detected without configured grammar runner; used syntax fallback.")
         return res

@@ -18,11 +18,25 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
 from pathlib import Path
 from typing import Any
+
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from fa_engine.evolution import build_evolution_horizon  # noqa: E402
+from fa_engine.sarif import (  # noqa: E402
+    apply_waivers,
+    compute_baseline_diff,
+    compute_partial_fingerprints,
+    export_sarif_v210,
+    load_baseline_items,
+)
 
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -461,6 +475,10 @@ def merge(
     kg_data: dict[str, Any] | None = None,
     challenges: list[dict[str, Any]] | None = None,
     snapshot_data: dict[str, Any] | None = None,
+    baseline_data: dict[str, Any] | None = None,
+    waivers_doc: dict[str, Any] | None = None,
+    today: dt.date | None = None,
+    allow_critical_breakglass: bool = False,
 ) -> dict[str, Any]:
     """Validate and synthesize specialist hat reports into a deterministic council bundle."""
     if not reports:
@@ -1064,7 +1082,47 @@ def merge(
                 }
             )
 
-    return {
+    # Attach stable partial fingerprints to all audits before baseline diff & V12 waivers
+    for aud in all_audits:
+        aud["partial_fingerprints"] = compute_partial_fingerprints(
+            str(aud.get("category") or aud.get("code") or "FINDING"),
+            str(aud.get("location") or ""),
+            str(aud.get("evidence") or ""),
+        )
+
+    waiver_res = apply_waivers(
+        all_audits,
+        waivers_doc,
+        today=today,
+        allow_critical_breakglass=allow_critical_breakglass,
+    )
+    active_audits = waiver_res["active_audits"]
+    waived_findings = waiver_res["waived_findings"]
+    governance["v12_waiver_warnings"] = waiver_res["warnings"]
+
+    # Preserve CRITICAL cap (60.0) when ANY critical finding is active OR break-glass waived
+    if waiver_res["has_waived_critical"]:
+        has_critical = True
+        critical_cap_applied = bool(mean_score > 60.0)
+        maturity_score = min(mean_score, 60.0)
+
+    # Baseline diff across active + waived findings so waived items aren't falsely marked absent
+    baseline_diff = None
+    if baseline_data is not None:
+        baseline_diff = compute_baseline_diff(
+            active_audits + waived_findings,
+            load_baseline_items(baseline_data),
+        )
+
+    hotspot_files: set[str] | None = None
+    if snapshot_data and isinstance(snapshot_data.get("evolutionary_summary"), dict):
+        hf_list = snapshot_data["evolutionary_summary"].get("hotspot_files")
+        if isinstance(hf_list, list) and hf_list:
+            hotspot_files = {str(x) for x in hf_list if x}
+
+    evolution_horizons = build_evolution_horizon(active_audits, hotspot_files=hotspot_files)
+
+    merged_out = {
         "schema": SCHEMA_VERSION,
         "health": {
             "per_agent": per_agent,
@@ -1077,7 +1135,8 @@ def merge(
             "readiness_axes": readiness_axes,
         },
         "must_carry_ids": sorted(must_carry_ids),
-        "audits": all_audits,
+        "audits": active_audits,
+        "waived_findings": waived_findings,
         "synergy_clusters": synergy_clusters,
         "conflict_candidates": conflict_candidates,
         "challenge_resolutions": challenge_resolutions,
@@ -1086,8 +1145,12 @@ def merge(
         "constraints_by_agent": constraints_by_agent,
         "decision_traceability_log": decision_traceability_log,
         "deferred_and_removed_decisions": deferred_and_removed_decisions,
+        "evolution_horizons": evolution_horizons,
         "governance": governance,
     }
+    if baseline_diff is not None:
+        merged_out["baseline_diff"] = baseline_diff
+    return merged_out
 
 
 def check_report(markdown_text: str, merged: dict[str, Any]) -> list[str]:
@@ -1205,6 +1268,42 @@ def format_markdown(merged: dict[str, Any]) -> str:
             lines.append(
                 f"- **`{dr['id']}`** (`{dr['decision']}` · `{dr['decision_certainty']}` · `{dr['location']}`): "
                 f"{dr['issue']} -> **Gerekçe:** {dr['rationale']}"
+            )
+
+    ev_horizons = merged.get("evolution_horizons", {}).get("horizons")
+    if isinstance(ev_horizons, dict):
+        lines.extend(["", "## 7. Uygulama Ufukları (Now / Next / Future)"])
+        hp_count = merged["evolution_horizons"].get("hotspot_prioritized_count", 0)
+        hp_note = f" · Hotspot Öncelikli: {hp_count}" if hp_count else ""
+        lines.append(
+            f"- **Now:** {len(ev_horizons.get('now', []))} · **Next:** {len(ev_horizons.get('next', []))} · "
+            f"**Future:** {len(ev_horizons.get('future', []))} "
+            f"(Kapasite/Ekonomi: `{merged['evolution_horizons'].get('economic_capacity_status', 'UNKNOWN')}`{hp_note})"
+        )
+
+    bdiff = merged.get("baseline_diff")
+    if isinstance(bdiff, dict):
+        lines.extend(["", "## 8. Baseline Delta (Önceki Koşuya Göre Değişim)"])
+        lines.append(
+            f"- **Yeni:** `{bdiff.get('new_count', 0)}` · **Değişmeyen:** `{bdiff.get('unchanged_count', 0)}` · "
+            f"**Güncellenen:** `{bdiff.get('updated_count', 0)}` · **Çözülen (`absent`):** `{bdiff.get('absent_count', 0)}`"
+        )
+
+    waived = merged.get("waived_findings", [])
+    if waived:
+        lines.extend(["", "## 9. Kabul Edilen İstisnalar / Waiver Kaydı (V12)"])
+        lines.extend(
+            [
+                "| ID | Önem | Konum | Onaylayan | Son Tarih | Gerekçe |",
+                "| :---: | :---: | :--- | :--- | :---: | :--- |",
+            ]
+        )
+        for wf in waived:
+            sup = (wf.get("suppressions") or [{}])[0]
+            bg_tag = " *(Break-Glass — 60.0 tavanı korunur)*" if sup.get("break_glass") else ""
+            lines.append(
+                f"| `{wf['id']}` | `{wf['severity']}` | `{wf['location']}` | `{sup.get('approved_by', '')}` | "
+                f"`{sup.get('expires_at', '—')}` | {sup.get('justification', '')}{bg_tag} |"
             )
 
     return "\n".join(lines) + "\n"
@@ -1506,6 +1605,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--kg", help="Optional path to project-knowledge-graph.json for V2 route reachability checks")
     parser.add_argument("--challenges", help="Optional path to challenges.json for Round 2 cross-examination")
     parser.add_argument("--snapshot", help="Optional path to context-snapshot.json for V9 defect coverage check")
+    parser.add_argument("--baseline", help="Optional prior merged.json/snapshot/SARIF path for cross-run baseline diff")
+    parser.add_argument("--waivers", help="Optional path to council-waivers.json (V12 waiver governance)")
+    parser.add_argument("--allow-critical-breakglass", action="store_true", help="Explicit human opt-in for <=30d CRITICAL SECURITY break-glass waivers (60.0 cap remains)")
+    parser.add_argument("--sarif-out", help="Optional path to export merged findings as OASIS SARIF 2.1.0")
     parser.add_argument("--format", choices=["json", "md"], default="json", help="Output format")
     parser.add_argument("--output", help="Optional output file path")
     parser.add_argument("--check-report", help="Consolidated Markdown report path to verify against Zero-Drop rule")
@@ -1539,6 +1642,8 @@ def main(argv: list[str] | None = None) -> int:
         kg_data = json.loads(Path(args.kg).read_text(encoding="utf-8")) if args.kg else None
         challenges = json.loads(Path(args.challenges).read_text(encoding="utf-8")) if args.challenges else None
         snapshot_data = json.loads(Path(args.snapshot).read_text(encoding="utf-8")) if args.snapshot else None
+        baseline_data = json.loads(Path(args.baseline).read_text(encoding="utf-8")) if args.baseline else None
+        waivers_doc = json.loads(Path(args.waivers).read_text(encoding="utf-8")) if args.waivers else None
         merged = merge(
             reports,
             weights=weights,
@@ -1546,10 +1651,22 @@ def main(argv: list[str] | None = None) -> int:
             kg_data=kg_data,
             challenges=challenges,
             snapshot_data=snapshot_data,
+            baseline_data=baseline_data,
+            waivers_doc=waivers_doc,
+            allow_critical_breakglass=bool(args.allow_critical_breakglass),
         )
     except (ValueError, json.JSONDecodeError, OSError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1
+
+    if args.sarif_out:
+        sarif_path = Path(args.sarif_out)
+        sarif_path.parent.mkdir(parents=True, exist_ok=True)
+        sarif_items = list(merged.get("audits", [])) + list(merged.get("waived_findings", []))
+        sarif_path.write_text(
+            json.dumps(export_sarif_v210(sarif_items), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     if args.check_report:
         md_path = Path(args.check_report)

@@ -68,6 +68,7 @@ python .agent/skills/feature-architect/scripts/gap_scanner.py --root . --json
 - **Otomatik Doğrulamalı Çoklu Repo Keşfi (`discovery.py` & `--peer`):** `fa_scan.py` (ve geriye uyumlu `gap_scanner.py` v1 shim katmanı), `--peer` verilmese dahi `PROJECT_BRIEF.md`, çalışma alanı (`.code-workspace`), `docker-compose`, dev-proxy portları ve kardeş dizinleri tarar; istemci API yollarıyla sunucu uç noktalarının örtüşmesini doğrulayarak gerçek eş servisi `CONFIRMED` statüsüyle bağlar (klasör adı tek başına asla kanıt sayılmaz).
 - **Canonical Knowledge Graph Sorguları (`kg_query.py`):** Uzman şapkalar ham veri yığını yerine `trace --from <NodeId>`, `unresolved --kind handled_by,navigates_to`, `consumers <NodeId>`, `impact <NodeId>` ve `role-surface <Role>` sorgularıyla uçtan uca zincir kanıtı toplar.
 - **Odaklı Tarama (`--focus`):** Kullanıcı `/feature-architect --focus settings,profile,routes` gibi dar kapsam belirttiyse derin okuma o modüllere yoğunlaştırılır.
+- **v2.5 SARIF, Baseline, Incremental & V12 Waiver:** Opsiyonel `--incremental`, `--baseline`, `--waivers`, `--allow-critical-breakglass`, `--sarif-out` bayrakları ve `docs/plans/` harici adaptörleri (`*.sarif`, `dependency-cruiser`, `spectral`) için bkz. [`references/sarif-and-waivers.md`](references/sarif-and-waivers.md).
 - **Aday (`candidate` / `INFERRED`) Doğrulama Kuralı:** `INFERRED` veya `"confidence": "candidate"` olarak işaretlenen bulgular L2/L3 veya kaynak dosya kanıtıyla teyit edilmeden `CONFIRMED` / `"verified"` olarak sunulamaz.
 
 ---

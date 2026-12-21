@@ -16,7 +16,13 @@ def infer_product_intelligence(profile: ProjectProfile, facts: list[dict[str, An
     """Derive domain-neutral archetype and capability signals from `ProjectProfile` and `facts`."""
     has_fe = bool(profile.frontend_stacks)
     has_be = bool(profile.backend_stacks)
-    has_db = bool(profile.orm_or_schema_sources)
+    schema_sources = getattr(profile, "schema_sources", None)
+    if schema_sources is None:
+        schema_sources = getattr(profile, "orm_or_schema_sources", [])
+    has_db = bool(schema_sources)
+    doc_sources = getattr(profile, "prd_files", None)
+    if doc_sources is None:
+        doc_sources = getattr(profile, "doc_sources", [])
 
     if has_fe and has_be:
         topology = "full-stack-web"
@@ -32,7 +38,7 @@ def infer_product_intelligence(profile: ProjectProfile, facts: list[dict[str, An
     statefulness = "persistent-data" if has_db else "stateless"
 
     missing_strategy_axes: list[str] = []
-    if not profile.doc_sources:
+    if not doc_sources:
         missing_strategy_axes.extend(["primary_value_proposition", "target_user_persona", "scale_target"])
 
     return {
@@ -40,6 +46,6 @@ def infer_product_intelligence(profile: ProjectProfile, facts: list[dict[str, An
         "statefulness": statefulness,
         "identity_model": identity_model,
         "access_surface": "authenticated-app" if identity_model == "role-based-authenticated" else "public-or-local",
-        "observed_capabilities_status": "CONFIRMED" if profile.doc_sources else "INFERRED",
+        "observed_capabilities_status": "CONFIRMED" if doc_sources else "INFERRED",
         "missing_strategy_axes": missing_strategy_axes,
     }

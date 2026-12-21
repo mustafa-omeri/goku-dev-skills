@@ -8,8 +8,194 @@ Reconciles client HTTP calls & TypeScript expectations against:
 from __future__ import annotations
 
 import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
+
+_GIT_REF_RE = re.compile(r"^[A-Za-z0-9._/\-~^]+$")
+_HTTP_VERBS = ("get", "post", "put", "patch", "delete")
+
+
+def validate_git_ref(ref: str) -> str:
+    """Validate `--openapi-base` git ref against strict allowlist (prevents flag/shell injection)."""
+    cleaned = str(ref or "").strip()
+    if not cleaned:
+        return ""
+    if cleaned.startswith("-") or ".." in cleaned or not _GIT_REF_RE.match(cleaned):
+        raise ValueError(f"Invalid --openapi-base git ref {ref!r}.")
+    return cleaned
+
+
+def _parse_openapi_text(text: str, rel_path: str) -> dict[str, Any] | None:
+    if rel_path.lower().endswith(".json"):
+        try:
+            parsed = json.loads(text)
+            return parsed if isinstance(parsed, dict) else None
+        except Exception:
+            return None
+    try:
+        import yaml  # type: ignore
+
+        parsed = yaml.safe_load(text)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
+
+
+def _load_git_openapi_spec(root: Path, base_ref: str, spec_rel_path: str) -> tuple[dict[str, Any] | None, str | None]:
+    if shutil.which("git") is None:
+        return None, f"git binary unavailable; OpenAPI diff skipped for `{spec_rel_path}`."
+    posix_rel = spec_rel_path.replace("\\", "/").lstrip("./")
+    if ".." in Path(posix_rel).parts:
+        return None, f"Blocked unsafe OpenAPI path `{spec_rel_path}`."
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "show", f"{base_ref}:{posix_rel}"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"git show failed for `{base_ref}:{posix_rel}`: {exc}"
+    if proc.returncode != 0:
+        return None, f"`{posix_rel}` not found at git ref `{base_ref}` (treated as newly added spec)."
+    parsed = _parse_openapi_text(proc.stdout, posix_rel)
+    if parsed is None:
+        return None, f"Could not parse OpenAPI spec `{posix_rel}` at `{base_ref}`."
+    return parsed, None
+
+
+def _resolve_schema_node(schema: Any, schemas_map: dict[str, Any]) -> dict[str, Any] | None:
+    if not isinstance(schema, dict):
+        return None
+    ref = schema.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/"):
+        target = schemas_map.get(ref.split("/")[-1])
+        return target if isinstance(target, dict) else None
+    return schema
+
+
+def _openapi_type_family(prop_meta: Any) -> str:
+    if not isinstance(prop_meta, dict):
+        return "object"
+    t = str(prop_meta.get("type") or "object").lower()
+    if t == "integer":
+        return "integer"
+    return t
+
+
+def _index_openapi_ops(spec: dict[str, Any]) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[str, Any]]:
+    schemas = (spec.get("components") or {}).get("schemas") or spec.get("definitions") or {}
+    if not isinstance(schemas, dict):
+        schemas = {}
+    ops: dict[tuple[str, str], dict[str, Any]] = {}
+    paths = spec.get("paths") or {}
+    if isinstance(paths, dict):
+        for raw_p, methods_obj in paths.items():
+            if not isinstance(methods_obj, dict):
+                continue
+            for verb, op in methods_obj.items():
+                if verb.lower() in _HTTP_VERBS and isinstance(op, dict):
+                    ops[(verb.upper(), normalize_api_path(raw_p))] = {"raw_path": raw_p, "op": op}
+    return ops, schemas
+
+
+def diff_openapi_specs(old_spec: dict[str, Any], new_spec: dict[str, Any], spec_path: str) -> list[Fact]:
+    """Detect deterministic L2 breaking changes between two OpenAPI specifications."""
+    old_ops, old_schemas = _index_openapi_ops(old_spec)
+    new_ops, new_schemas = _index_openapi_ops(new_spec)
+    facts: list[Fact] = []
+
+    def _emit(sev: str, summary: str, excerpt: str) -> None:
+        facts.append(
+            Fact.create(
+                fact_id=f"API-BRK-{len(facts)+1:03d}",
+                code="OPENAPI_BREAKING_CHANGE",
+                category="ARCHITECTURE",
+                fact_type="structural",
+                severity=sev,
+                summary=summary,
+                location=f"{spec_path}:1",
+                evidence=[
+                    EvidenceRef(
+                        kind="contract",
+                        level="L2",
+                        derivation="openapi",
+                        ref=f"{spec_path}:1",
+                        line=1,
+                        excerpt=excerpt[:160],
+                    )
+                ],
+            )
+        )
+
+    for key, old_entry in sorted(old_ops.items()):
+        method, norm_path = key
+        raw_p = old_entry["raw_path"]
+        if key not in new_ops:
+            _emit(
+                "CRITICAL",
+                f"Removed OpenAPI endpoint `{method} {raw_p}` in `{spec_path}`.",
+                f"removed {method} {raw_p}",
+            )
+            continue
+
+        old_op = old_entry["op"]
+        new_op = new_ops[key]["op"]
+
+        # Request body: newly added required field
+        old_req_schema = _resolve_schema_node(
+            (((old_op.get("requestBody") or {}).get("content") or {}).get("application/json") or {}).get("schema"),
+            old_schemas,
+        )
+        new_req_schema = _resolve_schema_node(
+            (((new_op.get("requestBody") or {}).get("content") or {}).get("application/json") or {}).get("schema"),
+            new_schemas,
+        )
+        if isinstance(new_req_schema, dict):
+            old_req = set((old_req_schema or {}).get("required") or [])
+            new_req = set(new_req_schema.get("required") or [])
+            for added_req in sorted(new_req - old_req):
+                _emit(
+                    "HIGH",
+                    f"New required request field `{added_req}` added on `{method} {raw_p}`.",
+                    f"{method} {raw_p} +required:{added_req}",
+                )
+
+        # Response 200/201: removed property or scalar type change
+        old_resp_raw = (old_op.get("responses") or {}).get("200") or (old_op.get("responses") or {}).get("201") or {}
+        new_resp_raw = (new_op.get("responses") or {}).get("200") or (new_op.get("responses") or {}).get("201") or {}
+        old_resp = _resolve_schema_node(
+            ((old_resp_raw.get("content") or {}).get("application/json") or {}).get("schema"), old_schemas
+        )
+        new_resp = _resolve_schema_node(
+            ((new_resp_raw.get("content") or {}).get("application/json") or {}).get("schema"), new_schemas
+        )
+        if isinstance(old_resp, dict) and isinstance(new_resp, dict):
+            old_props = old_resp.get("properties") if isinstance(old_resp.get("properties"), dict) else {}
+            new_props = new_resp.get("properties") if isinstance(new_resp.get("properties"), dict) else {}
+            for pname, pmeta in sorted(old_props.items()):
+                if pname not in new_props:
+                    _emit(
+                        "HIGH",
+                        f"Response field `{pname}` removed from `{method} {raw_p}`.",
+                        f"{method} {raw_p} -resp:{pname}",
+                    )
+                else:
+                    ot = _openapi_type_family(pmeta)
+                    nt = _openapi_type_family(new_props[pname])
+                    if ot != nt:
+                        _emit(
+                            "HIGH",
+                            f"Response field `{pname}` type changed on `{method} {raw_p}` (`{ot}` -> `{nt}`).",
+                            f"{method} {raw_p} resp:{pname} {ot}->{nt}",
+                        )
+
+    return facts
 
 from ..model import (
     CoverageReport,
@@ -67,11 +253,16 @@ def _load_openapi_schemas(profile: ProjectProfile) -> dict[str, dict[str, Any]]:
 
 class ApiContractAnalyzer:
     name = "api_contract"
-    version = "2.0.0"
+    version = "2.5.0"
+
+    def __init__(self, *, base_ref: str = "") -> None:
+        self.base_ref = validate_git_ref(base_ref)
 
     def applies(self, profile: ProjectProfile) -> tuple[bool, str]:
         if profile.frontend_stacks and (profile.backend_stacks or profile.contract_sources):
             return True, "Client + Server/Contract sources available for reconciliation"
+        if self.base_ref and any(c.kind == "openapi_file" for c in profile.contract_sources):
+            return True, "OpenAPI specification present for git base breaking-change diff"
         return False, "Requires both client HTTP calls and server endpoints or OpenAPI contract"
 
     def analyze(self, ctx: AnalyzerContext) -> AnalyzerResult:
@@ -98,6 +289,15 @@ class ApiContractAnalyzer:
         has_openapi_file = bool(openapi_specs)
         if not has_openapi_file:
             limitations.append("No static OpenAPI file in repository; contract comparison derived from static DTO/AST types.")
+
+        # 0. OpenAPI git base breaking-change diff (`--openapi-base`)
+        if self.base_ref and openapi_specs:
+            for spec_key, new_spec in openapi_specs.items():
+                old_spec, err_msg = _load_git_openapi_spec(ctx.profile.root.resolve(), self.base_ref, spec_key)
+                if err_msg:
+                    limitations.append(err_msg)
+                elif isinstance(old_spec, dict):
+                    facts.extend(diff_openapi_specs(old_spec, new_spec, spec_key))
 
         # Index OpenAPI endpoints & component schemas if available
         oa_endpoints: dict[tuple[str, str], dict[str, Any]] = {}
