@@ -2,18 +2,18 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/version-1.53.1-blue.svg?style=for-the-badge&logo=npm)](https://www.npmjs.com/package/goku-dev-skills)
-[![Skills](https://img.shields.io/badge/skills-53%20production-8A2BE2.svg?style=for-the-badge&logo=expertsexchange)](./.agent/skills/)
+[![Version](https://img.shields.io/badge/version-1.68.4-blue.svg?style=for-the-badge&logo=npm)](https://www.npmjs.com/package/goku-dev-skills)
+[![Skills](https://img.shields.io/badge/skills-45%20production-8A2BE2.svg?style=for-the-badge&logo=expertsexchange)](./.agent/skills/)
 [![Rules](https://img.shields.io/badge/rules-22%20enforced-orange.svg?style=for-the-badge&logo=codereview)](./.agent/rules/)
-[![Gates](https://img.shields.io/badge/gates-16%2B%20deterministic-success.svg?style=for-the-badge&logo=checkmarx)](./.agent/skills/musgoku/scripts/)
+[![Gates](https://img.shields.io/badge/gates-25%20deterministic-success.svg?style=for-the-badge&logo=checkmarx)](./.agent/skills/musgoku/scripts/)
 [![Themes](https://img.shields.io/badge/themes-56%20components-0ea5e9.svg?style=for-the-badge&logo=css3)](./.agent/skills/frontend-design/component-themes/)
-[![Tests](https://img.shields.io/badge/tests-41%20suites-brightgreen.svg?style=for-the-badge&logo=pytest)](./tests/)
+[![Tests](https://img.shields.io/badge/tests-52%20suites-brightgreen.svg?style=for-the-badge&logo=pytest)](./tests/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge)](./LICENSE)
 
 **Universal, Agent-Agnostic Engineering & Design OS for AI Coding Assistants**  
 *Works with **Antigravity (`agy` / IDE)** • **OpenCode** • **Claude Code** • **Cursor** • **Windsurf***
 
-[⚡ Pick & Install](#-pick-your-tool--install-in-10-seconds) • [🤖 OpenCode](#-opencode-setup-global--per-project) • [🚀 Antigravity](#-antigravity-cli-agy--ide) • [🟣 Claude Code](#-claude-code--cli-claude) • [⚡ Slash Commands](#-ensemble-slash-commands-19-skills) • [🧠 52 Skills](#-the-52-production-skills-6-archetypes) • [🎨 `/ui-polish`](#-project-specific-designmd--ui-polish) • [🔍 3-Tier Audit](#-3-tier-verification-architecture)
+[⚡ Pick & Install](#-pick-your-tool--install-in-10-seconds) • [🤖 OpenCode](#-opencode-setup-global--per-project) • [🚀 Antigravity](#-antigravity-cli-agy--ide) • [🟣 Claude Code](#-claude-code--cli-claude) • [⚡ Slash Commands](#-ensemble-slash-commands-26-commands) • [🧠 45 Skills](#-the-45-production-skills-6-archetypes) • [🎨 `/ui-polish`](#-project-specific-designmd--ui-polish) • [🔍 3-Tier Audit](#-3-tier-verification-architecture)
 
 </div>
 
@@ -25,11 +25,11 @@
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                              GOKU DEV SKILLS ECOSYSTEM v1.53.1                         │
+│                              GOKU DEV SKILLS ECOSYSTEM v1.68.4                         │
 ├──────────────────────────────┬─────────────────────────────┬───────────────────────────┤
-│    53 PRODUCTION SKILLS      │     22 ENFORCED RULES       │   56 COMPONENT THEMES     │
-│ 33 Core + 19 Slash Skills    │ 16+ Deterministic Gate Cmds │ Standalone HTML/CSS/JS    │
-│ Agy · OpenCode · Claude      │ 5-Layer Vertical Slice DoD  │ 20 Living Doc Templates   │
+│    45 PRODUCTION SKILLS      │     22 ENFORCED RULES       │   56 COMPONENT THEMES     │
+│ 26 Slash Command Aliases     │ 25 Unified Gate Checks      │ Standalone HTML/CSS/JS    │
+│ Agy · OpenCode · Claude      │ 5-Layer Vertical Slice DoD  │ 27 Living Doc Templates   │
 │ 3-Tier Verification Engine   │ Zero-Slop · WCAG AA Parity  │ Zero-Friction CLI Bridges │
 └──────────────────────────────┴─────────────────────────────┴───────────────────────────┘
 ```
@@ -73,7 +73,7 @@ OpenCode discovers skills from `~/.config/opencode/skills/` (global), `./.openco
 
 **Option 1 — Global Setup (Recommended, available in every repo):**
 ```bash
-# Install all 52 skills, 22 on-demand rules, 20 templates & <24KB AGENTS.md router
+# Install all 45 skills, 22 on-demand rules, 27 templates & <24KB AGENTS.md router
 npx goku-dev-skills sync-opencode
 
 # Minimal mode (excludes 56 HTML component themes, ~11 MB instead of ~65 MB)
@@ -139,7 +139,7 @@ npx goku-dev-skills init -p frontend -m
 # 🌟 Full Frontend Profile (includes all 56 HTML/CSS component themes — ~60 MB)
 npx goku-dev-skills init -p frontend
 
-# 🚀 Fullstack Profile (all 52 skills, 56 themes, 22 rules & gates — ~65 MB)
+# 🚀 Fullstack Profile (all 45 skills, 56 themes, 22 rules & gates — ~65 MB)
 npx goku-dev-skills init -p fullstack
 
 # 🎭 Creative & Brand Profile (brand voice, posters, banners, slides — ~8 MB)
@@ -161,7 +161,7 @@ irm https://raw.githubusercontent.com/mustafa-omeri/goku-dev-skills/main/scripts
 <details>
 <summary><b>🚀 Antigravity CLI (<code>agy</code>) & IDE</b> — Global Plugin (Zero Per-Project Copy) & Workspace Setup</summary>
 
-Installs all **52 skills**, **20 templates**, **22 on-demand rules** (`references/rules/`), and a budget-safe `< 24 KB` global router (`rules/AGENTS.md` with Scope Guard + Path Bridge) at `~/.gemini/config/plugins/goku-dev-skills/` (shared by both **Antigravity CLI** and **Antigravity IDE**):
+Installs all **45 skills**, **27 templates**, **22 on-demand rules** (`references/rules/`), and a budget-safe `< 24 KB` global router (`rules/AGENTS.md` with Scope Guard + Path Bridge) at `~/.gemini/config/plugins/goku-dev-skills/` (shared by both **Antigravity CLI** and **Antigravity IDE**):
 
 ```bash
 # 1. Install or update the global Antigravity plugin (full package, ~65 MB)
@@ -201,11 +201,11 @@ Claude Code discovers skills from `.claude/skills/<skill>/SKILL.md` (project-lev
 npx goku-dev-skills add council doc-coauthoring feature-architect tdd --agent claude
 ```
 ```bash
-# Or copy all 52 skills from a cloned skillSetWorks repo (macOS / Linux):
+# Or copy all 45 skills from a cloned skillSetWorks repo (macOS / Linux):
 mkdir -p .claude/skills && cp -R .agent/skills/* .claude/skills/
 ```
 ```powershell
-# Or copy all 52 skills (Windows PowerShell):
+# Or copy all 45 skills (Windows PowerShell):
 New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurse -Force .\.agent\skills\* .claude\skills\
 ```
 
@@ -215,11 +215,11 @@ New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurs
 npx goku-dev-skills add council karpathy-guidelines doc-coauthoring feature-architect --agent claude --dest ~/.claude/skills
 ```
 ```bash
-# Or copy all 52 skills globally (macOS / Linux):
+# Or copy all 45 skills globally (macOS / Linux):
 mkdir -p ~/.claude/skills && cp -R .agent/skills/* ~/.claude/skills/
 ```
 ```powershell
-# Or copy all 52 skills globally (Windows PowerShell):
+# Or copy all 45 skills globally (Windows PowerShell):
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null; Copy-Item -Recurse -Force .\.agent\skills\* "$HOME\.claude\skills\"
 ```
 
@@ -235,7 +235,7 @@ Refresh skills inside a running Claude Code CLI session:
 <summary><b>🧩 Cursor, Windsurf, Single Skills & Component Themes</b></summary>
 
 ```bash
-# Browse all 52 skills, 5 profiles & 56 component themes
+# Browse all 45 skills, 5 profiles & 56 component themes
 npx goku-dev-skills list
 npx goku-dev-skills info feature-architect
 
@@ -299,7 +299,7 @@ Most AI coding assistants produce **"Skin-Deep Code"**: they scaffold a componen
 
 ---
 
-## ⚡ Ensemble Slash Commands (19 Skills)
+## ⚡ Ensemble Slash Commands (26 Commands)
 
 Registered directly under `.agent/skills/<command>/SKILL.md` for native `/` autocomplete in Antigravity, OpenCode, Claude Code, and Cursor:
 
@@ -330,9 +330,9 @@ Registered directly under `.agent/skills/<command>/SKILL.md` for native `/` auto
 
 ---
 
-## 🧠 The 52 Production Skills (6 Archetypes)
+## 🧠 The 45 Production Skills (6 Archetypes)
 
-The **52 skills** (`33` core domain skills + `19` ensemble slash command orchestrators) are organized into **6 Developer Archetypes**:
+The **45 skills** (with **26 slash commands** mapped directly or via zero-bloat aliases) are organized into **6 Developer Archetypes**:
 
 <details>
 <summary><b>1. 🏗️ System Architect, Backend & DevOps (6 Skills)</b> — Architecture, containers, deployment, domain modeling</summary>
@@ -399,9 +399,11 @@ The **52 skills** (`33` core domain skills + `19` ensemble slash command orchest
 </details>
 
 <details>
-<summary><b>6. ⚡ First-Class Ensemble Slash Command Orchestrators (19 Skills)</b> — Autocomplete <code>/commands</code></summary>
+<summary><b>6. ⚡ First-Class Ensemble Slash Command Orchestrators</b> — Autocomplete <code>/commands</code> (26 Commands)</summary>
 
-[`ui-polish`](.agent/skills/ui-polish/SKILL.md) • [`feature-architect`](.agent/skills/feature-architect/SKILL.md) • [`review-prd`](.agent/skills/review-prd/SKILL.md) • [`project-summary`](.agent/skills/project-summary/SKILL.md) • [`verify-last`](.agent/skills/verify-last/SKILL.md) • [`verify-sprint`](.agent/skills/verify-sprint/SKILL.md) • [`verify-prd`](.agent/skills/verify-prd/SKILL.md) • [`test-spec-generator`](.agent/skills/test-spec-generator/SKILL.md) • [`smoke-test`](.agent/skills/smoke-test/SKILL.md) • [`fix-bug`](.agent/skills/fix-bug/SKILL.md) • [`check-security`](.agent/skills/check-security/SKILL.md) • [`council`](.agent/skills/council/SKILL.md) • [`seal-plan`](.agent/skills/seal-plan/SKILL.md) • [`seo-apply`](.agent/skills/seo-apply/SKILL.md) • [`prelaunch`](.agent/skills/prelaunch/SKILL.md) • [`prelaunch-update`](.agent/skills/prelaunch-update/SKILL.md) • [`commitx`](.agent/skills/commitx/SKILL.md) • [`gs-update`](.agent/skills/gs-update/SKILL.md) • [`deployment-architect`](.agent/skills/deployment-architect/SKILL.md)
+[`ui-polish`](.agent/skills/ui-polish/SKILL.md) • [`feature-architect`](.agent/skills/feature-architect/SKILL.md) • [`review-prd`](.agent/skills/review-prd/SKILL.md) • [`project-summary`](.agent/skills/project-summary/SKILL.md) • [`verify-last`](.agent/skills/verify-last/SKILL.md) • [`verify-sprint`](.agent/skills/verify-sprint/SKILL.md) • [`verify-prd`](.agent/skills/verify-prd/SKILL.md) • [`test-spec-generator`](.agent/skills/test-spec-generator/SKILL.md) • [`smoke-test`](.agent/skills/smoke-test/SKILL.md) • [`denetci`](.agent/skills/denetci/SKILL.md) • [`seal-plan`](.agent/skills/seal-plan/SKILL.md) • [`spec-reconciler`](.agent/skills/spec-reconciler/SKILL.md) • [`deployment-architect`](.agent/skills/deployment-architect/SKILL.md) • [`tr-app-compliance`](.agent/skills/tr-app-compliance/SKILL.md)
+
+*Zero-bloat slash aliases (consolidated in token-diet `v1.68+` — no duplicate wrapper folders):* `/fix-bug` → [`diagnosing-bugs`](.agent/skills/diagnosing-bugs/SKILL.md) • `/check-security` → [`security-audit`](.agent/skills/security-audit/SKILL.md) • `/council` & `/grill-me` → [`karpathy-guidelines`](.agent/skills/karpathy-guidelines/SKILL.md) • `/seo-apply` → [`seo-growth`](.agent/skills/seo-growth/SKILL.md) • `/prelaunch` & `/prelaunch-update` → [`prelaunch-audit`](.agent/skills/prelaunch-audit/SKILL.md) • `/commitx` → [`git-release-workflow`](.agent/skills/git-release-workflow/SKILL.md) • `/gs-update` → [`musgoku`](.agent/skills/musgoku/SKILL.md)
 
 </details>
 
@@ -542,7 +544,7 @@ python delivery.py --only ocai # Target a single project
 | **`sync-opencode` kept `GOKU_AGENTS.md` instead of `AGENTS.md`** | You already had a custom `AGENTS.md` file (preserved to prevent data loss). | Merge sections you want from `GOKU_AGENTS.md` into your `AGENTS.md`, or add `"instructions": ["GOKU_AGENTS.md"]` to `opencode.json`. |
 | **`npx goku-dev-skills update` skipped new skills** | `update` is surgical by design — it never installs unrequested skills or heavy themes. | Add new skills with `npx goku-dev-skills add <skill-name>` or re-run `npx goku-dev-skills init -p fullstack`. |
 | **Shadowed skills warning in Antigravity CLI (`agy`)** | Older copies exist under `~/.gemini/config/skills/` alongside the global plugin. | Run `python scripts/sync_agy_global.py --dedupe-global-skills` (backs up to `yedekler/` before removing duplicates). |
-| **Windows `~` path treated literally** | Older CLI versions or `cmd.exe` did not expand `~/` in `--dest`. | Use `npx goku-dev-skills` v1.49.0+ (auto-expands `~/`) or pass `$HOME\...` in PowerShell. |
+| **Windows `~` path treated literally** | Older CLI versions or `cmd.exe` did not expand `~/` in `--dest`. | Use `npx goku-dev-skills` v1.68.4+ (auto-expands `~/`) or pass `$HOME\...` in PowerShell. |
 
 ---
 

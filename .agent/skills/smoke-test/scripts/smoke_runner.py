@@ -154,11 +154,33 @@ def _run_targeted_tests(root: Path, test_files: list[str], stacks: dict[str, lis
         pytest_exe = shutil.which("pytest")
         cmd = [pytest_exe, "-q", *py_tests] if pytest_exe else [sys.executable, "-m", "unittest", *py_tests]
         proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        runner_name = "pytest" if pytest_exe else "unittest"
+        # Standalone script tests (`if __name__ == "__main__":`) return pytest exit 5 ("no tests ran").
+        # Fallback to running them directly so targeted smoke verifies real pass/fail instead of false red.
+        if pytest_exe and proc.returncode == 5:
+            script_exit = 0
+            last_summary = ""
+            for tf in py_tests:
+                sp = subprocess.run([sys.executable, tf], cwd=str(root), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+                if sp.returncode != 0:
+                    script_exit = sp.returncode
+                    out = (sp.stdout + "\n" + sp.stderr).strip().splitlines()
+                    last_summary = f"{tf}: {out[-1][:180]}" if out else f"{tf}: exit {sp.returncode}"
+                    break
+                out = (sp.stdout + "\n" + sp.stderr).strip().splitlines()
+                if out:
+                    last_summary = out[-1][:200]
+            proc_exit = script_exit
+            runner_name = "python-script"
+            summary_txt = last_summary or "script tests passed"
+        else:
+            proc_exit = proc.returncode
+            summary_txt = (proc.stdout + "\n" + proc.stderr).strip().splitlines()[-1][:200] if (proc.stdout or proc.stderr).strip() else ""
         results.append({
-            "runner": "pytest" if pytest_exe else "unittest",
+            "runner": runner_name,
             "targets": py_tests,
-            "exit_code": proc.returncode,
-            "summary": (proc.stdout + "\n" + proc.stderr).strip().splitlines()[-1][:200] if (proc.stdout or proc.stderr).strip() else "",
+            "exit_code": proc_exit,
+            "summary": summary_txt,
         })
 
     if js_tests and (root / "package.json").is_file():

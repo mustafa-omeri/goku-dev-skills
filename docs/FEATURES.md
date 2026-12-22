@@ -5,19 +5,25 @@
 
 ## Çekirdek Ürün Bileşenleri
 
-1. **Skill & Kural Kaynağı (`.agent/`):** 52 üretim yeteneği (33 çekirdek + 19 slash orkestratörü), 22 anayasal kural (12 `OLCULEBILIR`, 5 `TUTUM`, 5 `SUREC`), 20 yaşayan şablon, 56 standalone HTML/CSS bileşen teması (`component-themes/`).
-2. **Ölçülebilir Doğrulama Kapıları (`.agent/skills/musgoku/scripts/` & domain scriptleri):** `rules_gates.py`, `run_all_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_sprint_board.py`, `sprint_auditor.py`, `check_design_contract.py`, `check_design_slop.py`, `check_theme_contrast.py`, `check_api_docs.py`, `check_db_migrations.py`, `check_aviation_docs.py`, `check_user_guide.py`, `archive_plan.py`, `plan_conflict_guard.py`, `sync_sibling_handoff.py`, `fa_scan.py`, `smoke_runner.py`, `test_spec_scanner.py`.
+1. **Skill & Kural Kaynağı (`.agent/`):** 45 üretim yeteneği (token diyetiyle 9 ince wrapper slash alias olarak konsolide edildi), 22 anayasal kural (12 `OLCULEBILIR`, 5 `TUTUM`, 5 `SUREC`), 27 yaşayan şablon, 56 standalone HTML/CSS bileşen teması (`component-themes/`).
+2. **Ölçülebilir Doğrulama Kapıları (`.agent/skills/musgoku/scripts/` & domain scriptleri):** `rules_gates.py`, `run_all_gates.py`, `check_handoff.py`, `check_project_brief.py`, `check_sprint_board.py`, `sprint_auditor.py`, `check_design_contract.py`, `check_design_slop.py`, `check_theme_contrast.py`, `check_api_docs.py`, `check_db_migrations.py`, `check_aviation_docs.py`, `check_user_guide.py`, `check_token_budget.py`, `archive_plan.py`, `plan_conflict_guard.py`, `sync_sibling_handoff.py`, `fa_scan.py`, `smoke_runner.py`, `test_spec_scanner.py`, `verify_prd_auditor.py`.
 3. **Çoklu Araç Dağıtım & CLI Motoru (`bin/cli.js`, `delivery.py`, `scripts/sync_agy_global.py`):**
-   - `delivery.py` ile 4 aktif projeye (`ocai`, `FEProjectv1`, `bookmarkManagerProject`, `kalansure`) SHA-256 pariteli `.agent/` dağıtımı.
-   - `bin/cli.js` (`goku-dev-skills` v1.49.0): `init`, `update`, `add`, `list`, `info`, `sync-agy`, `sync-opencode`.
+   - `delivery.py` ile 4 aktif projeye (`ocia`, `remempin`, `kalansure`, `testunex`) SHA-256 pariteli `.agent/` dağıtımı.
+   - `bin/cli.js` (`goku-dev-skills` v1.68.4): `init`, `update`, `add`, `list`, `info`, `sync-agy`, `sync-opencode`.
    - `scripts/sync_agy_global.py`: Antigravity CLI/IDE global plugin (`~/.gemini/config/plugins/goku-dev-skills/`).
 4. **Katalog & Test Altyapısı (`scripts/generate_skills_catalog.py`, `tests/`):**
-   - `.agent/skills-catalog.html` interaktif offline kokpiti (52 skill, 24 slash komutu).
-   - `tests/run_all.py` (40 kayıtlı paket), `scout/tests/` (50 test), `pytest` (87 test) ve skill-içi `tests/` paketleri.
+   - `.agent/skills-catalog.html` interaktif offline kokpiti (45 skill, 26 slash komutu).
+   - `tests/run_all.py` (52 kayıtlı paket), `scout/tests/`, `pytest` ve skill-içi `tests/` paketleri.
 
 ---
 
-## BULGULAR (DENETİM RAPORU — 2026-11-26 13:37)
+## BULGULAR (DENETİM RAPORU — 2026-12-22)
+
+> ✅ **Onarım Kapanış Özeti:** `GSW-SPEC-001` (`README.md` 45/27/26/v1.68.4 + kırık wrapper link temizliği), `GSW-SPEC-002` (`docs/FEATURES.md` canlı envanter senkronu), `GSW-VER-001` (`package.json` `1.68.4`), `GSW-DOC-001` (`KULLANICI_TEST_REHBERI.md` §3.61–3.65 sıralama ve `/grill-me` test senaryosu), `GSW-SB-001` (`PRODUCT.md` kanonik ürün şartnamesi oluşturuldu; `delivery.py` izolasyonunu korumak için `.agent/plans/sb-consult-plan.json` bilinçli eklenmez) ve `GSW-ARCH-008` (`bin/cli.js` vb. evrimsel sıcak noktalar sonraki refactoring dilimine not edildi) kapatıldı.
+
+---
+
+## BULGULAR (DENETİM RAPORU — 2026-11-26 13:37 — ARŞİV)
 
 ### 1. Katman Bütünlüğü Matrisi (Full-Stack Slice Audit)
 

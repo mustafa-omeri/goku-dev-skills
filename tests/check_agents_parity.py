@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Kaynak ile hedef AGENTS.md'nin GLOBAL bolumunu (proje blogu oncesi) karsilastirir."""
+"""Kaynak ile hedef AGENTS.md'nin GLOBAL bolumunu (proje blogu oncesi) karsilastirir.
+
+Traces: GSW-FR-03 (delivery.py hedef projelere proje blogunu ezmeden dagitim).
+"""
 import re
 import sys
 from pathlib import Path
