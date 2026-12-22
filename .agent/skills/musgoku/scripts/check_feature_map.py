@@ -89,10 +89,42 @@ def detect_drift(
     }
 
 
+def scan_code_surfaces(root: Path) -> Dict[str, Set[str]]:
+    """fa_engine.discovery varsa aktif UI rota ve API uçlarını tarar; yoksa boş döner."""
+    routes: Set[str] = set()
+    endpoints: Set[str] = set()
+    fa_scripts = Path(__file__).resolve().parents[2] / "feature-architect" / "scripts"
+    if not fa_scripts.is_dir():
+        return {"routes": routes, "endpoints": endpoints}
+    if str(fa_scripts) not in sys.path:
+        sys.path.insert(0, str(fa_scripts))
+    try:
+        from fa_engine.discovery import discover_project  # type: ignore
+
+        discovered = discover_project(root)
+        for item in discovered.get("routes", []) or []:
+            if isinstance(item, str) and item.startswith("/"):
+                routes.add(item)
+            elif isinstance(item, dict) and str(item.get("path", "")).startswith("/"):
+                routes.add(str(item["path"]))
+        for item in discovered.get("endpoints", []) or []:
+            if isinstance(item, str):
+                endpoints.add(item)
+            elif isinstance(item, dict):
+                method = str(item.get("method", "")).upper().strip()
+                ep_path = str(item.get("path", "")).strip()
+                if method and ep_path:
+                    endpoints.add(f"{method} {ep_path}")
+    except Exception:
+        pass
+    return {"routes": routes, "endpoints": endpoints}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="FEATURE_MAP.md doğrulama ve drift kapısı")
     parser.add_argument("--root", default=".", help="Proje kök dizini")
     parser.add_argument("--json", action="store_true", help="JSON çıktısı")
+    parser.add_argument("--scan-drift", action="store_true", help="Kod yüzeylerini tarayıp harita sapmasını denetle")
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
@@ -110,17 +142,36 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     total = len(parsed["entries"])
-    ok = total > 0
+    drift: Optional[Dict[str, List[str]]] = None
+    if args.scan_drift:
+        surfaces = scan_code_surfaces(root)
+        drift = detect_drift(parsed, surfaces["routes"], surfaces["endpoints"])
+    has_drift = bool(drift and (drift["missing_routes"] or drift["missing_endpoints"]))
+    ok = (total > 0) and (not has_drift)
+
     if args.json:
-        print(json.dumps({"ok": ok, "skipped": False, **parsed}, ensure_ascii=False, indent=2))
+        payload: Dict[str, Any] = {"ok": ok, "skipped": False, **parsed}
+        if drift is not None:
+            payload["drift"] = drift
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        if ok:
+        if total == 0:
+            print("[FAIL] FEATURE_MAP.md mevcut ancak hiç FM-UI/FM-API/FM-CLI satırı içermiyor.")
+        elif has_drift and drift is not None:
+            print(
+                f"[FAIL] FEATURE_MAP.md sapması: {len(drift['missing_routes'])} rota, "
+                f"{len(drift['missing_endpoints'])} API uç noktası eksik."
+            )
+            for rt in drift["missing_routes"][:10]:
+                print(f"  - rota: {rt}")
+            for ep in drift["missing_endpoints"][:10]:
+                print(f"  - api: {ep}")
+        else:
+            suffix = " (drift=0)" if args.scan_drift else ""
             print(
                 f"[OK] FEATURE_MAP.md geçerli: {len(parsed['routes'])} UI rota, "
-                f"{len(parsed['endpoints'])} API uç noktası, {len(parsed['cli_commands'])} CLI komut."
+                f"{len(parsed['endpoints'])} API uç noktası, {len(parsed['cli_commands'])} CLI komut{suffix}."
             )
-        else:
-            print("[FAIL] FEATURE_MAP.md mevcut ancak hiç FM-UI/FM-API/FM-CLI satırı içermiyor.")
     return 0 if ok else 1
 
 

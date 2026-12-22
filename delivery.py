@@ -30,6 +30,7 @@ import json
 import re
 import shutil
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -275,16 +276,33 @@ def restore_preserved_paths(agent: Path, saved: dict[str, bytes]) -> list[str]:
     return restored
 
 
+LOCAL_ONLY_REL_PATHS = {
+    "plans/acceptance-contract.json",
+}
+
+
 def copy_tree(source: Path, target: Path) -> tuple[int, int]:
-    """Hedefi tamamen siler, sonra kaynagi kopyalar. Gecici dosyalar gelmez."""
+    """Hedefi tamamen siler, sonra kaynagi kopyalar. Gecici ve yerel dosyalar gelmez."""
     if target.is_dir():
         shutil.rmtree(target)
-    shutil.copytree(
-        source, target,
-        ignore=shutil.ignore_patterns(
+
+    def _ignore(directory: str, names: list[str]) -> set[str]:
+        ignored: set[str] = set()
+        base_ignore = shutil.ignore_patterns(
             "__pycache__", "*.pyc", ".pytest_cache", ".coverage", "htmlcov"
-        ),
-    )
+        )(directory, names)
+        ignored.update(base_ignore)
+        try:
+            rel_dir = Path(directory).resolve().relative_to(source.resolve()).as_posix()
+        except ValueError:
+            rel_dir = ""
+        for name in names:
+            rel = f"{rel_dir}/{name}".lstrip("/") if rel_dir != "." else name
+            if rel in LOCAL_ONLY_REL_PATHS:
+                ignored.add(name)
+        return ignored
+
+    shutil.copytree(source, target, ignore=_ignore)
     return dir_stats(target)
 
 
@@ -315,6 +333,8 @@ def tree_index(root: Path) -> dict[str, str]:
         if any(part in ignore for part in path.parts):
             continue
         rel = path.relative_to(root).as_posix()
+        if rel in LOCAL_ONLY_REL_PATHS:
+            continue
         out[rel] = file_digest(path)
     return out
 
@@ -359,10 +379,12 @@ def verify(project: dict, source: Path, config: dict) -> bool:
     name = project["name"]
     target = Path(project["path"]) / ".agent"
     if not target.is_dir():
-        print(colour(f"── {name}", BOLD))
-        print(colour("   ✗ .agent/ yok — dağıtım yapılmamış", RED))
+        print(colour(f"── {name}", BOLD), flush=True)
+        print(colour("   ✗ .agent/ yok — dağıtım yapılmamış", RED), flush=True)
         return False
 
+    t0 = time.monotonic()
+    print(colour(f"── {name} (SHA-256 doğrulanıyor...)", BOLD), flush=True)
     src, dst = tree_index(source), tree_index(target)
     # AGENTS.md her projede farklıdır
     src.pop("AGENTS.md", None)
@@ -373,9 +395,9 @@ def verify(project: dict, source: Path, config: dict) -> bool:
     extra = sorted(set(dst) - set(src) - preserved)
     differing = sorted(k for k in set(src) & set(dst) if src[k] != dst[k])
     root_problems = verify_root_files(config, source, Path(project["path"]))
+    elapsed = time.monotonic() - t0
 
-    print(colour(f"── {name}", BOLD))
-    print(f"   kaynak {len(src)} dosya · hedef {len(dst)} dosya")
+    print(f"   kaynak {len(src)} dosya · hedef {len(dst)} dosya · {elapsed:.1f}s", flush=True)
     if preserved:
         present = sorted(p for p in preserved if p in dst)
         print(colour(f"   korunan: {len(present)}/{len(preserved)}"

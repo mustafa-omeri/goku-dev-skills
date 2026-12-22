@@ -16,6 +16,8 @@ related_docs:
   - HANDOFF.md
   - delivery.md
   - README.md
+  - docs/USER_INTENT.md
+  - FEATURE_MAP.md
   - docs/KULLANICI_TEST_REHBERI.md
 ---
 

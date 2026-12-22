@@ -2,7 +2,7 @@
 
 > **Tür:** Meta-tooling, AI ajan kural, skill ve dağıtım deposu (`$0` harici bağımlılık, pure Python 3.11+ stdlib + Node.js CLI).
 > **Canlı Versiyon:** `v1.68.4` · **Son Güncelleme:** `2026-12-22` · **Canlı Envanter:** `45` skill · `22` kural · `27` şablon · `56` bileşen teması · `26` slash komutu.
-> **İlişkili Belgeler:** [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) · [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/KULLANICI_TEST_REHBERI.md`](docs/KULLANICI_TEST_REHBERI.md)
+> **İlişkili Belgeler:** [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) · [`docs/USER_INTENT.md`](docs/USER_INTENT.md) · [`FEATURE_MAP.md`](FEATURE_MAP.md) · [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/KULLANICI_TEST_REHBERI.md`](docs/KULLANICI_TEST_REHBERI.md)
 
 ## 1. Ürün Amacı ve Kapsamı
 `skillSetWorks`, tüm AI kodlama asistanları (Antigravity IDE/CLI, Claude Code, OpenCode, Cursor, Windsurf) için tek gerçek kaynak (`.agent/`) üzerinden kural, skill, tasarım sistemi ve deterministik kalite kapılarını yönetir ve hedef projelere SHA-256 paritesiyle dağıtır.
@@ -23,6 +23,7 @@
 - Veritabanı şeması, REST/GraphQL sunucusu ve web uygulama arayüzü barındırmaz (meta-tooling deposu).
 - `scout/**`, `temp/`, `scratch/` yerel araçları `.gitignore` altındadır ve hedef projelere dağıtılmaz.
 - `.agent/plans/sb-consult-plan.json` hedef projelere dağıtılmaması için `.agent/` içinde tutulmaz; Second Brain MCP oturum anında canlı sorgulanır.
+- Yerel `.agent/plans/acceptance-contract.json` `delivery.py` tarafından hedef projelere kopyalanmaz (`LOCAL_ONLY_REL_PATHS`).
 
 ## 4. Bilinen Teknik Borç / İzlenen Sıcak Noktalar
-- `GSW-ARCH-008`: `bin/cli.js` (`2.115` satır), `check_design_slop.py` (`976` satır), `archive_plan.py` (`930` satır), `run_all_gates.py` (`852` satır) ve `reconcile_scanner.py` (`828` satır) evrimsel sıcak noktalardır; sonraki refactoring diliminde modüler bölme değerlendirilecektir.
+- `GSW-ARCH-008`: `bin/cli.js` (`2.115` satır), `diagram-design/scripts/verify-docs-sync.py` (`1.876` satır), `feature-architect/scripts/council_merger.py` (`1.699` satır), `ui-ux-pro-max/scripts/design_system.py` (`1.668` satır), `diagram-design/scripts/lint-render.py` (`1.662` satır), `feature-architect/scripts/fa_engine/analyzers/frontend.py` (`1.618` satır), `diagram-design/scripts/verify-mermaid-import.py` (`1.614` satır), `check_design_slop.py` (`976` satır), `archive_plan.py` (`930` satır), `run_all_gates.py` (`852` satır) ve `reconcile_scanner.py` (`828` satır) evrimsel sıcak noktalardır; sonraki refactoring diliminde modüler bölme değerlendirilecektir.

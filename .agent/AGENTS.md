@@ -3,32 +3,32 @@
 > Projeler arası kompakt anayasa (`< 24 KB`). Proje-özel tek bölüm en alttaki `## Proje Bazlı Ek Kurallar`'dır.
 
 ## 0. Okuma Sırası & MCP-First
-1. **Birincil Otorite (`mcp-oncelikli-okuma`):** Proje durumu, açık işler, kararlar ve profil için önce `second-brain-vault` MCP (`bootstrap`, `get_project_state`, `ask`) çağrılır.
-2. **Fallback (yalnız MCP erişilemezse):** Yerel `HANDOFF.md` okunur ve *"second-brain-vault MCP erişilemediği için yerel HANDOFF.md okundu"* beyan edilir.
-3. **Yazar Ama Okumaz:** `knowledge-base.md` ve `HANDOFF.md` yazılır; geçmiş/durum için ham okunmaz.
-4. **Koda Geçmeden Önce:** Eylem alanına uyan kuralı [`rules/trigger-rule-action.md`](rules/trigger-rule-action.md) üzerinden oku; olmayan bilgiyi uydurma, sor.
+1. **Birincil (`mcp-oncelikli-okuma`):** Durum, işler, kararlar ve profil için önce `second-brain-vault` MCP (`bootstrap`, `get_project_state`, `ask`).
+2. **Fallback:** MCP yoksa yerel `HANDOFF.md` okunur ve beyan edilir.
+3. **Yazar Ama Okumaz:** `knowledge-base.md`/`HANDOFF.md` yazılır; durum için ham okunmaz.
+4. **Kod Öncesi:** İlgili kuralı [`rules/trigger-rule-action.md`](rules/trigger-rule-action.md) üzerinden oku; bilinmeyeni uydurma, sor.
 
 ## 1. Yazma Hedefleri
-- Kalıcı hata/karar → `<repo-kök>/knowledge-base.md` (append, okuma) · Canlı durum/işler → `<repo-kök>/HANDOFF.md` (`TASK.md`/`TODO.md` açma)
-- Mimari/bağımlılık → `PROJECT_BRIEF.md` · DB şema → `DB_MIGRATIONS.md` · Ürün/Terim/Tasarım/ADR → `PRODUCT.md`, `GLOSSARY.md`, `DESIGN.md`, `docs/adr/` · Rehber/Plan → `docs/KULLANICI_TEST_REHBERI.md`, `docs/kullanici-rehberi.html`, `docs/plans/`
-- ⛔ Vault'a asla doğrudan yazma (salt okunur).
+- Hata/karar → `knowledge-base.md` (append) · Canlı durum → `HANDOFF.md` (`TASK.md`/`TODO.md` açma)
+- Mimari/DB → `PROJECT_BRIEF.md`, `DB_MIGRATIONS.md` · Ürün/Terim/Tasarım/ADR → `PRODUCT.md`, `GLOSSARY.md`, `DESIGN.md`, `docs/adr/` · Rehber/Plan → `docs/KULLANICI_TEST_REHBERI.md`, `docs/kullanici-rehberi.html`, `docs/plans/`
+- ⛔ Vault salt okunur; asla yazma.
 
 ## 2. Oturum Sonu Adımları
-1. **Öz-Doğrulama:** `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` çalıştır; bulgu varsa maks 2 tur kök neden onarımı yap.
-2. **Rehberler:** Anlamlı özellik sonrası `docs/KULLANICI_TEST_REHBERI.md` (`FAA AC 121-24C`) ve `docs/kullanici-rehberi.html` (`check_user_guide.py`) güncelle; minor rötüşte atla ve beyan et.
-3. **Yanıt Standardı:** `/caveman` + `FAA AC 121-24C` (telegrafik, dolgusuz, deterministik).
-4. **Sahte Bitti, Tembel Erteleme & Workaround Yasağı:** 5 Katmanlı Dikey Dilim (DB → Backend/API → İstemci → UI + Skeleton → Döngü Kapanışı) kanıtlanmadan "BİTTİ" denmez; eksikse "YARIM" yaz ve `HANDOFF.md` §3 1. sıraya al. Onaylı kapsam/faz icrasında karmaşıklık bahanesiyle topu kullanıcıya atma ("sonraya bırakalım") ve kalıcı çözüm erişilebilirken geçici *workaround* sunma yasaktır (Adım 2.1 Plan-Before-Code, fazlı PRD kilidi ve `Surgical Changes` korunur; bilinçli tavan yalnız `// shortcut: <tavan>, <tetikleyici>` ile işaretlenir). Sprint bitiminde `/verify-sprint` öner.
-5. **Canlı Dosya Senkronu & Tekillik:** Değişiklik varsa `PROJECT_BRIEF.md`, `DB_MIGRATIONS.md`, `docs/APIs/`, PRD, `knowledge-base.md`, `HANDOFF.md` güncelle. Sözlü hafıza vaadi yasak; tamamlanan işe "Sıradaki İş" başlığı konmaz.
-6. **Devir Raporu & Tek-Tuş Kapanış:** Aşağıdaki bloğu bas; çalışma ağacı kirliyse commit mesajı + tag + **numaralı hızlı seçim menüsü** sun (`[1]` `/verify-sprint` + yeşilse `/commitx` *(Önerilen)* · `[2]` `/commitx` · `[3]` `/verify-sprint` · `[4]` bekle — onaysız `git commit`/`push` yasak).
+1. **Öz-Doğrulama:** `run_all_gates.py --self-check` koş; bulgu varsa maks 2 tur onar.
+2. **Rehberler:** Anlamlı özellik sonrası `docs/KULLANICI_TEST_REHBERI.md` (`FAA AC 121-24C`) ve `docs/kullanici-rehberi.html` güncelle; minor rötüşte atla/beyan et.
+3. **Yanıt Standardı:** `/caveman` + `FAA AC 121-24C` (telegrafik, dolgusuz).
+4. **Sahte Bitti, Tembel Erteleme & Workaround Yasağı:** 5 Katman (DB→API→İstemci→UI+Skeleton→Döngü) kanıtlanmadan "BİTTİ" denmez; eksikse "YARIM" yaz. Onaylı kapsam/faz icrasında erteleme ve geçici *workaround* yasaktır (`Plan-Before-Code` & `Surgical Changes` korunur; tavan: `// shortcut: <tavan>, <tetikleyici>`). Sprint bitiminde `/verify-sprint` öner.
+5. **Senkron:** Değişiklik varsa `PROJECT_BRIEF.md`, `DB_MIGRATIONS.md`, `docs/APIs/`, PRD, `knowledge-base.md`, `HANDOFF.md` güncelle.
+6. **Devir & Kapanış:** Devir raporunu bas; ağaç kirliyse commit mesajı + tag + **numaralı hızlı seçim menüsü** sun (`[1]` `/verify-sprint`+`/commitx` *(Önerilen)* · `[2]` `/commitx` · `[3]` `/verify-sprint` · `[4]` bekle — onaysız `git commit`/`push` yasak).
 
 ```markdown
-### 📝 OTURUM DEVİR & BİLGİ TABANI GÜNCELLEMESİ (HANDOFF & KB RAPORU)
-- **Kullanıcı Test / HTML Rehberi:** [Güncellendi veya "Minor rötüş / kapsam dışı"]
-- **Katman Bütünlüğü & Denetim:** [5 Katman · /verify-sprint veya "Kapsam dışı"]
-- **PROJECT_BRIEF / DB_MIGRATIONS / KB / PRD / API Docs:** [Güncellenenler veya "Değişiklik yok"]
-- **HANDOFF.md:** Kanıt metrikleri · Nerede kaldık · Yeni hata/karar
-- **Sıradaki İşler (Canlı Görev Panosu):** [1. ⏭️ ..., 2. ⬜ ... veya "Açık iş yok"]
-- **MCP / Aktif Skill / Uygulanan Kurallar:** [Kullanılanlar veya "kullanılmadı"]
+### 📝 OTURUM DEVİR & BİLGİ TABANI GÜNCELLEMESİ
+- **Rehberler:** [Güncellendi / kapsam dışı]
+- **Katman & Denetim:** [5 Katman · /verify-sprint / kapsam dışı]
+- **Canlı Belgeler:** [Güncellenenler / Değişiklik yok]
+- **HANDOFF.md:** Metrik · Durum · Yeni karar/hata
+- **Sıradaki İşler:** [1. ⏭️ ... / Açık iş yok]
+- **MCP / Skill / Kural:** [Kullanılanlar / kullanılmadı]
 ```
 
 ## 3. Doğrulama Kapıları

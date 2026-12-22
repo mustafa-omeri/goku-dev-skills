@@ -79,6 +79,34 @@ class FeatureMapTests(unittest.TestCase):
             self.assertIn("GET /api/orders", res["endpoints"])
             self.assertIn("cli export --csv", res["cli_commands"])
 
+    def test_checker_cli_scan_drift_flag(self) -> None:
+        sys.path.insert(0, str(CHECKER.parent))
+        import check_feature_map as cfm  # noqa: E402
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "FEATURE_MAP.md").write_text(
+                "# FEATURE_MAP\n"
+                "| FM-UI-01 | `/login` | Giriş | anon | Dashboard |\n",
+                encoding="utf-8",
+            )
+            with patch.object(
+                cfm,
+                "scan_code_surfaces",
+                return_value={"routes": {"/login", "/admin"}, "endpoints": set()},
+            ):
+                rc = cfm.main(["--root", str(root), "--scan-drift"])
+                self.assertEqual(rc, 1)
+
+            with patch.object(
+                cfm,
+                "scan_code_surfaces",
+                return_value={"routes": {"/login"}, "endpoints": set()},
+            ):
+                rc = cfm.main(["--root", str(root), "--scan-drift"])
+                self.assertEqual(rc, 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
