@@ -146,10 +146,12 @@ Ortam alt ajan çağrısını destekliyorsa (`--subagents yes`) ve kullanıcı `
 
 ## ⚡ 8. Karar ve Başlangıç Onayı (Lütfen Seçiminizi Belirtin)
 
-Uygulamaya ve TDD kırmızı-yeşil döngüsüne geçmem için lütfen aşağıdaki 4 tercihinizi paylaşın:
+Uygulamaya ve TDD kırmızı-yeşil döngüsüne geçmem için lütfen aşağıdaki **5 tercihinizi** (`2–4` somut seçenekle, tek *Frontier* turu halinde — bkz. `karpathy-guidelines/references/transferred_grill_me.md`) paylaşın:
 1. **Öncelik ve Kapsam Seçimi:** Tamamlama envanterindeki hangi modüllerden başlayalım ve **Beyond-PRD (Bölüm 5)** listesinden dahil etmek istediğiniz yeni özellikler hangileri?
 2. **Kademe Seçimi:** Hangi çözüm seviyesini uygulayalım? *(Seçenek 1: MVP / Seçenek 2: Best-Practice / Seçenek 3: PRD Vizyoner)*
-3. **Tema, Bileşen ve Dashboard Seçimi:** Önerilen hangi kilitli tema (`#01..#16`), bileşen şablonları (`get_component.py`) ve dashboard mimarisini (`dashboard-theme-XX`) baz alalım?
+3. **Tema, Bileşen ve Dashboard Seçimi:** Önerilen hangi kilitli tema (`#01..#16`), bileşen şablonları (`get_component.py`) ve dashboard mimarisini (`dashboard-theme-XX`) baz alalım? *(Akış/hissiyat konuşarak çözülemiyorsa `ungrillable` kabul edilir; kodlamadan önce tek atılabilir prototip/wireframe önerilir.)*
 4. **Veri & API Yaklaşımı:** Backend eksiği (`[Yeni API/DB Gerekli 🔴]`) olan maddelerde **Full-Stack (5 Katman: DB + Backend + API + UI + Döngü Kapanışı)** olarak mı örelim, yoksa tipli servis dikiş noktasıyla **`Mock-UI (YARIM — Eksik Katman HANDOFF'a kaydedilir)`** olarak mı hazırlayalım?
 5. **Kardeş Uygulama Yürütme Sahipliği (Yalnız kardeş uygulamada geliştirme varsa):** Onay sonrası kardeş uygulamanın `HANDOFF.md` dosyasına `<kaynak-proje> projesindeki <plan-yolu> plan dosyası referansına göre` görevler yazılacaktır. Kardeş uygulamadaki geliştirmeyi ben mi yapayım, yoksa kardeş uygulamadaki AI Agent ile mi devam etmek istersiniz?
+
+- **Coverage Check:** Konseyde konuşulmayan / atlanan bir iş kuralı, kullanıcı senaryosu veya risk kaldı mı? *(Hepsi kapsandı / Eksik konu var / Bir başlıkta derinleşelim)*
 ```

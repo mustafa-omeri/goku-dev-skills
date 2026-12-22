@@ -122,7 +122,8 @@ Bulgularını [`references/report-template.md`](./references/report-template.md)
    - Rapor hem `<artifact-dir>/feature-architect-report.md` artifact'ı olarak üretilir,
    - **HEM DE** hedef projenin `docs/plans/council/<YYYY-MM-DD>/` dizinine (ham 6 JSON + `merged.json` + konsolide rapor) ve `docs/plans/feature-architect-report.md` (veya `.agent/plans/<plan_name>.md`) konumuna eşzamanlı yazılır.
 2. **Onay Kapısı (Approval Gate):**
-   - Raporun sonundaki karar sorularını (Öncelik sırası ve Beyond-PRD feature seçimi, Kademe seçimi, Tema/Bileşen/Dashboard iskelet seçimi, Veri/API yaklaşımı) kullanıcıya yönelt ve açık onay bekle (`--mode=council` ise burada tamamla).
+   - Raporun sonundaki karar sorularını (Öncelik sırası ve Beyond-PRD feature seçimi, Kademe seçimi, Tema/Bileşen/Dashboard iskelet seçimi, Veri/API yaklaşımı, Kardeş uygulama sahipliği) kullanıcıya yönelt ve açık onay bekle (`--mode=council` ise burada tamamla).
+   - **Frontier & `Ungrillable` Kuralı:** Karar sorularını [`transferred_grill_me.md`](../karpathy-guidelines/references/transferred_grill_me.md) disipliniyle **2–4 somut seçenekli tek tur (`Frontier`)** ve kapanış **`Coverage Check`** ile sun; *"tek form mu 3 sayfa mı, nasıl hissettirmeli?"* gibi konuşarak çözülemeyen (`ungrillable`) UX ikilemlerinde tartışmayı kesip önce atılabilir prototip/wireframe öner.
 
 ---
 
