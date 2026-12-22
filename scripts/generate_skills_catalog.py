@@ -5831,6 +5831,45 @@ def generate_catalog_html(skills: list[dict]) -> str:
 </html>
 """
 
+def check_reference_coverage(skills_dir: Path = SKILLS_DIR) -> tuple[list[str], list[str]]:
+    """mapcn checkExportsCovered() deseninden esinlenen skill referans drift koruması.
+
+    1. Her SKILL.md içindeki `[...](references/<dosya>.md)` bağlantılarının diskte var olduğunu doğrular.
+    2. Her `references/transferred_*.md` dosyasının ilgili skill içindeki başka bir `.md` dosyasında
+       en az bir kez referans verildiğini (yetim kalmadığını) doğrular.
+    """
+    broken_links: list[str] = []
+    orphan_transferred: list[str] = []
+    md_link_re = re.compile(r"\[[^\]]*\]\((?:\./)?references/([\w./-]+\.md)(?:#[^)]*)?\)")
+
+    for skill_dir in sorted(skills_dir.iterdir()):
+        skill_md = skill_dir / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        skill_text = skill_md.read_text(encoding="utf-8", errors="replace")
+        for match in md_link_re.finditer(skill_text):
+            rel = match.group(1)
+            if not (skill_dir / "references" / rel).is_file():
+                broken_links.append(f"{skill_dir.name}: references/{rel}")
+
+        refs_dir = skill_dir / "references"
+        if not refs_dir.is_dir():
+            continue
+        sibling_mds = [p for p in skill_dir.rglob("*.md") if p.is_file()]
+        for tf in sorted(refs_dir.glob("transferred_*.md")):
+            referenced = False
+            for other in sibling_mds:
+                if other.resolve() == tf.resolve():
+                    continue
+                if tf.name in other.read_text(encoding="utf-8", errors="replace"):
+                    referenced = True
+                    break
+            if not referenced:
+                orphan_transferred.append(f"{skill_dir.name}: references/{tf.name}")
+
+    return broken_links, orphan_transferred
+
+
 def main() -> int:
     skills = []
     for skill_dir in sorted(SKILLS_DIR.iterdir()):
@@ -5841,6 +5880,13 @@ def main() -> int:
     html_content = generate_catalog_html(skills)
 
     if "--check" in sys.argv:
+        broken_links, orphan_transferred = check_reference_coverage(SKILLS_DIR)
+        if broken_links or orphan_transferred:
+            if broken_links:
+                print(f"HATA: Kırık skill referans linkleri: {broken_links}")
+            if orphan_transferred:
+                print(f"HATA: Yetim transferred_*.md referansları: {orphan_transferred}")
+            return 1
         if not OUTPUT_HTML.is_file():
             print(f"HATA: {OUTPUT_HTML} mevcut değil!")
             return 1
@@ -5848,7 +5894,7 @@ def main() -> int:
         if disk_content != html_content:
             print(f"HATA: {OUTPUT_HTML} güncel değil! 'python scripts/generate_skills_catalog.py' çalıştırın.")
             return 1
-        print(f"[OK] {OUTPUT_HTML} güncel ({len(skills)} skill, {len(SLASH_COMMANDS)} slash komutu).")
+        print(f"[OK] {OUTPUT_HTML} güncel ({len(skills)} skill, {len(SLASH_COMMANDS)} slash komutu, 0 referans drift).")
         return 0
 
     OUTPUT_HTML.parent.mkdir(parents=True, exist_ok=True)

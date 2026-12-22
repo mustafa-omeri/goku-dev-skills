@@ -149,6 +149,28 @@ def run_tests() -> bool:
         "skill-detail-note" in catalog_content and "skill-usage-preview" in catalog_content and "matched-slash-banner" in catalog_content,
     )
 
+    # TEST 9: Skill Referans Drift Koruması (mapcn checkExportsCovered() deseni)
+    print("\n=== TEST 9: Skill Referans Drift Koruması ===")
+    from scripts.generate_skills_catalog import check_reference_coverage
+    broken_links, orphan_transferred = check_reference_coverage(SKILLS_DIR)
+    check(
+        "SKILL.md içindeki tüm references/*.md linkleri diskte mevcut (0 kırık link)",
+        len(broken_links) == 0,
+        f"Kırık: {broken_links}",
+    )
+    check(
+        "Tüm transferred_*.md dosyaları kendi skill'i içinde bağlı (0 yetim referans)",
+        len(orphan_transferred) == 0,
+        f"Yetim: {orphan_transferred}",
+    )
+    check(
+        "transferred_mapcn.md ve transferred_tremor_microviz.md mevcut ve ui-styling/SKILL.md'de bağlı",
+        (SKILLS_DIR / "ui-styling" / "references" / "transferred_mapcn.md").is_file()
+        and (SKILLS_DIR / "ui-styling" / "references" / "transferred_tremor_microviz.md").is_file()
+        and "transferred_mapcn.md" in (SKILLS_DIR / "ui-styling" / "SKILL.md").read_text(encoding="utf-8")
+        and "transferred_tremor_microviz.md" in (SKILLS_DIR / "ui-styling" / "SKILL.md").read_text(encoding="utf-8"),
+    )
+
     print("\n" + "=" * 60)
     if failures:
         print(f"SONUÇ: {len(failures)} KONTROL BAŞARISIZ: {failures}")

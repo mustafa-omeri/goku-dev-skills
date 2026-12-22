@@ -258,6 +258,8 @@ python scripts/tailwind_config_gen.py --colors brand:blue --force
 - `references/shadcn-components.md` - Complete component catalog
 - `references/shadcn-theming.md` - Theming and customization
 - `references/shadcn-accessibility.md` - Accessibility patterns
+- `references/transferred_mapcn.md` - MapLibre GL + shadcn/ui map blocks, WebGL/CARTO/CSP rules
+- `references/transferred_tremor_microviz.md` - Semantic-token specs for Tracker, BarList, CategoryBar, SparkChart
 
 **Styling System**
 - `references/tailwind-utilities.md` - Core utility classes

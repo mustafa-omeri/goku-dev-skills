@@ -89,3 +89,4 @@ Raporu şu özetle bitirin: Her iki eksendeki toplam bulgu sayısı (`🔴 [bloc
 
 ## Bağımsız Hibrit Denetim Protokolü
 - T0 (deterministik + SecondBrain) → T1 (opt-in `DENETCI_AI_API_KEY`) → T2 (temiz alt ajan), sahte alıntı kontrolü ve kanıt paketi: [../../references/independent-verifier.md](../../references/independent-verifier.md).
+- SEO/GEO şartname denetimi eki: [references/transferred_claude_seo.md](references/transferred_claude_seo.md).
