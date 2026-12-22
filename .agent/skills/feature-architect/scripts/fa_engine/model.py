@@ -22,9 +22,13 @@ IGNORE_DIRS: frozenset[str] = frozenset(
         ".agent",
         ".agents",
         ".claude",
+        ".cache",
+        ".obsidian",
         ".windsurf",
         ".cursor",
         ".fa",
+        "_GIZLI",
+        "_OZEL",
         "dist",
         "build",
         "target",
@@ -158,15 +162,42 @@ def derive_confidence_and_status(
     return status, conf
 
 
-def iter_repo_files(root: Path, suffixes: set[str] | frozenset[str] | None = None):
+def is_knowledge_vault_repo(root: Path) -> bool:
+    """Detect Obsidian / Second Brain knowledge vault repos to avoid walking immutable raw/archives."""
+    if not root.is_dir():
+        return False
+    if (root / ".obsidian").is_dir():
+        return True
+    return (
+        (root / "raw").is_dir()
+        and (root / "sources").is_dir()
+        and (root / "staging").is_dir()
+        and (root / "CLAUDE.md").is_file()
+    )
+
+
+VAULT_IGNORE_TOP_DIRS: frozenset[str] = frozenset({"raw", "archive", "staging", "sources", "concepts", "entities", "global", "ops", "profile", "projects"})
+
+
+def iter_repo_files(
+    root: Path,
+    suffixes: set[str] | frozenset[str] | None = None,
+    extra_ignore_dirs: frozenset[str] | set[str] | None = None,
+):
     """Deterministically yield non-ignored files under `root`."""
     if not root.is_dir():
         return
+    vault_mode = is_knowledge_vault_repo(root)
+    ignored = IGNORE_DIRS | (frozenset(extra_ignore_dirs) if extra_ignore_dirs else frozenset())
     for dirpath, dirnames, filenames in os.walk(root):
+        at_root = Path(dirpath) == root
         dirnames[:] = sorted(
             d
             for d in dirnames
-            if d not in IGNORE_DIRS and not d.startswith("dist-") and (not d.startswith(".") or d in {".github"})
+            if d not in ignored
+            and not (vault_mode and at_root and d in VAULT_IGNORE_TOP_DIRS)
+            and not d.startswith("dist-")
+            and (not d.startswith(".") or d in {".github"})
         )
         # Skip generated council output directories inside target repos for determinism
         rel_dir = Path(dirpath).relative_to(root).as_posix().lower()

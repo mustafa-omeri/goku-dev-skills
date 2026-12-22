@@ -37,7 +37,7 @@ if str(FA_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(FA_SCRIPTS_DIR))
 
 import fa_scan  # noqa: E402
-from fa_engine.model import iter_repo_files  # noqa: E402
+from fa_engine.model import is_knowledge_vault_repo, iter_repo_files  # noqa: E402
 
 REQ_ID_RE = re.compile(r"\b((?:FR|AC|US|NFR|REQ)-[A-Z0-9-]*\d+)\b")
 PHASED_GATE_RE = re.compile(
@@ -558,6 +558,59 @@ def audit_prd(
 ) -> dict[str, Any]:
     """Tüm PRD şartnameleri ve kod tabanı üzerinde deterministik 5-katman ve 5-boyut denetimi yürütür."""
     root_p = Path(root).resolve()
+    if is_knowledge_vault_repo(root_p) and not (root_p / "src").is_dir():
+        return {
+            "status": "SKIPPED",
+            "root": root_p.as_posix(),
+            "prd_preflight": {"status": "SKIPPED", "reason": "knowledge_vault_repo"},
+            "prd_files": [p.relative_to(root_p).as_posix() for p in discover_prd_files(root_p)],
+            "prd_requirements": [],
+            "phased_rollout_detected": False,
+            "findings_count": 0,
+            "findings": [],
+            "advisory_findings": [
+                {
+                    "code": "KNOWLEDGE_VAULT_REPO_DETECTED",
+                    "severity": "LOW",
+                    "category": "SCOPE",
+                    "dimension": "technology",
+                    "location": ".",
+                    "summary": "Bilgi kasası (Obsidian/SecondBrain vault) tespit edildi; raw/, archive/, staging/, _OZEL/, _GIZLI/ ve .cache/ taramadan dışlandı. Vault sağlığı için `tools/denetim.py` kullanılmalıdır.",
+                    "source": "verify_prd_auditor",
+                }
+            ],
+            "stack_profile": {"frontend": [], "backend": [], "scanned_files": 0, "pipeline_integrity_pct": 100.0, "entities": []},
+            "metrics": {
+                "traceability_coverage_pct": 100.0,
+                "has_user_test_guide": _has_user_test_guide(root_p),
+                "blocking_count": 0,
+                "advisory_count": 1,
+                "run_build_enabled": run_build,
+                "open_items_count": 0,
+                "likely_done_count": 0,
+                "collision_count": 0,
+                "duplicate_count": 0,
+                "shallow_spec_count": 0,
+            },
+            "dimensions": {
+                dim: {"label": DIMENSION_LABELS[dim], "status": "SKIPPED", "blocking_count": 0, "advisory_count": 0}
+                for dim in DIMENSION_ORDER
+            },
+            "second_brain": {"mcp_configured": False, "consult_plan_found": False, "deferred_phases": []},
+            "backlog_audit": {"open_items_count": 0, "likely_done": [], "collisions": [], "duplicates": []},
+            "shallow_specs": [],
+            "super_prompt_context": {
+                "prompt": SUPER_PROMPT_TEXT,
+                "stack_profile": {"frontend": [], "backend": [], "scanned_files": 0, "pipeline_integrity_pct": 100.0, "entities": []},
+                "metrics": {"traceability_coverage_pct": 100.0, "has_user_test_guide": _has_user_test_guide(root_p), "blocking_count": 0, "advisory_count": 1},
+                "dimension_summary": {
+                    dim: {"label": DIMENSION_LABELS[dim], "status": "SKIPPED", "blocking_count": 0, "advisory_count": 0}
+                    for dim in DIMENSION_ORDER
+                },
+                "priority_focus": ["Bilgi kasası için `tools/denetim.py`, `tools/satir-sonu-dogrula.py` ve `tools/test_runner.py` çalıştırın."],
+            },
+            "summary": "Bilgi kasası (vault) tespit edildi — raw/archive/staging/_OZEL/_GIZLI dışlandı, uygulama kodu denetimi atlandı (SKIPPED).",
+        }
     prd_preflight: dict[str, Any] | None = None
     if sync_prd:
         prd_preflight = ensure_and_sync_prd(root_p)
