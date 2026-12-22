@@ -1,13 +1,12 @@
 # Denetçi Kaydı
 
-son_denetim: 2026-12-22
-bilgi_sürümü: 2026-12-15
+son_denetim: 2026-12-23
+bilgi_sürümü: 2026-12-23
 kademe: T0
 
 ## Açık Bulgular
-- [P4/HARİCİ] Second Brain Vault (`open-items.md` drift: `ITEM-03..25`, `GSW-ARCH-007` çelişkisi, `stack`/`topoloji` alanı tanımsız) ve `ACIK_ISLER.md` (`#44`, `#21`, `#7/#67`, `#8/#77`). Kod ajanı Vault'a yazamadığı için kullanıcı/Kütüphaneci senkronu gerekir.
-- [P5/BEKLİYOR] `denetci/references/kaynaklar.md` içindeki `S1–S10` maddeleri birincil kaynak doğrulaması bekliyor (`dogrulama: bekliyor`).
-- [P5/DÜŞÜK] `docs/temps/makale-SpaceX-Loren.md` geçici kaynak dosyası (`S1–S10` doğrulaması tamamlanana kadar arşiv olarak korunuyor).
+- [P4/HARİCİ] Second Brain Vault (`open-items.md` hâlâ 2026-12-22 / 26 açık iş ve `stack`/`topoloji` alanı tanımsız; `sources/` 2026-12-23'te tazelendi, 56 belge). Kod ajanı Vault'a yazamadığı için Kütüphaneci / profil güncellemesi gerekir.
+- [P5/BEKLİYOR] `denetci/references/kaynaklar.md` içindeki `S4, S5, S7, S8, S9` ve spesifik oran iddiaları (`+%55`, `+%11`, `+%23`) birincil doğrulama bekliyor (`dogrulama: bekliyor`).
 
 ## Kararlar
 - 2026-12-22 [P1, P3, P6] `db-migration-enforcement.md`, `api-documentation-enforcement.md` ve `project-brief-maintenance.md` şablon/örnek blokları `.agent/references/rules/` altına taşınarak kurallar yalınlaştırıldı (sıfır kapı/değişmez kaybı).
