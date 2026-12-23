@@ -90,7 +90,7 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - Önce `verify_prd_auditor.py --root . --super-prompt` çıktısındaki `dimensions` ve `metrics` sinyallerini yükle.
 - 5 eksenin her birini (`Teknoloji & Stack`, `Optimizasyon & Performans`, `Mimari & Kod Sağlığı`, `Kullanım Pratiği & Operasyon`, `Gerçek Sonuç Dönmesi`) doğrudan kod/komut kanıtıyla (`dosya:satır` veya test/build çıktısı) değerlendir; kanıtsız iddia üretme (`[KANITSIZ]` işaretle).
 - Sonucu raporun `#### 7. Süper Prompt: 5 Boyutlu Derinlemesine Değerlendirme` bölümüne yaz ve en yüksek kaldıraçlı 3 iyileştirmeyi listele.
-- **Kapanış Menüsü Kuralı:** `#### 6. Önerilen Cerrahi Müdahale ve Kapsayıcı Aksiyon Menüsü` çıktısında bulgular kısmi alt kümeye daraltılmaz; toplam `[X] Kritik + [Y] İyileştirme = [Z] Bulgu / [M] Cerrahi Müdahale` sayısı açıkça belirtilir ve tüm bulguların eksiksiz onarımı `[1]` önerilen seçenek olarak sunulur.
+- **Kapanış Menüsü Kuralı:** `#### 6. Önerilen Cerrahi Müdahale ve Kapsayıcı Aksiyon Menüsü` çıktısında bulgular kısmi alt kümeye daraltılmaz; toplam `[X] Kritik + [Y] İyileştirme = [Z] Bulgu / [M] Cerrahi Müdahale` sayısı açıkça belirtilir ve tüm bulguların eksiksiz onarımı `[1]` önerilen seçenek olarak sunulur. `docs/assurance/ledger.json` varsa ve açık bulgu/bayat hücre bulunuyorsa rapor sonunda tek satır *"Defterde açık N bulgu / bayat X hücre var → `/assure` önerilir"* uyarısı basılır.
 
 ---
 

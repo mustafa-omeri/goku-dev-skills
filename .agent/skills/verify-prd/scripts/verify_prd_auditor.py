@@ -930,8 +930,15 @@ def audit_prd(
                 "counts": ldiff["counts"],
                 "unlocked_high_count": ldiff["unlocked_high_count"],
                 "coverage_pct": lplan["coverage_pct"],
+                "to_review_count": lplan["to_review_count"],
                 "gate_passed": lgate["passed"],
                 "gate_summary": lgate["summary"],
+                "assure_hint": (
+                    f"Defterde açık {ldiff['counts'].get('OPEN', 0)} bulgu / "
+                    f"bayat {lplan['to_review_count']} hücre var → `/assure` önerilir."
+                    if (ldiff["counts"].get("OPEN", 0) > 0 or lplan["to_review_count"] > 0)
+                    else ""
+                ),
             }
             if ldiff["counts"].get("REGRESSED", 0) > 0:
                 reg_item = {
@@ -1116,6 +1123,9 @@ def format_super_prompt_markdown(res: dict[str, Any]) -> str:
         f"sığ_madde={len(sh_list)}"
     )
     lines.append("**Öncelikli İnceleme Odakları:** " + "; ".join(ctx["priority_focus"]))
+    li = res.get("ledger") or {}
+    if li.get("assure_hint"):
+        lines.append(f"**Güvence Defteri:** {li['assure_hint']}")
     return "\n".join(lines)
 
 
@@ -1138,6 +1148,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[{res['status']}] {res['summary']}")
         for f in res["findings"]:
             print(f"  - [{f['severity']}] {f['code']} ({f['location']}): {f['summary']}")
+        li = res.get("ledger") or {}
+        if li.get("assure_hint"):
+            print(f"  [INFO] {li['assure_hint']}")
 
     return 1 if res["status"] == "FAILED" else 0
 

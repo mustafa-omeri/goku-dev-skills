@@ -135,6 +135,8 @@ class AssuranceLedgerTests(unittest.TestCase):
             (root / "PRODUCT.md").write_text("# Demo\n", encoding="utf-8")
             v_res = vpa.audit_prd(root)
             self.assertIn("LEDGER_REGRESSED", {f["code"] for f in v_res["findings"]})
+            self.assertIn("/assure", v_res["ledger"]["assure_hint"])
+            self.assertIn("Güvence Defteri:", vpa.format_super_prompt_markdown(v_res))
 
             (root / "KANBAN.md").write_text("# Board\n## Yapıldı\n", encoding="utf-8")
             s_res = sprint_auditor.audit_sprint(root)
