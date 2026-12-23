@@ -540,9 +540,15 @@ def _audit_shallow_open_items(
 
 
 def _load_user_intent(root_p: Path) -> dict[str, Any]:
-    """Load `docs/USER_INTENT.md` goals and Hold/Ignore entries if present."""
-    p = root_p / "docs" / "USER_INTENT.md"
-    if not p.is_file():
+    """Load `docs/USER_INTENT.md` (or `OWNER_INTENT.md` / root fallback) goals and Hold/Ignore entries."""
+    candidates = [
+        root_p / "docs" / "USER_INTENT.md",
+        root_p / "USER_INTENT.md",
+        root_p / "OWNER_INTENT.md",
+        root_p / "docs" / "OWNER_INTENT.md",
+    ]
+    p = next((c for c in candidates if c.is_file()), None)
+    if p is None:
         return {"found": False, "path": "docs/USER_INTENT.md", "goals": [], "holds": []}
     goals: list[str] = []
     holds: list[str] = []
@@ -561,7 +567,7 @@ def _load_user_intent(root_p: Path) -> dict[str, Any]:
             goals.append(s[2:].strip())
         elif section == "holds" and s.startswith("| HOLD-"):
             holds.append(s.split("|")[1].strip())
-    return {"found": True, "path": "docs/USER_INTENT.md", "goals": goals, "holds": holds}
+    return {"found": True, "path": p.relative_to(root_p).as_posix(), "goals": goals, "holds": holds}
 
 
 def ensure_and_sync_prd(root: Path | str) -> dict[str, Any]:

@@ -257,6 +257,35 @@ class AssuranceLedgerTests(unittest.TestCase):
             self.assertIn("USER_INTENT_MISSING", {a["code"] for a in res["advisory_findings"]})
             self.assertFalse(res["user_intent"]["found"])
 
+    def test_cross_reviewer_proximity_dedup_and_owner_intent_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "packages" / "server" / "src").mkdir(parents=True)
+            (root / "packages" / "server" / "src" / "store.ts").write_text("export const x = 1;\n", encoding="utf-8")
+            (root / "packages" / "web" / "src").mkdir(parents=True)
+            (root / "packages" / "web" / "src" / "App.tsx").write_text("export const App = () => null;\n", encoding="utf-8")
+            # OWNER_INTENT.md at root should prevent duplicate docs/USER_INTENT.md seeding
+            (root / "OWNER_INTENT.md").write_text("# Owner Intent\n## 1. Ana Hedef\n- Zero phantom.\n", encoding="utf-8")
+
+            self.assertEqual(delivery.seed_project_templates(REPO_ROOT / ".agent", root, "OwnerProj"), [])
+            self.assertFalse((root / "docs" / "USER_INTENT.md").exists())
+            self.assertTrue(vpa._load_user_intent(root)["found"])
+
+            init_res = al.init_ledger(root)
+            self.assertEqual(init_res["tier1_surfaces"], 1)  # PKG-SERVER=Tier1, PKG-WEB=Tier2
+            self.assertEqual(init_res["surfaces"], 2)
+
+            # Same bug reported by two independent reviewers with different class names & ±3 line offset
+            r_a = [{"class": "sqlite/replace-drops-cols", "item": "L3.09", "severity": "MEDIUM", "location": "packages/server/src/store.ts:100", "summary": "A"}]
+            r_b = [{"class": "migration/runs-wipe", "item": "L3.09", "severity": "HIGH", "location": "packages/server/src/store.ts:103", "summary": "B"}]
+            al.ingest_findings(root, r_a, reviewer="rA")
+            res_b = al.ingest_findings(root, r_b, reviewer="rB")
+            self.assertEqual(res_b["known"], 1)
+            self.assertEqual(res_b["total_findings"], 1)
+            merged = al.load_ledger(root / al.DEFAULT_LEDGER_REL)["findings"][0]
+            self.assertEqual(merged["severity"], "HIGH")
+            self.assertEqual(set(merged["reviewers"]), {"rA", "rB"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

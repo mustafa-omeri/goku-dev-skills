@@ -1,7 +1,7 @@
 # USER_INTENT.md — {{PROJE_ADI}} ("Ben Ne İstiyorum?")
 
 > **Amaç:** Kullanıcının bu projeden ne beklediğini tek yerde, yaşayan ve güncellenebilir şekilde tutmak.
-> **Bağlı SSOT:** Second Brain `profile/owner-intent.md` · [`PRODUCT.md`](../PRODUCT.md) · [`PROJECT_BRIEF.md`](../PROJECT_BRIEF.md)
+> **Bağlı SSOT:** Second Brain `profile/owner-intent.md` · `PRODUCT.md` · `PROJECT_BRIEF.md`
 > **Son Güncelleme:** {{TARIH}}
 
 ## 1. Ana Hedef

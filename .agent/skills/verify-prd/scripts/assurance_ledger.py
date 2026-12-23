@@ -22,8 +22,10 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fnmatch
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -107,6 +109,7 @@ def _normalize_bytes(data: bytes) -> bytes:
 
 
 def _expand_surface_files(root: Path, globs: list[str]) -> list[Path]:
+    """Expand surface globs while pruning `_IGNORE_PARTS` (node_modules, .git, dist...) BEFORE descent."""
     matched: dict[str, Path] = {}
     root_res = root.resolve()
     for pat in globs:
@@ -117,19 +120,51 @@ def _expand_surface_files(root: Path, globs: list[str]) -> list[Path]:
             clean = clean + "**/*"
         elif clean.endswith("/**"):
             clean = clean + "/*"
-        for p in root_res.glob(clean):
-            if not p.is_file():
-                continue
-            try:
-                rel_parts = p.resolve().relative_to(root_res).parts
-            except ValueError:
-                continue
-            if any(part in _IGNORE_PARTS for part in rel_parts):
-                continue
-            if p.name == "ledger.json" and "assurance" in rel_parts:
-                continue
-            rel = "/".join(rel_parts)
-            matched[rel] = p
+
+        # Literal exact file/glob without recursive '**': direct fast path
+        if "**" not in clean:
+            for p in root_res.glob(clean):
+                if not p.is_file():
+                    continue
+                try:
+                    rel_parts = p.resolve().relative_to(root_res).parts
+                except ValueError:
+                    continue
+                if any(part in _IGNORE_PARTS for part in rel_parts):
+                    continue
+                if p.name == "ledger.json" and "assurance" in rel_parts:
+                    continue
+                matched["/".join(rel_parts)] = p
+            continue
+
+        # Recursive glob: walk from static prefix and prune ignored dirs immediately
+        prefix_parts: list[str] = []
+        for seg in clean.split("/"):
+            if any(ch in seg for ch in ("*", "?", "[")):
+                break
+            prefix_parts.append(seg)
+        base_dir = root_res.joinpath(*prefix_parts) if prefix_parts else root_res
+        if not base_dir.is_dir():
+            continue
+        match_pat = clean.rstrip("/")
+        alt_pat = match_pat[:-3] + "/*" if match_pat.endswith("/**") else match_pat
+        for dirpath, dirnames, filenames in os.walk(base_dir):
+            dirnames[:] = [d for d in dirnames if d not in _IGNORE_PARTS]
+            dp = Path(dirpath)
+            for fname in filenames:
+                if fname == "ledger.json" and "assurance" in dp.parts:
+                    continue
+                fp = dp / fname
+                try:
+                    rel = fp.relative_to(root_res).as_posix()
+                except ValueError:
+                    continue
+                if (
+                    fnmatch.fnmatch(rel, match_pat)
+                    or fnmatch.fnmatch(rel, alt_pat)
+                    or (match_pat.endswith("/**/*") and fnmatch.fnmatch(rel, match_pat[:-5] + "/*"))
+                ):
+                    matched[rel] = fp
     return [matched[k] for k in sorted(matched)]
 
 
@@ -155,8 +190,14 @@ def _discover_surfaces(root: Path) -> list[dict[str, Any]]:
     surfaces: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
-    intent_path = root / "docs" / "USER_INTENT.md"
-    if intent_path.is_file():
+    intent_candidates = [
+        root / "docs" / "USER_INTENT.md",
+        root / "USER_INTENT.md",
+        root / "OWNER_INTENT.md",
+        root / "docs" / "OWNER_INTENT.md",
+    ]
+    intent_path = next((c for c in intent_candidates if c.is_file()), None)
+    if intent_path is not None:
         in_sec6 = False
         for line in intent_path.read_text(encoding="utf-8", errors="replace").splitlines():
             if re.match(r"^##\s+6\.", line.strip()):
@@ -189,12 +230,29 @@ def _discover_surfaces(root: Path) -> list[dict[str, Any]]:
             seen_ids.add(sid)
 
     if not surfaces:
+        pkg_dir = root / "packages"
+        if pkg_dir.is_dir():
+            for child in sorted(p for p in pkg_dir.iterdir() if p.is_dir() and p.name not in _IGNORE_PARTS):
+                globs = [f"packages/{child.name}/**"]
+                c_hash, fcount = compute_surface_hash(root, globs)
+                if fcount > 0:
+                    tier = 1 if child.name in {"server", "security", "auth", "mcp", "runner", "core"} else 2
+                    surfaces.append({
+                        "id": f"PKG-{child.name.upper()}",
+                        "tier": tier,
+                        "reason": f"Monorepo paketi: packages/{child.name}",
+                        "globs": globs,
+                        "content_hash": c_hash,
+                        "file_count": fcount,
+                    })
         candidates = [
             ("FLOW-SRC", 1, "Uygulama kaynak kodu", ["src/**"]),
-            ("FLOW-API", 1, "Backend/API katmanı", ["api/**", "server/**", "packages/**"]),
+            ("FLOW-API", 1, "Backend/API katmanı", ["api/**", "server/**"]),
             ("FLOW-DB", 1, "Veritabanı/migration", ["supabase/**", "migrations/**", "prisma/**"]),
             ("FLOW-DOCS", 3, "Dokümantasyon ve şartname", ["PRODUCT.md", "docs/*.md"]),
         ]
+        if not pkg_dir.is_dir():
+            candidates.insert(2, ("FLOW-PACKAGES", 2, "Paketler", ["packages/**"]))
         for sid, tier, reason, globs in candidates:
             c_hash, fcount = compute_surface_hash(root, globs)
             if fcount > 0:
@@ -272,6 +330,36 @@ def _finding_fp(raw: dict[str, Any]) -> str:
     excerpt = str(raw.get("excerpt") or "")
     fps = sarif.compute_partial_fingerprints(code, loc, excerpt)
     return fps["faRuleLocationHash"]
+
+
+def _split_loc(location: str) -> tuple[str, int]:
+    raw = str(location or "").strip().replace("\\", "/")
+    m = re.search(r":(\d+)(?:-\d+)?$", raw)
+    line_no = int(m.group(1)) if m else 0
+    uri = sarif.normalize_repo_uri(raw)
+    return uri, line_no
+
+
+def _find_by_location_proximity(
+    findings: list[dict[str, Any]],
+    uri: str,
+    line_no: int,
+    *,
+    tolerance: int = 5,
+) -> dict[str, Any] | None:
+    """Match findings from independent reviewers that name the same bug differently."""
+    if not uri or line_no <= 0:
+        return None
+    best: dict[str, Any] | None = None
+    best_dist = tolerance + 1
+    for rec in findings:
+        r_uri, r_line = _split_loc(str(rec.get("location") or ""))
+        if r_uri == uri and r_line > 0:
+            dist = abs(r_line - line_no)
+            if dist <= tolerance and dist < best_dist:
+                best = rec
+                best_dist = dist
+    return best
 
 
 def _is_locked(finding: dict[str, Any]) -> bool:
@@ -458,17 +546,22 @@ def ingest_findings(
         if sev not in _SEV_RANK:
             sev = "MEDIUM"
         cls = str(rf.get("class") or rf.get("code") or "general/finding")
-        loc = sarif.normalize_repo_uri(str(rf.get("location") or ""))
-        if ":" in str(rf.get("location") or ""):
-            m_line = re.search(r":(\d+)$", str(rf["location"]).strip())
-            if m_line:
-                loc = f"{loc}:{m_line.group(1)}"
+        loc_uri, loc_line = _split_loc(str(rf.get("location") or ""))
+        loc = f"{loc_uri}:{loc_line}" if loc_line > 0 else loc_uri
 
         if fp in seen_in_batch:
             counts["deduped_in_batch"] += 1
         seen_in_batch.add(fp)
 
         existing = by_fp.get(fp)
+        if existing is None:
+            # Cross-reviewer dedup when two reviewers use different `class` slugs for the same file:line ± 5
+            prox = _find_by_location_proximity(ledger.get("findings", []), loc_uri, loc_line, tolerance=5)
+            if prox is not None:
+                # Only treat as same bug if it came from a different reviewer or different class slug
+                if (reviewer and reviewer not in prox.get("reviewers", [])) or prox.get("class") != cls:
+                    existing = prox
+                    counts["proximity_merged"] = counts.get("proximity_merged", 0) + 1
         if existing is None:
             rec: dict[str, Any] = {
                 "fp": fp,

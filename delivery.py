@@ -363,7 +363,13 @@ def seed_project_templates(source: Path, project: Path, project_name: str = "") 
     seeded: list[str] = []
     tpl = source / "templates" / "USER_INTENT.template.md"
     dst = project / "docs" / "USER_INTENT.md"
-    if tpl.is_file() and not dst.exists():
+    existing_alt = (
+        dst.exists()
+        or (project / "USER_INTENT.md").exists()
+        or (project / "OWNER_INTENT.md").exists()
+        or (project / "docs" / "OWNER_INTENT.md").exists()
+    )
+    if tpl.is_file() and not existing_alt:
         dst.parent.mkdir(parents=True, exist_ok=True)
         content = tpl.read_text(encoding="utf-8")
         content = content.replace("{{PROJE_ADI}}", project_name or project.name)
