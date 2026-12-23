@@ -77,6 +77,7 @@
     {"phrase": "eliminate waterfalls", "canonical": "react-best-practices"},
     {"phrase": "/review-prd", "canonical": "review-prd"},
     {"phrase": "prd değerlendir", "canonical": "review-prd"},
+    {"phrase": "/plan", "canonical": "seal-plan"},
     {"phrase": "/seal-plan", "canonical": "seal-plan"},
     {"phrase": "planı mühürle", "canonical": "seal-plan"},
     {"phrase": "add to backlog", "canonical": "seal-plan"},

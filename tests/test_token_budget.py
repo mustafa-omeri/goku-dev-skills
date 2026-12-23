@@ -59,6 +59,20 @@ class TokenBudgetTests(unittest.TestCase):
         conflicts = {k: v for k, v in slash_owners.items() if len(v) > 1}
         self.assertEqual(conflicts, {}, f"Çakışan slash komutları: {conflicts}")
 
+    def test_plan_override_contract_present_in_agents_md(self) -> None:
+        agents_text = (ROOT / ".agent" / "AGENTS.md").read_text(encoding="utf-8")
+        for token in (
+            "PLAN.template.md",
+            "Gherkin",
+            "/seal-plan",
+            "Proceed",
+            "consult_plan",
+            "development-workflow.md",
+        ):
+            self.assertIn(token, agents_text, f".agent/AGENTS.md içinde '{token}' eksik (/plan override kırılmış)")
+        seal_skill = (ROOT / ".agent" / "skills" / "seal-plan" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('"/plan"', parse_frontmatter_description(seal_skill))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -46,7 +46,7 @@ DEFAULT_LIMITS = {
 WHITELIST_GUARDS: List[Tuple[str, List[str]]] = [
     (".agent/rules/no-unauthorized-commit.md", ["commit", "onay", "push"]),
     (".agent/rules/mandatory-git-release-workflow.md", ["git-release-workflow", "commit"]),
-    (".agent/AGENTS.md", ["Vault", "git commit", "onay"]),
+    (".agent/AGENTS.md", ["Vault", "git commit", "onay", "PLAN.template.md", "Gherkin", "/seal-plan", "development-workflow.md"]),
 ]
 
 
