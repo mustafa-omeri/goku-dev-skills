@@ -55,6 +55,74 @@ class PlanE2EStrategyGateError(RuntimeError):
         self.report = report
 
 
+class PlanGherkinGateError(RuntimeError):
+    """Gherkin kabul kriteri kapısı strict modda ihlal bulduğunda fırlatılır."""
+
+    def __init__(self, message: str, report: dict):
+        super().__init__(message)
+        self.report = report
+
+
+_GHERKIN_BYPASS_RE = re.compile(
+    r"(?:Gherkin\s+kapsam\s+dışı|Tier\s*0\s*[:\-–].*(?:kapsam\s+dışı|bypass|atlandı|gerekmiyor))",
+    re.IGNORECASE,
+)
+_GHERKIN_PARTS = {
+    "Feature": re.compile(r"^\s*Feature\s*:", re.IGNORECASE | re.MULTILINE),
+    "Scenario": re.compile(r"^\s*Scenario(?:\s+Outline)?\s*:", re.IGNORECASE | re.MULTILINE),
+    "Given": re.compile(r"^\s*(?:Given|Diyelim(?:\s+ki)?)\b", re.IGNORECASE | re.MULTILINE),
+    "When": re.compile(r"^\s*(?:When|Eğer|Ne\s+zaman)\b", re.IGNORECASE | re.MULTILINE),
+    "Then": re.compile(r"^\s*(?:Then|O\s+halde|İse)\b", re.IGNORECASE | re.MULTILINE),
+}
+
+
+def check_gherkin_plan_gate(
+    plan_content: str,
+    strict: bool = False,
+    allow_warnings: bool = False,
+) -> dict:
+    """Planda geçerli ve doldurulmuş Gherkin (Feature/Scenario/Given-When-Then) bloğunu doğrular."""
+    if allow_warnings:
+        return {"checked": False, "skipped": True, "missing_parts": [], "has_placeholders": False, "warnings": [], "errors": []}
+    if _GHERKIN_BYPASS_RE.search(plan_content):
+        return {"checked": True, "skipped": True, "missing_parts": [], "has_placeholders": False, "warnings": [], "errors": []}
+
+    missing_parts = [name for name, pat in _GHERKIN_PARTS.items() if not pat.search(plan_content)]
+    gherkin_lines = [
+        ln for ln in plan_content.splitlines()
+        if any(pat.search(ln) for pat in _GHERKIN_PARTS.values())
+    ]
+    has_placeholders = any("<doldur" in ln.lower() for ln in gherkin_lines)
+
+    warnings: List[dict] = []
+    errors: List[dict] = []
+    if missing_parts or has_placeholders:
+        details = []
+        if missing_parts:
+            details.append(f"eksik: {', '.join(missing_parts)}")
+        if has_placeholders:
+            details.append("doldurulmamış '<doldur' yer tutucusu")
+        finding = {
+            "code": "GHERKIN-MISSING",
+            "severity": "CRITICAL" if strict else "WARN",
+            "message": (
+                f"Planda Gherkin kabul kriteri eksik/taslak ({'; '.join(details)}). "
+                "Mühürlemeden önce Feature/Scenario/Given-When-Then ekleyin, "
+                "'Gherkin kapsam dışı' yazın veya --allow-no-gherkin kullanın."
+            ),
+        }
+        (errors if strict else warnings).append(finding)
+
+    return {
+        "checked": True,
+        "skipped": False,
+        "missing_parts": missing_parts,
+        "has_placeholders": has_placeholders,
+        "warnings": warnings,
+        "errors": errors,
+    }
+
+
 _E2E_TIER0_BYPASS_RE = re.compile(
     r"(?:Tier\s*0\s*[:\-–].*(?:kapsam\s+dışı|bypass|atlandı|gerekmiyor)|Stratejik\s+değerlendirme\s+kapsam\s+dışı)",
     re.IGNORECASE,
@@ -594,6 +662,8 @@ def archive_plan(
     allow_sb_plan_warnings: bool = False,
     allow_no_e2e_strategy: bool = False,
     strict_e2e: bool = False,
+    allow_no_gherkin: bool = False,
+    strict_gherkin: bool = False,
 ) -> Path:
     """Onaylanan plan dosyasını <project_root>/docs/plans/<prefix>_<slug>_<YYYYMMDD_HHMMSS>.md olarak arşivler.
 
@@ -641,6 +711,19 @@ def archive_plan(
         raise PlanE2EStrategyGateError(
             "E2E Stratejik Planlama kapısı (§1.4) strict modda eksik/taslak stratejik değerlendirme tespit etti.",
             e2e_gate,
+        )
+
+    gherkin_gate = check_gherkin_plan_gate(
+        raw_content,
+        strict=strict_gherkin,
+        allow_warnings=allow_no_gherkin,
+    )
+    for warn in gherkin_gate["warnings"]:
+        print(f"[WARN] [{warn['code']}] {warn['message']}", file=sys.stderr)
+    if gherkin_gate["errors"]:
+        raise PlanGherkinGateError(
+            "Gherkin kabul kriteri kapısı strict modda eksik/taslak senaryo tespit etti.",
+            gherkin_gate,
         )
 
     conflict_report = None
@@ -850,6 +933,16 @@ def main() -> int:
         help="§1.4 E2E Stratejik Değerlendirme eksikliğini WARN yerine CRITICAL (exit 1) olarak blokla",
     )
     parser.add_argument(
+        "--allow-no-gherkin",
+        action="store_true",
+        help="Planda Gherkin kabul kriteri eksikse çıkarılan [WARN] uyarısını sustur",
+    )
+    parser.add_argument(
+        "--strict-gherkin",
+        action="store_true",
+        help="Gherkin kabul kriteri eksikliğini WARN yerine CRITICAL (exit 1) olarak blokla",
+    )
+    parser.add_argument(
         "--walkthrough",
         action="store_true",
         help="Plan yerine tamamlanan işin walkthrough.md özetini docs/plans/ veya docs/plans/walkthrough/ altına arşivle",
@@ -903,8 +996,10 @@ def main() -> int:
             allow_sb_plan_warnings=args.allow_sb_plan_warnings,
             allow_no_e2e_strategy=args.allow_no_e2e_strategy,
             strict_e2e=args.strict_e2e,
+            allow_no_gherkin=args.allow_no_gherkin,
+            strict_gherkin=args.strict_gherkin,
         )
-    except (PlanConflictError, PlanSecondBrainGateError, PlanE2EStrategyGateError) as exc:
+    except (PlanConflictError, PlanSecondBrainGateError, PlanE2EStrategyGateError, PlanGherkinGateError) as exc:
         print(f"[BLOCKED] {exc}", file=sys.stderr)
         findings = exc.report.get("findings") or exc.report.get("errors") or []
         for f in findings:

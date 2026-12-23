@@ -166,5 +166,102 @@ class TestE2EStrategicPlanGate(unittest.TestCase):
             self.assertNotIn("E2E-STRATEGY-MISSING", proc_allow.stdout + proc_allow.stderr)
 
 
+GHERKIN_VALID_PLAN = """# Özellik Planı
+```gherkin
+Feature: Bildirim merkezi
+  Scenario: Yeni bildirim görüntüleme
+    Given Kullanıcı oturum açmıştır
+    When Bildirim ikonuna tıklar
+    Then Okunmamış bildirim listesi görünür
+```
+"""
+
+GHERKIN_PARTIAL_PLAN = """# Özellik Planı
+```gherkin
+Feature: Bildirim merkezi
+  Scenario: Yeni bildirim görüntüleme
+```
+"""
+
+GHERKIN_PLACEHOLDER_PLAN = """# Özellik Planı
+```gherkin
+Feature: <doldur: Özellik Adı>
+  Scenario: <doldur: Senaryo>
+    Given <doldur: durum>
+    When <doldur: eylem>
+    Then <doldur: sonuç>
+```
+"""
+
+GHERKIN_BYPASS_PLAN = """# Salt Doküman Planı
+Gherkin kapsam dışı (yalnız doküman güncellemesi).
+"""
+
+
+class TestGherkinPlanGate(unittest.TestCase):
+    def test_valid_gherkin_passes(self) -> None:
+        res = archive_plan.check_gherkin_plan_gate(GHERKIN_VALID_PLAN)
+        self.assertFalse(res["skipped"])
+        self.assertEqual(res["missing_parts"], [])
+        self.assertFalse(res["has_placeholders"])
+        self.assertEqual(res["warnings"], [])
+        self.assertEqual(res["errors"], [])
+
+    def test_bypass_clean(self) -> None:
+        res = archive_plan.check_gherkin_plan_gate(GHERKIN_BYPASS_PLAN)
+        self.assertTrue(res["skipped"])
+        self.assertEqual(res["warnings"], [])
+
+    def test_missing_and_partial_and_placeholder(self) -> None:
+        missing = archive_plan.check_gherkin_plan_gate(MISSING_PLAN)
+        self.assertEqual(len(missing["missing_parts"]), 5)
+        self.assertEqual(missing["warnings"][0]["code"], "GHERKIN-MISSING")
+
+        partial = archive_plan.check_gherkin_plan_gate(GHERKIN_PARTIAL_PLAN)
+        self.assertEqual(set(partial["missing_parts"]), {"Given", "When", "Then"})
+
+        ph = archive_plan.check_gherkin_plan_gate(GHERKIN_PLACEHOLDER_PLAN)
+        self.assertTrue(ph["has_placeholders"])
+        self.assertEqual(ph["warnings"][0]["code"], "GHERKIN-MISSING")
+
+    def test_cli_strict_and_allow_flags(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            plan_file = tmp_path / "draft.md"
+            plan_file.write_text(MISSING_PLAN, encoding="utf-8")
+
+            proc_strict = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS_DIR / "archive_plan.py"),
+                    "--plan", str(plan_file),
+                    "--slug", "test-gh",
+                    "--root", str(tmp_path),
+                    "--strict-gherkin",
+                    "--allow-no-wireframe",
+                    "--allow-no-e2e-strategy",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(proc_strict.returncode, 1, proc_strict.stdout + proc_strict.stderr)
+            self.assertIn("GHERKIN-MISSING", proc_strict.stdout + proc_strict.stderr)
+
+            proc_allow = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS_DIR / "archive_plan.py"),
+                    "--plan", str(plan_file),
+                    "--slug", "test-gh-ok",
+                    "--root", str(tmp_path),
+                    "--allow-no-gherkin",
+                    "--allow-no-wireframe",
+                    "--allow-no-e2e-strategy",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(proc_allow.returncode, 0, proc_allow.stdout + proc_allow.stderr)
+            self.assertNotIn("GHERKIN-MISSING", proc_allow.stdout + proc_allow.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
