@@ -1,7 +1,7 @@
 # PRODUCT.md — skillSetWorks (`goku-dev-skills`) Kanonik Ürün Şartnamesi
 
 > **Tür:** Meta-tooling, AI ajan kural, skill ve dağıtım deposu (`$0` harici bağımlılık, pure Python 3.11+ stdlib + Node.js CLI).
-> **Canlı Versiyon:** `v1.68.4` · **Son Güncelleme:** `2026-12-22` · **Canlı Envanter:** `45` skill · `22` kural · `27` şablon · `56` bileşen teması · `26` slash komutu.
+> **Canlı Versiyon:** `v1.68.4` · **Son Güncelleme:** `2026-12-23` · **Canlı Envanter:** `45` skill · `22` kural · `28` şablon · `56` bileşen teması · `26` slash komutu.
 > **İlişkili Belgeler:** [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md) · [`docs/USER_INTENT.md`](docs/USER_INTENT.md) · [`FEATURE_MAP.md`](FEATURE_MAP.md) · [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/KULLANICI_TEST_REHBERI.md`](docs/KULLANICI_TEST_REHBERI.md)
 
 ## 1. Ürün Amacı ve Kapsamı
@@ -18,6 +18,7 @@
 | `GSW-FR-05` | `feature-architect` 6 Şapkalı Konsey, Knowledge Graph, `council_merger.py` ve `/grill-me` onay kapısı köprüsüyle çalışır. | `tests/test_feature_architect.py`, `tests/test_feature_architect_council.py` | ✅ |
 | `GSW-FR-06` | `karpathy-guidelines` `/grill-me` stres testi protokolü (`transferred_grill_me.md`), `/council` ve `/caveman` ile 0 yeni skill maliyetinde çalışır. | `tests/test_routing_regression.py`, `test_skill_contracts` | ✅ |
 | `GSW-FR-07` | `verify-sprint` ve `verify-prd` deterministik T0 denetimlerini (`sprint_auditor.py`, `verify_prd_auditor.py`) koşar. | `tests/test_verify_prd_auditor.py`, `tests/test_sprint_board.py` | ✅ |
+| `GSW-FR-08` | `/verify-prd deep` (`/assure`) yakınsayan güvence döngüsü: madde ID'li L1–L7 mercek kaydı (`lens-registry.md`), içerik-hash önbellekli kapsama matrisi ve parmak izli defter (`assurance_ledger.py`), `USER_INTENT.template.md` dağıtımı (ezmeden), `knowledge-base.md` sınıf-bazlı ders tekilleştirmesi ve 6 koşullu nesnel yakınsama kapısı (`gate`). | `tests/test_assurance_ledger.py`, `verify_prd_auditor.py`, `sprint_auditor.py` | ✅ |
 
 ## 3. Bilinçli Kapsam Dışı (Non-Goals)
 - Veritabanı şeması, REST/GraphQL sunucusu ve web uygulama arayüzü barındırmaz (meta-tooling deposu).

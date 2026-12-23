@@ -97,4 +97,5 @@ Görevi bitirmeden önce zorunlu kontrol listesi:
 - [ ] Tüm `[DEBUG-...]` enstrümantasyon logları ve geçici kodlar tamamen temizlendi (`grep` ile sıfır sonuç).
 - [ ] Geçici prototipler silindi.
 - [ ] Doğru çıkan kök neden ve çözüm, commit / devir raporunda net olarak açıklandı.
+- **Bug Retro (Öğrenme Döngüsü):** Bu bug'ı hangi mercek maddesi yakalamalıydı? (`.agent/skills/verify-prd/references/lens-registry.md`). Eksikse yeni madde ekle (`assurance_ledger.py plan` yalnız onu delta koşar), aynı hata sınıfı için tüm kodda varyant taraması yap, defterde `resolve --lock-type test|gate` + `lesson` (`knowledge-base.md` sınıf dersi) ile kilitle.
 - **Kapanış, Zero-Amnesia & Standart Rapor (`/fix-bug`):** [references/fix-bug-report.md](references/fix-bug-report.md).

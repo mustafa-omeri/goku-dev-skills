@@ -120,6 +120,7 @@ _USABILITY_CODES = {
     "UNMOUNTED_COMPONENT",
     "UNWIRED_ACTION_PROP",
     "MISSING_USER_TEST_GUIDE",
+    "USER_INTENT_MISSING",
 }
 _REAL_OUTCOME_CODES = {
     "LOCALSTORAGE_PHANTOM_PERSISTENCE",
@@ -538,6 +539,31 @@ def _audit_shallow_open_items(
     return shallow
 
 
+def _load_user_intent(root_p: Path) -> dict[str, Any]:
+    """Load `docs/USER_INTENT.md` goals and Hold/Ignore entries if present."""
+    p = root_p / "docs" / "USER_INTENT.md"
+    if not p.is_file():
+        return {"found": False, "path": "docs/USER_INTENT.md", "goals": [], "holds": []}
+    goals: list[str] = []
+    holds: list[str] = []
+    section = ""
+    for line in _read_text(p).splitlines():
+        s = line.strip()
+        if s.startswith("## "):
+            if s.startswith("## 1."):
+                section = "goals"
+            elif s.startswith("## 5."):
+                section = "holds"
+            else:
+                section = ""
+            continue
+        if section == "goals" and s.startswith("- "):
+            goals.append(s[2:].strip())
+        elif section == "holds" and s.startswith("| HOLD-"):
+            holds.append(s.split("|")[1].strip())
+    return {"found": True, "path": "docs/USER_INTENT.md", "goals": goals, "holds": holds}
+
+
 def ensure_and_sync_prd(root: Path | str) -> dict[str, Any]:
     """Aşama 0: PRD yoksa projeyi tarayıp PRODUCT.md üretir, varsa kod/Graph IR ile günceller."""
     root_p = Path(root).resolve()
@@ -877,6 +903,57 @@ def audit_prd(
     traceability_pct = (
         round((covered_count / len(prd_requirements)) * 100.0, 1) if prd_requirements else 100.0
     )
+    user_intent = _load_user_intent(root_p)
+
+    # 2.6. Yakınsayan Güvence Defteri (`docs/assurance/ledger.json`) — varsa regresyon/kilit kapısı
+    ledger_info: dict[str, Any] = {"present": False}
+    ledger_path = root_p / "docs" / "assurance" / "ledger.json"
+    if ledger_path.is_file():
+        try:
+            _script_dir = str(Path(__file__).resolve().parent)
+            if _script_dir not in sys.path:
+                sys.path.insert(0, _script_dir)
+            import assurance_ledger  # noqa: E402
+
+            ldiff = assurance_ledger.compute_diff(root_p)
+            lplan = assurance_ledger.plan_work(root_p)
+            lgate = assurance_ledger.evaluate_gate(root_p)
+            ledger_info = {
+                "present": True,
+                "path": "docs/assurance/ledger.json",
+                "counts": ldiff["counts"],
+                "unlocked_high_count": ldiff["unlocked_high_count"],
+                "coverage_pct": lplan["coverage_pct"],
+                "gate_passed": lgate["passed"],
+                "gate_summary": lgate["summary"],
+            }
+            if ldiff["counts"].get("REGRESSED", 0) > 0:
+                reg_item = {
+                    "code": "LEDGER_REGRESSED",
+                    "severity": "CRITICAL",
+                    "category": "REGRESSION",
+                    "dimension": "real_outcomes",
+                    "location": "docs/assurance/ledger.json",
+                    "summary": f"Defterde {ldiff['counts']['REGRESSED']} regresyon (FIXED -> REGRESSED) tespit edildi.",
+                    "source": "assurance_ledger",
+                }
+                findings.append(reg_item)
+                dim_buckets["real_outcomes"]["blocking"].append(reg_item)
+            if ldiff["unlocked_high_count"] > 0:
+                ul_item = {
+                    "code": "LEDGER_UNLOCKED_HIGH",
+                    "severity": "HIGH",
+                    "category": "TRACEABILITY",
+                    "dimension": "architecture",
+                    "location": "docs/assurance/ledger.json",
+                    "summary": f"Defterde kilitsiz {ldiff['unlocked_high_count']} HIGH/CRITICAL FIXED kayıt var (test/gate kilidi gerekli).",
+                    "source": "assurance_ledger",
+                }
+                findings.append(ul_item)
+                dim_buckets["architecture"]["blocking"].append(ul_item)
+        except Exception as exc:
+            ledger_info = {"present": True, "error": str(exc)}
+
     has_test_guide = _has_user_test_guide(root_p)
     if not has_test_guide and (prd_files or (root_p / "src").is_dir()):
         guide_item = {
@@ -890,6 +967,18 @@ def audit_prd(
         }
         advisory_findings.append(guide_item)
         dim_buckets["usability"]["advisory"].append(guide_item)
+    if not user_intent["found"] and (prd_files or (root_p / "src").is_dir()):
+        ui_adv = {
+            "code": "USER_INTENT_MISSING",
+            "severity": "MEDIUM",
+            "category": "USABILITY",
+            "dimension": "usability",
+            "location": "docs/USER_INTENT.md:1",
+            "summary": "Kullanıcı hedef ve Hold/Ignore sözleşmesi (`docs/USER_INTENT.md`) yok; şablon: `.agent/templates/USER_INTENT.template.md`.",
+            "source": "user_intent",
+        }
+        advisory_findings.append(ui_adv)
+        dim_buckets["usability"]["advisory"].append(ui_adv)
 
     dimensions: dict[str, dict[str, Any]] = {}
     priority_focus: list[str] = []
@@ -937,6 +1026,7 @@ def audit_prd(
     }
     super_prompt_context = {
         "prompt": SUPER_PROMPT_TEXT,
+        "intent": user_intent,
         "stack_profile": stack_profile,
         "metrics": metrics,
         "dimension_summary": {
@@ -966,6 +1056,8 @@ def audit_prd(
         "metrics": metrics,
         "dimensions": dimensions,
         "second_brain": second_brain,
+        "user_intent": user_intent,
+        "ledger": ledger_info,
         "backlog_audit": backlog_audit,
         "shallow_specs": shallow_specs,
         "super_prompt_context": super_prompt_context,

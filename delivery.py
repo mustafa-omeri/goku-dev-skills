@@ -358,6 +358,21 @@ def distribute_root_files(config: dict, source: Path, project: Path) -> tuple[in
     return written, skipped
 
 
+def seed_project_templates(source: Path, project: Path, project_name: str = "") -> list[str]:
+    """Hedef projede yoksa yasayan sablon dosyalari olusturur; varsa ASLA ezmez."""
+    seeded: list[str] = []
+    tpl = source / "templates" / "USER_INTENT.template.md"
+    dst = project / "docs" / "USER_INTENT.md"
+    if tpl.is_file() and not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        content = tpl.read_text(encoding="utf-8")
+        content = content.replace("{{PROJE_ADI}}", project_name or project.name)
+        content = content.replace("{{TARIH}}", datetime.now().strftime("%Y-%m-%d"))
+        dst.write_text(content, encoding="utf-8")
+        seeded.append("docs/USER_INTENT.md")
+    return seeded
+
+
 def verify_root_files(config: dict, source: Path, project: Path) -> list[str]:
     """Kok dosyalarin hedefte kaynakla ayni oldugunu dogrular."""
     problems = []
@@ -541,6 +556,10 @@ def distribute(project: dict, source: Path, config: dict, dry: bool,
         print(colour(f"   kok dosya: {written} yazıldı ({names})", GREEN))
     if skipped:
         print(colour("   kok dosya: bazıları atlandı", YELLOW))
+
+    seeded = seed_project_templates(source, path, name)
+    if seeded:
+        print(colour(f"   sablon  : {len(seeded)} oluşturuldu ({', '.join(seeded)})", GREEN))
 
     injected = inject_project_block(agent / "AGENTS.md", block)
     if injected == "yazildi":

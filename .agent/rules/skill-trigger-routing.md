@@ -70,7 +70,7 @@ Detaylı kombinasyon senaryoları, ayrım karar ağacı, triyaj matrisi ve sözl
 | `/verify-last`, son işi doğrula, son geliştirmeleri denetle / verify recent changes | `verify-last` | `skills/verify-last/SKILL.md` |
 | `/denetci`, sistemimi denetle, kurallarım şişti mi, skill mi ajan mı / audit my setup, check rule bloat | `denetci` | `skills/denetci/SKILL.md` |
 | `/verify-sprint`, sprinti doğrula, sprint bitti mi / verify active sprint | `verify-sprint` | `skills/verify-sprint/SKILL.md` |
-| `/verify-prd`, `/prd-verify`, tüm projeyi denetle / audit all features | `verify-prd` | `skills/verify-prd/SKILL.md` |
+| `/verify-prd`, `/prd-verify`, `/assure`, `/verify-prd deep`, tüm projeyi denetle, olası aksaklıklar, gizli hatalar, eksik/yetersiz/yanlış yapı, rakiplerden iyi mi / audit all features, failure modes, hidden bugs | `verify-prd` | `skills/verify-prd/SKILL.md` |
 | `/review-prd`, prd incele, prd değerlendir / review prd, evaluate prd | `review-prd` | `skills/review-prd/SKILL.md` |
 | `/seal-plan`, `/plan`, planı mühürle, mühürle, bunları plana dahil et, todo olarak ekle, sıraya al, backlog'a al / add to backlog | `seal-plan` | `skills/seal-plan/SKILL.md` |
 | `/test-spec`, `/test-spec-run`, gherkin testleri çıkar, testleri koş / generate test spec, run test spec | `test-spec-generator` | `skills/test-spec-generator/SKILL.md` |

@@ -1,6 +1,6 @@
 ---
 name: verify-prd
-description: Tüm proje ve PRD genelinde retrospektif kabul denetimi ve sahte bitti avcılığı orkestratörü; tamamlanan tüm özelliklerin beş katmanlı dikey dilimini, mock kalıntılarını ve şartname uyumunu doğrular. Tetikleyiciler: "/verify-prd", "/prd-verify", "verify prd", "[VERIFY-PRD]", "tüm projeyi denetle", "audit all features", "full project verification". Tetiklenmez: tek bir sprint denetimi `verify-sprint`'e, anlık kod değişiklikleri `verify-last`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+description: Tüm proje ve PRD genelinde retrospektif kabul denetimi, yakınsayan güvence döngüsü (`deep`) ve sahte bitti avcılığı orkestratörü. Tetikleyiciler: "/verify-prd", "/prd-verify", "/assure", "/verify-prd deep", "verify prd", "[VERIFY-PRD]", "tüm projeyi denetle", "olası aksaklıklar", "gizli hatalar", "audit all features", "full project verification", "failure modes". Tetiklenmez: tek bir sprint denetimi `verify-sprint`'e, anlık kod değişiklikleri `verify-last`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
 ---
 
 # Verify PRD (Makro / Tüm Proje & Retrospektif Denetim Orkestratörü)
@@ -75,24 +75,13 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
 ### 4. Kullanıcı Gözle Doğrulama & Test Rehberi Uyumu
 - `docs/KULLANICI_TEST_REHBERI.md` (veya kökteki) dosyasını tara: Geçmiş sprintlerde bitti denmiş tüm kritik akışların kullanıcı tarafından tarayıcıda adım adım nasıl test edileceği yazılmış mı?
 
-### 5. Deterministik Durum Kalıcılığı ve PRD Senkronizasyonu (Zorunlu İcra Adımı — VFRLP)
-⛔ **Bulguları Yalnızca Ekrana Basıp Bırakma veya Doğrudan Koda Dalıp Bulguları Unutma Yasağı:** Denetim sonucunda eksik katman, mock kalıntısı, kırık kapı veya sapma tespit edildiğinde ajan yalnızca Markdown raporu üretmekle yetinemez; ayrıca kullanıcı onarımı onayladığında doğrudan koda dalıp 4-6. maddeleri sohbet geçmişinde unutmaya terk edemez. Şu **2 Fazlı Sıfır-Kayıplı Protokolü (`Faz 0: Dağıtım ➔ Faz 1..N: Dilimli Onarım`)** tavizsiz yürütür:
-
-1. **FAZ 0.1 — PRD / Şartnameye 4 Bölümlü Tam İşleme (`## BULGULAR`):**
-   - Projenin `PRODUCT.md`, `docs/*-prd.md` veya `docs/FEATURES.md` dosyasında tarih ve saat damgalı `## BULGULAR (DENETİM RAPORU — [YYYY-MM-DD HH:mm])` ana başlığı açılarak veya güncellenerek **yalnızca tablo değil, raporun 4 ana bölümünün tamamı** hiçbir bulgu kırpılmadan kalıcı olarak dokümana işlenir:
-     * `### 1. Katman Bütünlüğü Matrisi (Full-Stack Slice Audit)`:
-       `| Özellik / Modül (PRD / RFC) | 1. DB / Şema | 2. Backend / RPC | 3. İstemci API | 4. UI & Skeleton | 5. Döngü Kapanışı | Nihai Hüküm |`
-     * `### 2. Tespit Edilen Sahte Bitti (Phantom Done), Yetim Bileşenler ve Kırık/Eksik Bağlantılar`
-     * `### 3. Doküman-Kod Sapması (Spec Drift) & Test Rehberi Denetimi`
-     * `### 4. Düzeltme & Tamamlama Eylem Planı (Action Items)` (`🔴 Kritik` ve `🟡 İyileştirme` alt başlıklarının tamamı)
-2. **FAZ 0.2 — Sıfır-Kayıplı `HANDOFF.md` (§0 & §3) Dağıtımı:**
-   - Tespit edilen tüm `🔴 Kritik` ve `🟡 İyileştirme` maddelerine deterministik `[DOM]-[TIP]-[NO]` (`[DOM]-BUG-XXX` veya `[DOM]-US-XXX`) kimliği verilir.
-   - WIP limitini (maksimum 3) koruyarak ilk 3 kritik iş `🎯 Aktif Sprint / Anlık Görev Panosu` tablosuna (`1. ⏭️`, `2. ⬜`, `3. ⬜`), kalan **tüm** Kritik ve İyileştirme maddeleri ise hemen altındaki `📌 Gelecek Fazlar & Parking Lot / Sıradaki Dilimler (RTM)` tablosuna eksiksiz kaydedilir (`AGENTS.md` §2.4 ve `handoff-session-continuity.md` §2). Tek bir bulgu dahi dışarıda bırakılmaz.
-   - Kodda saptanan sistemik yanılgılar ve mimari tuzaklar (örn: unmounted components, mock kalıntıları, bypass edilen tipler) `HANDOFF.md` §0 (Tuzaklar) ve `knowledge-base.md` dosyalarına işlenir.
-3. **FAZ 0.3 — `KANBAN.md` Senkronu:**
-   - Katmanı eksik olduğu halde `Yapıldı` işaretlenmiş kartlar derhal `Yapılıyor` veya `Bekliyor` sütununa geri çekilir; durum `🔴 Kapatılamaz (YARIM)` olarak güncellenir.
-4. **FAZ 1..N — Dilimli Cerrahi Onarım (Sliced Remediation):**
-   - Faz 0 dosya mühürlemesi tamamlandıktan sonra `.agent/rules/skill-trigger-routing.md` §D.1 (Post-Verification Remediation Matrix) kurallarına göre 3'erli WIP dilimleri halinde (`🔴 Kritik` 1..N ➔ `🟡 İyileştirme` 1..M sırasıyla) ilgili yetenekler (`fix-bug`, `tdd`, `db-migration-enforcement`, `ui-polish`, `doc-coauthoring`) devreye alınarak onarım yürütülür. Her dilim bittiğinde `HANDOFF.md` §3 panosu kaydırılır.
+### 5. Tek-Kaynak Durum Kalıcılığı (Bulgu Defteri + Sınıf Dersi)
+Bulgular dosya şişmesini önlemek için üç yere kopyalanmaz; her bilgi **tek yerde** tutulur:
+1. **`docs/assurance/ledger.json` (Makine SSOT):** Tüm bulgular kırpılmadan parmak iziyle (`assurance_ledger.py ingest`) kaydedilir. Özet rapor en fazla 7 bulgu gösterir; tam liste defterdedir.
+2. **`knowledge-base.md` (Sınıf Dersi):** `assurance_ledger.py lesson` ile **hata sınıfı başına tek** kayıt (`## [ASSURE-CLASS]` + `### Problem` / `### Root Cause` / `### Çözüm` / `### QA Beklenti / Bulgu`). SecondBrain öğrenme motorları bu formatı okur.
+3. **`PRODUCT.md` & `HANDOFF.md §3` (Özet İşaretçi):** `PRODUCT.md`'de tek satır (`Son denetim: [tarih] · açık N · docs/assurance/ledger.json`), `HANDOFF.md §3`'te WIP limiti (maks 3) korunarak ilk 3 kritik iş + defter bağlantısı. `KANBAN.md`'de katmanı eksik kartlar `Yapılıyor`/`Bekliyor`'a geri çekilir.
+4. **Kapsama Raporu Saklanmaz:** `assurance_ledger.py render` çıktıyı anlık stdout'a basar (mükerrer dosya yazılmaz).
+5. **Dilimli Onarım:** `.agent/rules/skill-trigger-routing.md` §D.1 sırasıyla 3'erli WIP dilimleri halinde onarım yapılır; HIGH+ her `FIXED` kayıt test/kapı kilidi ve varyant taramasıyla kapatılır.
 
 ### 6. Final Aşaması — Zenginleştirilmiş Süper Prompt Koşumu (5 Boyutlu Derinlemesine İnceleme)
 Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları tamamlandıktan sonra **en sonda** aşağıdaki Süper Prompt'u [super-prompt-rubric.md](references/super-prompt-rubric.md) protokolüyle zenginleştirerek koşar:
@@ -168,6 +157,16 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - **Genel Gerçeklik Hükmü:** [Üretime Hazır / Koşullu Hazır / YARIM — tek cümle]
 - **En Yüksek Kaldıraçlı 3 İyileştirme:** 1. ... · 2. ... · 3. ...
 ```
+
+## Derin Mod — Yakınsayan Güvence Döngüsü (`/verify-prd deep`, `/assure`)
+Referans: [references/lens-registry.md](references/lens-registry.md) (L1–L7 madde ID'li kontrol listeleri + temiz bağlam şablonu).
+
+1. `python .agent/skills/verify-prd/scripts/assurance_ledger.py plan --root . --json` → yalnız yeni/bayat hücreler kuyruğa alınır (aynı `content_hash` + `item_id` tekrar incelenmez).
+2. Hücre kümesi başına temiz bağlamlı alt ajan (verilmeyen: üretici özeti); Tier-1 akışlarda iki bağımsız gözden geçiren (Chapman tahmini için).
+3. Her bulgu için en az 2 satır dosyada doğrulanır → `assurance_ledger.py ingest` (kırpmasız JSON, parmak izi tekilleştirme).
+4. Onarım dilimleri: `resolve --lock-type test|gate --lock-ref ... --variants N` + aynı sınıfı tüm kodda tara + `lesson` (`knowledge-base.md` sınıf başına tek kayıt).
+5. `record-sweep` sonrası `assurance_ledger.py gate --root .` exit 0 olana kadar döngü (kapsama %100, sabit nokta, 0 açık, 0 regresyon, kilitli HIGH+, Tier-1 Chapman < 1, runtime kanıtı) → `/verify-sprint` → kapanış menüsü.
+   > AI kendi kendine `WAIVED`/`HOLD` yazamaz (`sarif.py` V12); yalnız kullanıcı kararıyla `waive --by <insan>` çalıştırılır.
 
 ## Bağımsız Hibrit Denetim Protokolü
 - T0 → T1 → T2 hibrit denetim, kanıt paketi ve `[KANITSIZ]` reddi: [../../references/independent-verifier.md](../../references/independent-verifier.md).

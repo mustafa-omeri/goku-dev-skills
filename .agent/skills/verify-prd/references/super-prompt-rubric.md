@@ -43,7 +43,7 @@ Ajan, Faz 0–5 denetimleri ve `verify_prd_auditor.py --root . --super-prompt` �
 | 5. Gerçek Sonuç Dönmesi | [Sağlam/Riskli/Kırık] | [0 blok / X danışma] | [Kanıt veya `[KANITSIZ]`] | [Somut öneri] |
 
 - **Genel Gerçeklik Hükmü:** [Üretime Hazır / Koşullu Hazır / YARIM — tek cümle kanıt özeti]
-- **En Yüksek Kaldıraçlı 3 İyileştirme:**
+- **En Yüksek Kaldıraçlı 3 İyileştirme (özet; tüm eksen bulguları kırpılmadan `docs/assurance/ledger.json` defterindedir):**
   1. [Eksen] `dosya:satır` → [Değişiklik] · [Beklenen etki]
   2. [Eksen] `dosya:satır` → [Değişiklik] · [Beklenen etki]
   3. [Eksen] `dosya:satır` → [Değişiklik] · [Beklenen etki]

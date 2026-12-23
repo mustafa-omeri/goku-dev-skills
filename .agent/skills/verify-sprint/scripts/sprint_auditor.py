@@ -308,6 +308,36 @@ def audit_sprint(
         except Exception:
             pass
 
+    # 3.6. Güvence Defteri Regresyon & Kilit Kapısı (`docs/assurance/ledger.json` varsa)
+    ledger_file = root / "docs" / "assurance" / "ledger.json"
+    if ledger_file.is_file():
+        vprd_scripts = str(Path(__file__).resolve().parents[2] / "verify-prd" / "scripts")
+        if vprd_scripts not in sys.path:
+            sys.path.insert(0, vprd_scripts)
+        try:
+            import assurance_ledger  # type: ignore
+
+            ldiff = assurance_ledger.compute_diff(root)
+            l_issues: List[Dict[str, str]] = []
+            if ldiff["counts"].get("REGRESSED", 0) > 0:
+                l_issues.append({
+                    "type": "LEDGER_REGRESSED",
+                    "msg": f"Güvence defterinde {ldiff['counts']['REGRESSED']} regresyon (FIXED -> REGRESSED) var.",
+                })
+            if ldiff.get("unlocked_high_count", 0) > 0:
+                l_issues.append({
+                    "type": "LEDGER_UNLOCKED_HIGH",
+                    "msg": f"Güvence defterinde kilitsiz {ldiff['unlocked_high_count']} HIGH/CRITICAL FIXED kayıt var.",
+                })
+            if l_issues:
+                findings.append({
+                    "card_id": "ASSURANCE_LEDGER",
+                    "title": "Güvence Defteri Regresyon & Kilit Kapısı",
+                    "issues": l_issues,
+                })
+        except Exception:
+            pass
+
     if run_smoke:
         smoke_script = Path(__file__).resolve().parents[2] / "smoke-test" / "scripts" / "smoke_runner.py"
         if smoke_script.is_file():

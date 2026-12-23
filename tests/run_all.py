@@ -61,6 +61,7 @@ TEST_SCRIPTS = [
     ("Test Self Check Gates", HERE / "test_self_check_gates.py"),
     ("Test Supabase BaaS Analyzer", HERE / "test_supabase_baas_analyzer.py"),
     ("Test Verify PRD Auditor", HERE / "test_verify_prd_auditor.py"),
+    ("Test Assurance Ledger", HERE / "test_assurance_ledger.py"),
     ("Test E2E Strategic Plan", HERE / "test_e2e_strategic_plan.py"),
     ("Test PRD & API Sync", HERE / "test_prd_and_api_sync.py"),
     ("Test ETHOS Completeness", HERE / "test_ethos_completeness.py"),

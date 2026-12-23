@@ -58,6 +58,7 @@ Sprint kapsamındaki her özellik için 5 katmanı doğrula (ayrıca `sprint_aud
 - `KANBAN.md` WIP limiti (maksimum 3 kart) aşılmış mı?
 - Kapanmayan açık kartlar `RELEASE_PLAN.md`'ye aktarılmış mı?
 - `HANDOFF.md` §3 canlı görev panosu güncellenmiş mi?
+- `docs/assurance/ledger.json` varsa `assurance_ledger.py diff`: `REGRESSED > 0` veya kilitsiz HIGH+ `FIXED` varsa sprint `ENGELLENDİ`.
 
 ### 5. Sprint Engellenme, Otonom Cerrahi Onarım ve İzlenebilirlik Protokolü (Zorunlu İcra Adımı)
 ⛔ **Engellenen Sprinti Raporda Bırakıp Çekilme Yasağı:** Denetim sonucunda bir kartın testi kırmızıysa veya katmanı eksikse sprint kapanışı `ENGELLENDİ` ilan edilir ve şu döngü tavizsiz işletilir:

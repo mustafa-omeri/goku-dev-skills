@@ -13,7 +13,7 @@
 
 ### Sahte Alıntı ve Döngü Koruyucuları
 - Alt ajanın/T1'in alıntıladığı en az **2 satırı** dosyada doğrula.
-- Düzelt → yeniden denet döngüsü en fazla **2 tur** sürer; 2 tur sonunda çözülmeyen bulgular kullanıcıya raporlanır.
+- Düzelt → yeniden denet döngüsü en fazla **2 tur** sürer; 2 tur sonunda çözülmeyen bulgular kaybolmaz, `docs/assurance/ledger.json` içinde `OPEN` olarak kalır ve kullanıcıya raporlanır.
 
 ## 2. Kanıt Paketi Şeması (Proof-of-Work)
 
@@ -36,15 +36,18 @@ Geri dönüşü kolay (iki yönlü) işlerde insanı bekletme. Yalnız şu tek y
 - Dış servislere toplu mesaj/ödeme gönderimi
 - Kural/skill silme veya `vX` mimari kararını tersine çevirme
 
-## 4. Standart Denetim Raporu (`<= 7` Bulgu, Etki Sırasıyla)
+## 4. Standart Denetim Raporu (Özet `<= 7`, Tam Liste Defterde)
+> Ekran özeti en fazla 7 bulgu gösterir; **tüm** bulgular kırpılmadan `docs/assurance/ledger.json` defterine yazılır (`Toplam: N · Gösterilen: <=7 · Defter: docs/assurance/ledger.json` satırı eklenir).
+
 ```markdown
 Denetim: <kapsam> · <tarih> · kademe: <T0 | T0+T1 | T0+T2>
 
 Genel durum: <PASS | YARIM | FAIL — tek cümle>
 
-Bulgular (en fazla 7, etkisi büyük olan önce):
+Özet Bulgular (en fazla 7, etkisi büyük olan önce; tam liste defterde):
 1. [KOD/KANITSIZ] <dosya:satır> → <somut öneri> · <beklenen etki>
 
+Toplam: <N> · Gösterilen: <M> · Defter: docs/assurance/ledger.json
 Kanıt tablosu: <komut/test/ui kanıtları>
 Yerinde olanlar: <kısa liste>
 Eksik korumalar: <varsa eksik tek yönlü kapı veya sınır>

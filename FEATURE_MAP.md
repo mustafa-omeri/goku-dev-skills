@@ -30,3 +30,4 @@
 | FM-CLI-10 | `python scripts/generate_skills_catalog.py` | `.agent/skills/` | `.agent/skills-catalog.html` güncellenir (`exit 0`) |
 | FM-CLI-11 | `python scripts/sync_agy_global.py` | `.agent/` | Global Antigravity plugin senkronu (`exit 0`) |
 | FM-CLI-12 | `node bin/cli.js --help` | Node.js 18+ | `init`, `update`, `add`, `sync-agy` yardımı (`exit 0`) |
+| FM-CLI-13 | `python .agent/skills/verify-prd/scripts/assurance_ledger.py gate --root .` | `docs/assurance/ledger.json` | 6 koşullu yakınsama kapısı (`exit 0/1`) |
