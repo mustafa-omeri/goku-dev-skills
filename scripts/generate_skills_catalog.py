@@ -427,18 +427,24 @@ python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --
     },
     {
         "command": "/verify-prd",
-        "aliases": ["/verify-prd", "/prd-verify", "[VERIFY-PRD]"],
+        "aliases": ["/verify-prd", "/prd-verify", "/assure", "/verify-prd deep", "[VERIFY-PRD]"],
         "name": "Makro: PRD & Tüm Proje Kabul Kriterleri Doğrulama Motoru",
         "badge": "Makro Kalite & Güven",
         "badge_class": "badge-info",
         "skills": ["verify-prd", "doc-coauthoring", "code-review", "denetci"],
-        "goal": "\"Bitti ama doğru mu bitti?\" Sahte Bitti (Phantom Done) Avcısı",
-        "description": "Tüm proje ve PRD genelinde şartnamedeki kabul kriterlerini (Gherkin AC), 5 Katmanlı Dikey Dilimi (DB Migration, View/RPC, Client API, UI UX, Admin Formu), unutulmuş mock/localStorage kalıntılarını ve kapsam sapmalarını (Scope Creep) denetleyip kanıt karnesi üretir.",
+        "goal": "\"Bitti ama doğru mu bitti?\" Sahte Bitti (Phantom Done) Avcısı & Yakınsayan Güvence Döngüsü",
+        "description": "Tüm proje ve PRD genelinde şartnamedeki kabul kriterlerini (Gherkin AC), 5 Katmanlı Dikey Dilimi (DB Migration, View/RPC, Client API, UI UX, Admin Formu), unutulmuş mock/localStorage kalıntılarını ve kapsam sapmalarını (Scope Creep) denetleyip kanıt karnesi üretir. Derin mod (`/verify-prd deep` / `/assure`), `assurance_ledger.py` ve lens kaydı (`L1-L7`) üzerinden yakınsayan güvence döngüsü çalıştırır.",
         "sample_prompt": "/verify-prd: Tüm projeyi PRD şartnamesine göre denetle; 5 katman dikey dilim bütünlüğünü ve sahte bitti (Phantom Done) risklerini raporla.",
-        "protocol": "1. PRD Şartname & Gherkin AC Denetimi -> Tüm hedeflerin eşleşme tablosu ➜ 2. 5 Katmanlı Dikey Dilim Analizi -> DB/View/API/UI/Admin dilim kanıtı ➜ 3. Mock & Scope Creep Taraması -> Unutulmuş sahte veri tespiti ➜ 4. Deterministik Kabul Karnesi -> Nihai kabul raporu ve skor",
+        "protocol": "1. PRD Şartname & Gherkin AC Denetimi -> Tüm hedeflerin eşleşme tablosu ➜ 2. 5 Katmanlı Dikey Dilim Analizi -> DB/View/API/UI/Admin dilim kanıtı ➜ 3. Mock & Scope Creep Taraması -> Unutulmuş sahte veri tespiti ➜ 4. Deterministik Kabul Karnesi -> Nihai kabul raporu ve skor (deep / /assure modunda assurance_ledger.py ile yakınsayan döngü)",
         "usage_snippet": """# Sohbette Doğrudan Tetikleme:
 /verify-prd
 /verify-prd tüm projeyi PRODUCT.md ve PRD hedeflerine göre denetle
+
+# Derin Mod — Yakınsayan Güvence Döngüsü (assurance_ledger.py):
+/verify-prd deep
+/assure
+python .agent/skills/verify-prd/scripts/assurance_ledger.py plan --root . --json
+python .agent/skills/verify-prd/scripts/assurance_ledger.py gate --root .
 
 # Denetlenen 5 Katmanlı Dikey Dilim:
 # 1. DB/Şema/Migration (check_db_migrations.py)

@@ -171,6 +171,46 @@ def run_tests() -> bool:
         and "transferred_tremor_microviz.md" in (SKILLS_DIR / "ui-styling" / "SKILL.md").read_text(encoding="utf-8"),
     )
 
+    # TEST 10: Slash Alias & CLI Trigger Drift Koruması (SKILL.md ↔ SLASH_COMMANDS ↔ bin/cli.js)
+    print("\n=== TEST 10: Slash Alias & CLI Trigger Drift Koruması ===")
+    cli_text = (PROJECT_ROOT / "bin" / "cli.js").read_text(encoding="utf-8")
+    catalog_aliases = set()
+    for cmd in SLASH_COMMANDS:
+        catalog_aliases.add(cmd["command"].lower())
+        for alias in cmd.get("aliases", []):
+            catalog_aliases.add(alias.lower())
+
+    missing_cat_aliases = []
+    missing_cli_aliases = []
+    for skill_name in skill_dirs:
+        skill_txt = (SKILLS_DIR / skill_name / "SKILL.md").read_text(encoding="utf-8")
+        dm = re.search(r"^description:\s*(.+)$", skill_txt, re.MULTILINE)
+        if not dm:
+            continue
+        tm = re.search(r"Tetikleyiciler:\s*(.+?)(?:Tetiklenmez:|$)", dm.group(1))
+        if not tm:
+            continue
+        slashes = re.findall(r'"(/[a-z0-9_-]+(?:\s+[a-z0-9_-]+)?)"', tm.group(1))
+        for slash in slashes:
+            if slash.lower() not in catalog_aliases:
+                missing_cat_aliases.append(f"{skill_name}:{slash}")
+        cm = re.search(r"'" + re.escape(skill_name) + r"':\s*\{(.*?)\n  \}", cli_text, re.DOTALL)
+        cli_block = cm.group(1).lower() if cm else ""
+        for slash in slashes:
+            if slash.lower() not in cli_block:
+                missing_cli_aliases.append(f"{skill_name}:{slash}")
+
+    check(
+        "Tüm SKILL.md slash alias'ları SLASH_COMMANDS'ta tanımlı (0 katalog drift)",
+        len(missing_cat_aliases) == 0,
+        f"Eksikler: {missing_cat_aliases}",
+    )
+    check(
+        "Tüm SKILL.md slash alias'ları bin/cli.js SKILLS_MANIFEST'te tanımlı (0 CLI drift)",
+        len(missing_cli_aliases) == 0,
+        f"Eksikler: {missing_cli_aliases}",
+    )
+
     print("\n" + "=" * 60)
     if failures:
         print(f"SONUÇ: {len(failures)} KONTROL BAŞARISIZ: {failures}")

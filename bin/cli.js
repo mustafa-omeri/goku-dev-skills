@@ -204,8 +204,8 @@ const SKILLS_MANIFEST = {
   },
   'verify-prd': {
     category: 'Session Commands / Ensemble',
-    desc: 'Sprint and acceptance criteria verification engine: Gherkin AC, 5-layer vertical slice & code smell audit.',
-    triggers: '/verify-prd, verify prd, [VERIFY-PRD], kabul kriterlerini dogrula, prd denetle',
+    desc: 'Sprint and acceptance criteria verification engine: Gherkin AC, 5-layer vertical slice, convergent assurance loop (/assure, /verify-prd deep) & code smell audit.',
+    triggers: '/verify-prd, /prd-verify, /assure, /verify-prd deep, verify prd, [VERIFY-PRD], kabul kriterlerini dogrula, prd denetle',
   },
   'seal-plan': {
     category: 'Session Commands / Ensemble',
