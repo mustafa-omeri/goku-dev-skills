@@ -288,6 +288,13 @@ const DEPRECATED_SKILLS = [
 const DEPRECATED_RULES = [];
 const DEPRECATED_TEMPLATES = [];
 
+// Shared .agent subdirectories & root files synced alongside skills/rules/templates
+// (kept in parity with delivery.py / delivery.md)
+const EXTRA_AGENT_DIRS = ['config', 'observations', 'references'];
+const ROOT_MANAGED_FILES = ['readme-help.md'];
+const LOCAL_ONLY_REL_PATHS = new Set(['plans/acceptance-contract.json']);
+const SYNC_IGNORE_DIRS = ['__pycache__', '.pytest_cache', '.coverage', 'htmlcov'];
+
 // Component themes categories (56 HTML themes)
 const COMPONENT_THEMES = {
   'sidebars': ['violet-minimal-sidebar', 'dual-column-indigo-sidebar', 'light-saas-dual-rail-sidebar', 'dark-slate-dock-sidebar', 'collapsible-expandable-sidebar', 'compact-dock-sidebar', 'workspace-profile-sidebar', 'window-chrome-team-sidebar'],
@@ -532,22 +539,63 @@ const PROFILES = {
 // Aliases
 PROFILES.all = PROFILES.fullstack;
 
-const PROJECT_BLOCK_REGEX = /^## Proje Bazlı Ek Kurallar[\s\S]*$/m;
+const PROJECT_BLOCK_HEADING = '## Proje Bazlı Ek Kurallar';
+const PROJECT_BLOCK_LINE_RE = /^## Proje Bazlı Ek Kurallar[ \t]*\r?$/gm;
+const PROJECT_BLOCK_MARKER_RE = /^> Bu bölüm \*\*projeye özeldir/gm;
 
-// Helper: Extract project-specific rules from AGENTS.md
-function extractProjectBlock(content) {
-  if (!content) return null;
-  const match = content.match(PROJECT_BLOCK_REGEX);
-  return match ? match[0] : null;
+const PLACEHOLDER_BLOCK = `## Proje Bazlı Ek Kurallar
+
+> Bu bölüm **projeye özeldir** ve \`.agent/\` klasörüyle birlikte projeye dağıtılır.
+> Altında yalnızca bu projenin kendi gereksinimi yazılır — genel kural değil.
+> Bu bölüme yazarken §10'daki mükerrerlik kontrolü zorunludur.
+
+### Bu proje için ek kurallar
+
+_(Henüz bu projeye özel ek bir kural tanımlanmamıştır. Bir kural gerektiğinde:
+önce §10 mükerrerlik kontrolü, sonra aşağıya \`### <Kural Adı>\` başlığı altında
+tek paragraf olarak ekle.)_
+`;
+
+function findProjectBlockIndex(content) {
+  if (!content) return -1;
+  const headingMatches = [...content.matchAll(PROJECT_BLOCK_LINE_RE)];
+  if (headingMatches.length > 0) {
+    return headingMatches[headingMatches.length - 1].index;
+  }
+  const markerMatches = [...content.matchAll(PROJECT_BLOCK_MARKER_RE)];
+  if (markerMatches.length > 0) {
+    return markerMatches[markerMatches.length - 1].index;
+  }
+  return -1;
 }
 
-// Helper: Inject preserved project-specific rules back into AGENTS.md
-function injectProjectBlock(content, projectBlock) {
-  if (!projectBlock) return content;
-  if (PROJECT_BLOCK_REGEX.test(content)) {
-    return content.replace(PROJECT_BLOCK_REGEX, projectBlock);
+// Helper: Extract project-specific rules from AGENTS.md (parity with delivery.py)
+function extractProjectBlock(content) {
+  if (!content) return null;
+  const index = findProjectBlockIndex(content);
+  if (index === -1) return null;
+  let body = content.slice(index);
+  if (/^## Proje Bazlı Ek Kurallar[ \t]*\r?(\n|$)/.test(body)) {
+    body = body.slice(PROJECT_BLOCK_HEADING.length).replace(/^[\r\n]+/, '');
   }
-  return content.trimEnd() + '\n\n' + projectBlock;
+  const meaningful = body
+    .split(/\r?\n/)
+    .map((ln) => ln.trim())
+    .filter((ln) => ln && !ln.startsWith('>') && !ln.startsWith('#') && !ln.includes('_('));
+  if (meaningful.length === 0) return null;
+  return `${PROJECT_BLOCK_HEADING}\n\n${body.trimEnd()}\n`;
+}
+
+// Helper: Inject preserved project-specific rules back into AGENTS.md.
+// IMPORTANT: When projectBlock is null, resets to PLACEHOLDER_BLOCK so source
+// (skillSetWorks) rules never leak into a target project.
+function injectProjectBlock(content, projectBlock) {
+  const replacement = projectBlock || PLACEHOLDER_BLOCK;
+  const index = findProjectBlockIndex(content);
+  if (index === -1) {
+    return content.trimEnd() + '\n\n' + replacement;
+  }
+  return content.slice(0, index) + replacement;
 }
 
 // Helper: Simple HTTP/HTTPS GET with redirect and timeout support
@@ -573,7 +621,7 @@ function httpGet(url) {
 }
 
 // Helper: List all files recursively in a directory
-function listFilesRecursive(dir, baseDir = dir, ignoreDirs = ['__pycache__', '.pytest_cache']) {
+function listFilesRecursive(dir, baseDir = dir, ignoreDirs = SYNC_IGNORE_DIRS) {
   if (!fs.existsSync(dir)) return [];
   const results = [];
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -582,7 +630,7 @@ function listFilesRecursive(dir, baseDir = dir, ignoreDirs = ['__pycache__', '.p
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...listFilesRecursive(full, baseDir, ignoreDirs));
-    } else if (entry.isFile()) {
+    } else if (entry.isFile() && !entry.name.endsWith('.pyc')) {
       results.push(path.relative(baseDir, full).replace(/\\/g, '/'));
     }
   }
@@ -1137,12 +1185,34 @@ async function cmdInit(options) {
     }
   }
 
-  // 4. Install AGENTS.md (Filtered by profile)
+  // 3b. Install shared extra directories (config, observations, references) — parity with delivery.py
+  for (const extraDir of EXTRA_AGENT_DIRS) {
+    const srcExtra = path.join(LOCAL_AGENT_DIR, extraDir);
+    const destExtra = path.join(destAgent, extraDir);
+    if (fs.existsSync(srcExtra)) {
+      const files = listFilesRecursive(srcExtra, srcExtra, SYNC_IGNORE_DIRS);
+      for (const rel of files) {
+        const agentRel = `${extraDir}/${rel}`;
+        if (LOCAL_ONLY_REL_PATHS.has(agentRel)) continue;
+        const srcFile = path.join(srcExtra, rel);
+        const destFile = path.join(destExtra, rel);
+        fs.mkdirSync(path.dirname(destFile), { recursive: true });
+        fs.copyFileSync(srcFile, destFile);
+      }
+    }
+  }
+
+  // 4. Install AGENTS.md (Filtered by profile, stripping source project rules to avoid leak)
   const srcAgents = path.join(LOCAL_AGENT_DIR, 'AGENTS.md');
   if (fs.existsSync(srcAgents)) {
+    const destAgentsPath = path.join(destAgent, 'AGENTS.md');
+    const existingBlock = fs.existsSync(destAgentsPath)
+      ? extractProjectBlock(fs.readFileSync(destAgentsPath, 'utf8'))
+      : null;
     let agentsContent = fs.readFileSync(srcAgents, 'utf8');
     agentsContent = filterAgentsMd(agentsContent, profile.id);
-    fs.writeFileSync(path.join(destAgent, 'AGENTS.md'), agentsContent, 'utf8');
+    agentsContent = injectProjectBlock(agentsContent, existingBlock);
+    fs.writeFileSync(destAgentsPath, agentsContent, 'utf8');
 
     // Regenerate exact gate and attitude tables in target using rules_gates.py if python is available
     const destRulesGates = path.join(destAgent, 'skills', 'musgoku', 'scripts', 'rules_gates.py');
@@ -1193,7 +1263,13 @@ async function cmdInit(options) {
     }
   }
 
-  // 5. Install root templates if missing
+  // 5. Install root managed files (readme-help.md) & HANDOFF template if missing
+  for (const rootFile of ROOT_MANAGED_FILES) {
+    const srcRootFile = path.join(PKG_ROOT, rootFile);
+    if (fs.existsSync(srcRootFile)) {
+      fs.copyFileSync(srcRootFile, path.join(targetDir, rootFile));
+    }
+  }
   const rootHandoff = path.join(targetDir, 'HANDOFF.md');
   const templateHandoff = path.join(LOCAL_AGENT_DIR, 'templates', 'HANDOFF.template.md');
   if (!fs.existsSync(rootHandoff) && fs.existsSync(templateHandoff)) {
@@ -1677,6 +1753,62 @@ async function cmdUpdate(options) {
       }
     }
 
+    // 3b. Sync shared extra directories (config, observations, references) — parity with delivery.py
+    for (const extraDir of EXTRA_AGENT_DIRS) {
+      const srcExtra = path.join(LOCAL_AGENT_DIR, extraDir);
+      const destExtra = path.join(destAgent, extraDir);
+      if (!fs.existsSync(srcExtra)) continue;
+
+      const files = listFilesRecursive(srcExtra, srcExtra, SYNC_IGNORE_DIRS);
+      for (const rel of files) {
+        const agentRel = `${extraDir}/${rel}`;
+        if (LOCAL_ONLY_REL_PATHS.has(agentRel)) continue;
+
+        const srcFile = path.join(srcExtra, rel);
+        const destFile = path.join(destExtra, rel);
+        const srcBuf = fs.readFileSync(srcFile);
+        const existed = fs.existsSync(destFile);
+        const isDifferent = !existed || !buffersContentEqual(srcBuf, fs.readFileSync(destFile), rel);
+
+        const displayPath = `.agent/${agentRel}`;
+        if (!existed) {
+          addedAssets.push(displayPath);
+        }
+        if (isDifferent) {
+          updatedFiles.push(displayPath);
+          if (!isCheckOnly) {
+            fs.mkdirSync(path.dirname(destFile), { recursive: true });
+            fs.copyFileSync(srcFile, destFile);
+          }
+        } else {
+          unchangedFiles.push(displayPath);
+        }
+      }
+    }
+
+    // 3c. Sync managed root files (readme-help.md) — parity with delivery.py
+    for (const rootFile of ROOT_MANAGED_FILES) {
+      const srcRootFile = path.join(PKG_ROOT, rootFile);
+      const destRootFile = path.join(targetDir, rootFile);
+      if (!fs.existsSync(srcRootFile)) continue;
+
+      const srcBuf = fs.readFileSync(srcRootFile);
+      const existed = fs.existsSync(destRootFile);
+      const isDifferent = !existed || !buffersContentEqual(srcBuf, fs.readFileSync(destRootFile), rootFile);
+
+      if (!existed) {
+        addedAssets.push(rootFile);
+      }
+      if (isDifferent) {
+        updatedFiles.push(rootFile);
+        if (!isCheckOnly) {
+          fs.copyFileSync(srcRootFile, destRootFile);
+        }
+      } else {
+        unchangedFiles.push(rootFile);
+      }
+    }
+
     // 4. Update AGENTS.md
     if (hasAgentsMd) {
       const srcAgents = path.join(LOCAL_AGENT_DIR, 'AGENTS.md');
@@ -1711,7 +1843,7 @@ async function cmdUpdate(options) {
     }
 
     // 5. Update skills-catalog.html
-    if (hasCatalog) {
+    if (hasCatalog || profile.id === 'fullstack') {
       const srcCatalog = path.join(LOCAL_AGENT_DIR, 'skills-catalog.html');
       const destCatalog = path.join(destAgent, 'skills-catalog.html');
 
@@ -1799,10 +1931,38 @@ async function cmdUpdate(options) {
           continue;
         }
 
-        if (p === '.agent/skills-catalog.html' && hasCatalog) {
+        if (p === '.agent/skills-catalog.html' && (hasCatalog || profile.id === 'fullstack')) {
           remoteTargets.push(p);
           continue;
         }
+
+        // Extra shared directories (config, observations, references) — parity with delivery.py
+        const agentRel = p.slice('.agent/'.length);
+        const topDir = agentRel.split('/')[0];
+        if (
+          EXTRA_AGENT_DIRS.includes(topDir) &&
+          !LOCAL_ONLY_REL_PATHS.has(agentRel) &&
+          !agentRel.split('/').some((seg) => SYNC_IGNORE_DIRS.includes(seg)) &&
+          !p.endsWith('.pyc')
+        ) {
+          const localExtra = path.join(targetDir, p);
+          if (!fs.existsSync(localExtra) && !addedAssets.includes(p)) {
+            addedAssets.push(p);
+          }
+          remoteTargets.push(p);
+          continue;
+        }
+      }
+    }
+
+    // Include managed root files (e.g. readme-help.md) in remote sync
+    for (const rootFile of ROOT_MANAGED_FILES) {
+      if (tree.length === 0 || tree.some((item) => item.type === 'blob' && item.path === rootFile)) {
+        const localRoot = path.join(targetDir, rootFile);
+        if (!fs.existsSync(localRoot) && !addedAssets.includes(rootFile)) {
+          addedAssets.push(rootFile);
+        }
+        remoteTargets.push(rootFile);
       }
     }
 

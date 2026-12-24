@@ -11,6 +11,7 @@
     "bin",
     ".agent",
     "scripts/sync_agy_global.py",
+    "readme-help.md",
     "README.md",
     "delivery.md",
     "delivery.py"

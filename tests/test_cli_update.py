@@ -280,6 +280,62 @@ class TestCliUpdate(unittest.TestCase):
         b_crlf.write_bytes(b"\x00line1\r\n")
         self.assertNotEqual(delivery.file_digest(b_lf), delivery.file_digest(b_crlf))
 
+    def test_init_and_update_delivery_parity_extras_root_files_and_no_leak(self):
+        target_dir = self.temp_dir / "parity_proj"
+        init_cmd = ["node", str(CLI_PATH), "init", "-p", "fullstack", "--dest", str(target_dir)]
+        res = subprocess.run(init_cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(res.returncode, 0, f"Init failed: {res.stderr}")
+
+        # 1. Extra shared directories & rootFiles exist after init
+        self.assertTrue((target_dir / ".agent" / "config" / "assets.json").is_file())
+        self.assertTrue((target_dir / ".agent" / "observations" / "cross-cutting-principles.md").is_file())
+        self.assertTrue((target_dir / ".agent" / "references" / "independent-verifier.md").is_file())
+        self.assertTrue((target_dir / "readme-help.md").is_file())
+        self.assertFalse((target_dir / ".agent" / "plans" / "acceptance-contract.json").exists())
+
+        # 2. Source project rules must NOT leak on init
+        agents_text = (target_dir / ".agent" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotIn("Depo ne yapar, ne yapmaz", agents_text)
+        self.assertIn("Henüz bu projeye özel ek bir kural tanımlanmamıştır", agents_text)
+
+        # 3. Simulate missing extra files, missing readme-help.md, and outdated asset
+        (target_dir / ".agent" / "config" / "assets.json").unlink()
+        shutil.rmtree(target_dir / ".agent" / "references")
+        (target_dir / "readme-help.md").unlink()
+
+        # Check mode reports additions without touching disk
+        chk = subprocess.run(
+            ["node", str(CLI_PATH), "update", "--check", "--dest", str(target_dir)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(chk.returncode, 0, f"Check failed: {chk.stderr}")
+        self.assertIn(".agent/config/assets.json", chk.stdout)
+        self.assertIn("readme-help.md", chk.stdout)
+        self.assertFalse((target_dir / ".agent" / "config" / "assets.json").exists())
+
+        # Real update restores all missing files and keeps AGENTS.md leak-free
+        up = subprocess.run(
+            ["node", str(CLI_PATH), "update", "--dest", str(target_dir)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(up.returncode, 0, f"Update failed: {up.stderr}")
+        self.assertTrue((target_dir / ".agent" / "config" / "assets.json").is_file())
+        self.assertTrue((target_dir / ".agent" / "references" / "independent-verifier.md").is_file())
+        self.assertTrue((target_dir / "readme-help.md").is_file())
+        self.assertEqual(
+            (target_dir / "readme-help.md").read_bytes(),
+            (ROOT / "readme-help.md").read_bytes(),
+        )
+        agents_after = (target_dir / ".agent" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotIn("Depo ne yapar, ne yapmaz", agents_after)
+        self.assertIn("Henüz bu projeye özel ek bir kural tanımlanmamıştır", agents_after)
+
 
 if __name__ == "__main__":
     unittest.main()
