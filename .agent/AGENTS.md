@@ -17,9 +17,9 @@
 1. **Öz-Doğrulama:** `run_all_gates.py --self-check` koş; bulgu varsa maks 2 tur onar.
 2. **Rehberler:** Anlamlı özellik sonrası `docs/KULLANICI_TEST_REHBERI.md` (`FAA AC 121-24C`) ve `docs/kullanici-rehberi.html` güncelle; minor rötüşte atla/beyan et.
 3. **Yanıt Standardı:** `/caveman` + `FAA AC 121-24C` (telegrafik, dolgusuz).
-4. **Sahte Bitti, Tembel Erteleme & Workaround Yasağı:** 5 Katman (DB→API→İstemci→UI+Skeleton→Döngü) kanıtlanmadan "BİTTİ" denmez; eksikse "YARIM" yaz. Onaylı kapsam/faz icrasında erteleme ve geçici *workaround* yasaktır (`Plan-Before-Code` & `Surgical Changes` korunur; tavan: `// shortcut: <tavan>, <tetikleyici>`). Sprint bitiminde `/verify-sprint` öner.
-5. **Senkron:** Değişiklik varsa `PROJECT_BRIEF.md`, `DB_MIGRATIONS.md`, `docs/APIs/`, PRD, `knowledge-base.md`, `HANDOFF.md` güncelle.
-6. **Devir & Kapanış:** Devir raporunu bas; ağaç kirliyse commit mesajı + tag + **numaralı hızlı seçim menüsü** sun (`[1]` `/verify-sprint`+`/commitx` *(Önerilen)* · `[2]` `/commitx` · `[3]` `/verify-sprint` · `[4]` bekle — onaysız `git commit`/`push` yasak).
+4. **Sahte Bitti, Tembel Erteleme & Workaround Yasağı:** 5 Katman (DB→API→İstemci→UI+Skeleton→Döngü) kanıtlanmadan "BİTTİ" denmez; eksikse "YARIM" yaz. Onaylı kapsam/faz icrasında erteleme ve geçici *workaround* yasaktır (`Plan-Before-Code` & `Surgical Changes` korunur; tavan: `// shortcut: <tavan>, <tetikleyici>`). `/verify-sprint` ve `/verify-last` varsayılan **manueldir**; küçük iş/hotfix/`*.md` değişikliklerinde önerilmez/çağrılmaz.
+5. **Senkron:** Değişiklik varsa `PROJECT_BRIEF.md`, `DB_MIGRATIONS.md`, `docs/APIs/`, PRD, `knowledge-base.md` (onaylı kullanıcı kararları dahil), `HANDOFF.md` güncelle.
+6. **Devir & Kapanış:** Devir raporunu bas; ağaç kirliyse commit mesajı + tag + **numaralı hızlı seçim menüsü** sun (küçük iş/hotfix/`*.md`: `[1]` `/commitx` · `[2]` bekle; sprint sonu/çok katmanlı özellik: `[1]` `/verify-sprint`+`/commitx` *(Önerilen)* · `[2]` `/commitx` · `[3]` `/verify-sprint` · `[4]` bekle — onaysız `git commit`/`push` veya onaysız `/verify-*` yok).
 
 ```markdown
 ### 📝 OTURUM DEVİR & BİLGİ TABANI GÜNCELLEMESİ

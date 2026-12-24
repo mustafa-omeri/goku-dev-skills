@@ -28,6 +28,7 @@ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 - Baştan sona **OKUMA.** Dosya büyüyebilir; token israfıdır. Aynı konuyu tekrar
   arıyorsan `grep`/`search` ile başlık satırlarına bak.
 - ✅ Her kalıcı hata çözümü ve her kalıcı karar **append** edilir.
+- ✅ **Kullanıcı Kararı Kaydı (Onaylı Tercihler):** Kullanıcının doğrudan belirttiği veya ajanın önerisi üzerine kullanıcının onayladığı proje/süreç kararları (kod değişikliği olmasa dahi) `Kaynak: Kullanıcı Onayı` etiketiyle `knowledge-base.md`'ye **append** edilir.
 - Aynı hatayı/kararı ikinci kez bulursan **tekrar yazma**; terfi öner.
 - Vault'a hiçbir şey yazma.
 
@@ -54,6 +55,8 @@ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 
 ```markdown
 ## <karar adı> (YYYY-MM-DD)
+
+- **Kaynak:** Kullanıcı Onayı | Ajan Analizi *(onaylanan kullanıcı/öneri kararlarında zorunlu)*
 
 ### Karar
 <Ne yapıldı, tek cümle>
