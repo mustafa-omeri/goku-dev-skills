@@ -1,6 +1,6 @@
 ---
 name: seal-plan
-description: "/plan" sonrası PLAN.template.md, Gherkin ve 2-modlu onay akışını sahiplenir; planı kod yazmadan çakışma kalkanından geçirip backlog'a mühürler. Tetikleyiciler: "/seal-plan", "/plan", "seal plan", "planı mühürle", "mühürle", "todo olarak ekle", "sıraya al", "backlog'a al", "add to backlog". Tetiklenmez: hemen kodlama başlatan Proceed onayları musgoku kapsamındadır. Tam sözlük: .agent/rules/skill-trigger-routing.md
+description: Plan (/plan) sonrası PLAN.template.md, Gherkin ve 2-modlu onay akışını sahiplenir; planı kod yazmadan çakışma kalkanından geçirip backlog'a mühürler. Tetikleyiciler: "/seal-plan", "/plan", "seal plan", "planı mühürle", "mühürle", "todo olarak ekle", "sıraya al", "backlog'a al", "add to backlog". Tetiklenmez: hemen kodlama başlatan Proceed onayları musgoku kapsamındadır. Tam sözlük: .agent/rules/skill-trigger-routing.md
 ---
 
 # Seal Plan — Kodlamadan Backlog'a Mühürleme Orkestratörü (`/seal-plan`)
