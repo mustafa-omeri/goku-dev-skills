@@ -48,6 +48,27 @@ class TestNoLocalPathsGuard(unittest.TestCase):
         findings = check_no_local_paths.scan_text("safe.md", sample)
         self.assertEqual(findings, [])
 
+    def test_detects_and_redacts_real_secrets_skips_placeholders(self):
+        gh_tok = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2"
+        aws_key = "AKIA" + "Q7W8E9R0T1Y2U3I4"
+        db_url = "postgres://" + "appuser" + ":" + "S3cretPass!" + "@db.internal:5432/app"
+        sample = "\n".join([
+            f"GH={gh_tok}",
+            f"AWS={aws_key}",
+            f"DB={db_url}",
+            "DB_SAFE=postgres://user:example_password@localhost:5432/app",
+        ])
+        findings = check_no_local_paths.scan_text("config.env", sample)
+        rules = {f["rule"] for f in findings}
+        self.assertIn("secret-github-token", rules)
+        self.assertIn("secret-aws-key", rules)
+        self.assertIn("secret-db-url", rules)
+        self.assertEqual(len(findings), 3)
+        for f in findings:
+            self.assertIn("<REDACTED>", f["snippet"])
+            self.assertNotIn(gh_tok, f["snippet"])
+            self.assertNotIn("S3cretPass!", f["snippet"])
+
 
 class TestArchivePlanSanitizer(unittest.TestCase):
     def test_sanitizes_artifact_and_gemini_paths(self):

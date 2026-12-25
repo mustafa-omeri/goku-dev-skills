@@ -281,6 +281,80 @@ class VerifyPrdAuditorTests(unittest.TestCase):
             self.assertIn("Second Brain MCP:", md)
             self.assertIn("Açık İş Mutabakatı:", md)
 
+    def test_detects_local_path_leak_as_blocking_finding(self):
+        import subprocess  # noqa: PLC0415
+
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / "package.json").write_text('{"name": "ok"}\n', encoding="utf-8")
+            key_name = "VAULT" + "_ROOT"
+            fake_path = "C:" + "\\\\" + "Users" + "\\\\" + "Jdoe" + "\\\\" + "vault"
+            (root / ".mcp.json").write_text(
+                '{"mcpServers":{"x":{"env":{"' + key_name + '":"' + fake_path + '"}}}}\n',
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", ".mcp.json"], cwd=root, check=True)
+
+            res = auditor.audit_prd(root)
+            self.assertEqual(res["status"], "FAILED")
+            codes = {f["code"] for f in res["findings"]}
+            self.assertIn("LOCAL_PATH_OR_MCP_LEAK", codes)
+            self.assertGreaterEqual(res["metrics"]["local_path_leak_count"], 1)
+
+    def test_audits_archived_plans_drift_blocking_and_gap_advisory(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok"}\n', encoding="utf-8")
+            plans = root / "docs" / "plans"
+            plans.mkdir(parents=True)
+            # Pending plan (no phantom done) -> advisory only
+            (plans / "plan_pending.md").write_text(
+                "# Pending\n| PRJ-TASK-010 | Bekliyor | Yapılıyor | S1-01 |\n#### [NEW] `src/pending.py`\n",
+                encoding="utf-8",
+            )
+            (root / "HANDOFF.md").write_text("| PRJ-TASK-010 | ⬜ Bekliyor | pending |\n", encoding="utf-8")
+            (root / "KANBAN.md").write_text("### S1-01 · PRJ-TASK-010\n| durum | Bekliyor |\n", encoding="utf-8")
+
+            res_pending = auditor.audit_prd(root)
+            self.assertEqual(res_pending["findings"], [])
+            self.assertIn("PLAN_EXECUTION_GAP", {a["code"] for a in res_pending["advisory_findings"]})
+            self.assertEqual(res_pending["metrics"]["plan_drift_count"], 0)
+
+            # Now claim done while file is still missing -> blocking PLAN_STATUS_DRIFT
+            (root / "HANDOFF.md").write_text("| PRJ-TASK-010 | ✅ BİTTİ | pending |\n", encoding="utf-8")
+            res_drift = auditor.audit_prd(root)
+            self.assertEqual(res_drift["status"], "FAILED")
+            self.assertIn("PLAN_STATUS_DRIFT", {f["code"] for f in res_drift["findings"]})
+            md = auditor.format_super_prompt_markdown(res_drift)
+            self.assertIn("Gizlilik & Plan Kanıtı:", md)
+
+    def test_generic_junit_report_failure_and_ingest_ledger_and_skip_plans(self):
+        auditor = _load_auditor()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "package.json").write_text('{"name": "ok"}\n', encoding="utf-8")
+            (root / "src").mkdir()
+            (root / "src" / "index.ts").write_text("export const x = 1;\n", encoding="utf-8")
+            plans = root / "docs" / "plans"
+            plans.mkdir(parents=True)
+            (plans / "plan_x.md").write_text("#### [NEW] `src/absent.ts`\n", encoding="utf-8")
+            junit = root / "junit.xml"
+            junit.write_text(
+                '<?xml version="1.0"?><testsuite tests="5" failures="2" errors="0"></testsuite>\n',
+                encoding="utf-8",
+            )
+
+            res = auditor.audit_prd(root, test_report=junit, skip_plans=True, ingest_ledger=True)
+            self.assertEqual(res["status"], "FAILED")
+            self.assertEqual(res["plan_execution"]["checked"], False)
+            self.assertIn("RUNTIME_TEST_FAILED", {f["code"] for f in res["findings"]})
+            self.assertEqual(res["metrics"]["runtime_tests_failed_count"], 2)
+            self.assertTrue((root / "docs" / "assurance" / "ledger.json").is_file())
+            self.assertIn("ingested", res["ledger"])
+
 
 if __name__ == "__main__":
     unittest.main()

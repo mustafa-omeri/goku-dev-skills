@@ -66,6 +66,19 @@ LEAK_PATTERNS = [
     ("hardcoded-allowed-dirs", re.compile(r'"ALLOWED_DIRS"\s*:\s*"(?:[A-Za-z]:[\\/]|/Users/|/home/)', re.IGNORECASE)),
 ]
 
+SECRET_PATTERNS = [
+    ("secret-github-token", re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b")),
+    ("secret-openai-key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b")),
+    ("secret-aws-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("secret-google-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("secret-db-url", re.compile(r"\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^:\s/'\"`<>]+:([^@\s'\"`<>]{4,})@")),
+]
+
+_SECRET_PLACEHOLDER_RE = re.compile(
+    r"(?:example|placeholder|changeme|password|your[_-]|dummy|fake|test|sample|1234567890|abcdefghij|\*{3,}|x{4,}|<[^>]+>)",
+    re.IGNORECASE,
+)
+
 
 def _is_real_user_profile(line: str) -> bool:
     for m in USER_PROFILE_RE.finditer(line):
@@ -86,6 +99,15 @@ def scan_text(rel_path: str, text: str) -> List[Dict[str, object]]:
         for rule_id, pattern in LEAK_PATTERNS:
             if pattern.search(line):
                 findings.append({"rule": rule_id, "file": rel_path, "line": lineno, "snippet": snippet})
+        for rule_id, pattern in SECRET_PATTERNS:
+            m = pattern.search(line)
+            if not m:
+                continue
+            matched = m.group(1) if m.groups() else m.group(0)
+            if _SECRET_PLACEHOLDER_RE.search(matched) or _SECRET_PLACEHOLDER_RE.search(line):
+                continue
+            redacted = pattern.sub("<REDACTED>", line.strip())[:140]
+            findings.append({"rule": rule_id, "file": rel_path, "line": lineno, "snippet": redacted})
     return findings
 
 

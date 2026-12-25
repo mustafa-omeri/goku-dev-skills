@@ -38,10 +38,14 @@ python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --sync-pr
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --json
 # Opsiyonel derleme/tip sağlığı ile:
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --run-build --json
+# Tam kapsamlı koşum (tüm kapılar + bağımlılık CVE + test raporu + deftere yazım):
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --include-gates --audit-deps --test-report junit.xml --ingest-ledger --json
+# Hızlı mod (arşivli plan taramasını atla):
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --skip-plans --json
 # Faz 6 Süper Prompt T0 kanıt özeti:
 python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-prompt
 ```
-- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), Second Brain bağlamını (`.mcp.json` / `.agent/plans/sb-consult-plan.json`), açık iş mutabakatını (`plan_conflict_guard` ile `collisions`, `duplicates`, `OPEN_ITEM_LIKELY_DONE` ve `SHALLOW_SPEC_NEEDS_ENRICHMENT`), Graph IR (`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md`, `docs/diagrams/*.mmd`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), `testunex-report.json` (`prd_bridge` + `coverage_and_drift` + `ui_ux_advisory`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
+- **Ne Yakar?** Tüm PRD dosyalarını (`PRODUCT.md`, `docs/**/*prd*.md`, `docs/plans/user-added/**/*.md`), Second Brain bağlamını (`.mcp.json` / `.agent/plans/sb-consult-plan.json`), açık iş mutabakatını (`plan_conflict_guard` ile `collisions`, `duplicates`, `OPEN_ITEM_LIKELY_DONE` ve `SHALLOW_SPEC_NEEDS_ENRICHMENT`), **lokal path / kişisel `.mcp.json` sızıntılarını** (`check_no_local_paths` → bloklayıcı `LOCAL_PATH_OR_MCP_LEAK`), **arşivlenmiş plan görev aktarımı ve kod kanıtlarını** (`verify_plan_execution` → bloklayıcı `PLAN_STATUS_DRIFT`, danışma `PLAN_EXECUTION_GAP`), Graph IR (`docs/app-map.graph.json`, `docs/CAPABILITY_MAP.md`, `docs/diagrams/*.mmd`), `fa_scan` (Supabase SQL View/RPC/Outbox/Role/Flag paritesi, `UNMOUNTED_COMPONENT`, `LOCALSTORAGE_PHANTOM_PERSISTENCE`, `UI_WITHOUT_BACKEND`, `STUB_PAGE`, `BROKEN_ROUTE`, `RLS_SUPERUSER_TEST_ILLUSION`), `testunex-report.json` (`prd_bridge` + `coverage_and_drift` + `ui_ux_advisory`), PRD `FR-*`/`AC-*` izlenebilirliğini (`UNCOVERED_PRD_REQUIREMENT`, `traceability_coverage_pct`) ve 5 boyutlu sağlık sinyallerini (`dimensions`: `technology`, `optimization`, `architecture`, `usability`, `real_outcomes`) tarar.
 - **Kural:** Birim testleri yeşil olsa dahi `verify_prd_auditor.py` `exit 1 (FAILED)` dönüyorsa proje "BİTTİ" ilan edilemez.
 
 ---
@@ -123,6 +127,8 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - **Bitmiş Olabilir (Onay Bekleyen `OPEN_ITEM_LIKELY_DONE`):** [ID + kanıt `file:/endpoint:` veya "Yok"]
 - **Çakışan / Mükerrer İşler (`plan_conflict_guard`):** [DOUBLE_NEW_COLLISION / SHARED_SURFACE_OVERWRITE / DUPLICATE veya "Yok"]
 - **Sığ Maddeler (`SHALLOW_SPEC_NEEDS_ENRICHMENT`):** [ID + eksik domain boyutları + önerilen alt-madde taslağı veya "Yok"]
+- **Gizlilik & Lokal Path Kalkanı (`LOCAL_PATH_OR_MCP_LEAK`):** [Bulgu sayısı / `0` temiz]
+- **Plan Kanıt Doğrulaması (`verify_plan_execution`):** [Taranan plan / `BİTTİ` / `YARIM` / `EKSİK` / `PLAN_STATUS_DRIFT` veya "Yok"]
 
 #### 4. Düzeltme & Tamamlama Eylem Planı (Action Items)
 - **🔴 Kritik (Katman Eksikleri, Kırık Test Ortamı & Sahte Bitti Düzeltmeleri):**

@@ -20,7 +20,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -33,11 +36,23 @@ for _stream in (sys.stdout, sys.stderr):
 THIS_DIR = Path(__file__).resolve().parent
 SKILLS_ROOT = THIS_DIR.parents[1]
 FA_SCRIPTS_DIR = SKILLS_ROOT / "feature-architect" / "scripts"
-if str(FA_SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(FA_SCRIPTS_DIR))
+MUSGOKU_SCRIPTS_DIR = SKILLS_ROOT / "musgoku" / "scripts"
+for _p in (FA_SCRIPTS_DIR, MUSGOKU_SCRIPTS_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import fa_scan  # noqa: E402
 from fa_engine.model import is_knowledge_vault_repo, iter_repo_files  # noqa: E402
+
+try:
+    import check_no_local_paths  # noqa: E402
+except ImportError:  # pragma: no cover
+    check_no_local_paths = None
+
+try:
+    import verify_plan_execution  # noqa: E402
+except ImportError:  # pragma: no cover
+    verify_plan_execution = None
 
 REQ_ID_RE = re.compile(r"\b((?:FR|AC|US|NFR|REQ)-[A-Z0-9-]*\d+)\b")
 PHASED_GATE_RE = re.compile(
@@ -97,6 +112,8 @@ _TECH_CODES = {
     "TYPECHECK_FAILED",
     "BUILD_FAILURE",
     "TYPECHECK_FAILURE",
+    "DEPENDENCY_VULNERABILITY",
+    "QUALITY_GATE_FAILED",
 }
 _OPT_CODES = {
     "STATIC_N_PLUS_ONE_CANDIDATE",
@@ -110,6 +127,7 @@ _ARCH_CODES = {
     "DTO_CONTRACT_MISMATCH",
     "BACKEND_AUTHORIZATION_GAP",
     "RESOURCE_OWNERSHIP_GAP",
+    "LOCAL_PATH_OR_MCP_LEAK",
     "ROLE_MAPPER_DRIFT",
     "TRIGGER_REGRESSION_RISK",
     "ORPHAN_EVENT_PRODUCER",
@@ -132,6 +150,10 @@ _REAL_OUTCOME_CODES = {
     "RLS_SUPERUSER_TEST_ILLUSION",
     "BROKEN_DATA_PIPELINE",
     "UNCOVERED_PRD_REQUIREMENT",
+    "PLAN_STATUS_DRIFT",
+    "PLAN_EXECUTION_GAP",
+    "RUNTIME_TEST_FAILED",
+    "RUNTIME_EVIDENCE_MISSING",
 }
 
 
@@ -570,6 +592,247 @@ def _load_user_intent(root_p: Path) -> dict[str, Any]:
     return {"found": True, "path": p.relative_to(root_p).as_posix(), "goals": goals, "holds": holds}
 
 
+def _audit_local_path_leaks(root_p: Path) -> dict[str, Any]:
+    """Git-tracked dosyalarda kişisel lokal path ve `.mcp.json`/`DEV_BRIEF.md` sızıntısını tarar."""
+    if check_no_local_paths is None or not (root_p / ".git").exists():
+        return {"checked": False, "findings": [], "scanned_files": 0}
+    report = check_no_local_paths.scan_repo(root_p, staged=False)
+    return {
+        "checked": True,
+        "scanned_files": int(report.get("scanned_files", 0)),
+        "findings": list(report.get("findings") or []),
+    }
+
+
+def _audit_archived_plans(root_p: Path) -> dict[str, Any]:
+    """`docs/plans/*.md` dosyalarını `verify_plan_execution` ile tarar (görev aktarımı + kod kanıtı)."""
+    plans_dir = root_p / "docs" / "plans"
+    if verify_plan_execution is None or not plans_dir.is_dir():
+        return {
+            "checked": False,
+            "plans_scanned": 0,
+            "done_count": 0,
+            "partial_count": 0,
+            "missing_count": 0,
+            "drift_findings": [],
+            "gap_findings": [],
+            "plans": [],
+        }
+
+    plan_files: list[Path] = []
+    for pfile in sorted(plans_dir.glob("*.md")):
+        low_name = pfile.name.lower()
+        if "walkthrough" in low_name:
+            continue
+        plan_files.append(pfile)
+
+    done_count = 0
+    partial_count = 0
+    missing_count = 0
+    drift_findings: list[dict[str, Any]] = []
+    gap_findings: list[dict[str, Any]] = []
+    plans_summary: list[dict[str, Any]] = []
+
+    code_index = None
+    rename_cache: dict[str, str] = {}
+    for pf in plan_files:
+        try:
+            raw_plan_txt = _read_text(pf)
+            if code_index is None and verify_plan_execution.ENDPOINT_RE.search(raw_plan_txt):
+                code_index = verify_plan_execution.build_repo_code_index(root_p)
+            rep = verify_plan_execution.verify_plan(
+                root_p, pf, code_index=code_index, rename_cache=rename_cache
+            )
+        except Exception:
+            continue
+        if rep.get("cancelled") or rep["summary"]["total"] == 0:
+            continue
+        st = rep["overall_status"]
+        if st == "BİTTİ":
+            done_count += 1
+        elif st == "YARIM":
+            partial_count += 1
+        else:
+            missing_count += 1
+
+        rel_plan = rep["plan"]
+        plans_summary.append({
+            "plan": rel_plan,
+            "status": st,
+            "total": rep["summary"]["total"],
+            "done": rep["summary"]["done"],
+            "partial": rep["summary"]["partial"],
+            "missing": rep["summary"]["missing"],
+        })
+        for finding in rep["findings"]:
+            if finding["code"] == "STATUS_DRIFT":
+                drift_findings.append({
+                    "plan": rel_plan,
+                    "item": finding["item"],
+                    "message": finding["message"],
+                })
+            else:
+                gap_findings.append({
+                    "plan": rel_plan,
+                    "code": finding["code"],
+                    "item": finding["item"],
+                    "message": finding["message"],
+                })
+
+    return {
+        "checked": True,
+        "plans_scanned": len(plans_summary),
+        "done_count": done_count,
+        "partial_count": partial_count,
+        "missing_count": missing_count,
+        "drift_findings": drift_findings,
+        "gap_findings": gap_findings,
+        "plans": plans_summary,
+    }
+
+
+def _run_unified_gates(root_p: Path) -> dict[str, Any]:
+    """`run_all_gates.py --json` çıktısını özyineleme olmadan özetler (--include-gates)."""
+    script = root_p / ".agent" / "skills" / "musgoku" / "scripts" / "run_all_gates.py"
+    if not script.is_file():
+        script = MUSGOKU_SCRIPTS_DIR / "run_all_gates.py"
+    if not script.is_file():
+        return {"checked": False, "passed": 0, "skipped": 0, "failed": 0, "failed_gates": []}
+    res = subprocess.run(
+        [sys.executable, str(script), "--json"],
+        cwd=str(root_p),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=90,
+        check=False,
+    )
+    try:
+        payload = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return {
+            "checked": True,
+            "passed": 0,
+            "skipped": 0,
+            "failed": 1 if res.returncode != 0 else 0,
+            "failed_gates": [{"name": "run_all_gates", "summary": res.stderr.strip()[:160] or "JSON parse error"}],
+        }
+    gates = payload.get("results") or payload.get("gates") or []
+    failed_gates = [
+        {"name": str(g.get("name", "")), "summary": str(g.get("summary", ""))[:160]}
+        for g in gates
+        if str(g.get("status", "")).upper() == "FAIL"
+    ]
+    return {
+        "checked": True,
+        "passed": sum(1 for g in gates if str(g.get("status", "")).upper() == "PASS"),
+        "skipped": sum(1 for g in gates if str(g.get("status", "")).upper() == "SKIPPED"),
+        "failed": len(failed_gates),
+        "failed_gates": failed_gates,
+    }
+
+
+def _audit_dependencies(root_p: Path) -> dict[str, Any]:
+    """`package-lock.json` varsa `npm audit --omit=dev --json` ile kritik/yüksek zafiyet tarar."""
+    if not (root_p / "package-lock.json").is_file():
+        return {"checked": False, "tool": "none", "critical": 0, "high": 0, "total": 0}
+    npm_exe = shutil.which("npm") or shutil.which("npm.cmd")
+    if not npm_exe:
+        return {"checked": False, "tool": "npm_missing", "critical": 0, "high": 0, "total": 0}
+    try:
+        res = subprocess.run(
+            [npm_exe, "audit", "--omit=dev", "--json"],
+            cwd=str(root_p),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            check=False,
+        )
+        data = json.loads(res.stdout or "{}")
+        vulns = (data.get("metadata") or {}).get("vulnerabilities") or {}
+        crit = int(vulns.get("critical", 0))
+        high = int(vulns.get("high", 0))
+        total = int(vulns.get("total", crit + high))
+        return {"checked": True, "tool": "npm-audit", "critical": crit, "high": high, "total": total}
+    except Exception as exc:
+        return {"checked": False, "tool": "npm-audit-error", "critical": 0, "high": 0, "total": 0, "error": str(exc)[:120]}
+
+
+def _load_generic_test_report(root_p: Path, explicit_path: Path | str | None = None) -> dict[str, Any]:
+    """JUnit XML veya Vitest/Pytest JSON test raporunu okuyup başarısız testleri çıkarır."""
+    candidates: list[Path] = []
+    if explicit_path:
+        ep = Path(explicit_path)
+        candidates.append(ep if ep.is_absolute() else (root_p / ep))
+    else:
+        candidates.extend([
+            root_p / "test-results" / "junit.xml",
+            root_p / "junit.xml",
+            root_p / "reports" / "junit.xml",
+            root_p / "target" / "surefire-reports",
+            root_p / "vitest-report.json",
+            root_p / "pytest-report.json",
+        ])
+
+    for cand in candidates:
+        if cand.is_dir():
+            xml_files = sorted(cand.glob("TEST-*.xml"))
+            if not xml_files:
+                continue
+            total = failures = errors = 0
+            for xf in xml_files:
+                try:
+                    tree = ET.parse(xf)
+                    ts = tree.getroot()
+                    total += int(ts.attrib.get("tests", 0))
+                    failures += int(ts.attrib.get("failures", 0))
+                    errors += int(ts.attrib.get("errors", 0))
+                except Exception:
+                    continue
+            return {"found": True, "path": cand.relative_to(root_p).as_posix() if cand.is_relative_to(root_p) else str(cand), "format": "junit-dir", "total": total, "failed": failures + errors}
+        if not cand.is_file():
+            continue
+        rel = cand.relative_to(root_p).as_posix() if cand.is_relative_to(root_p) else str(cand)
+        if cand.suffix.lower() == ".xml":
+            try:
+                tree = ET.parse(cand)
+                el = tree.getroot()
+                suites = [el] if el.tag == "testsuite" else list(el.findall("testsuite"))
+                total = sum(int(s.attrib.get("tests", 0)) for s in suites)
+                failed = sum(int(s.attrib.get("failures", 0)) + int(s.attrib.get("errors", 0)) for s in suites)
+                return {"found": True, "path": rel, "format": "junit-xml", "total": total, "failed": failed}
+            except Exception:
+                continue
+        if cand.suffix.lower() == ".json":
+            try:
+                data = json.loads(_read_text(cand))
+                # Vitest format (`numTotalTests`, `numFailedTests`)
+                if "numTotalTests" in data or "numFailedTests" in data:
+                    return {
+                        "found": True,
+                        "path": rel,
+                        "format": "vitest-json",
+                        "total": int(data.get("numTotalTests", 0)),
+                        "failed": int(data.get("numFailedTests", 0)),
+                    }
+                # Pytest json-report format (`summary.total`, `summary.failed`)
+                summary = data.get("summary") or {}
+                if "total" in summary or "failed" in summary:
+                    return {
+                        "found": True,
+                        "path": rel,
+                        "format": "pytest-json",
+                        "total": int(summary.get("total", 0)),
+                        "failed": int(summary.get("failed", 0)) + int(summary.get("error", 0)),
+                    }
+            except Exception:
+                continue
+    return {"found": False, "path": "", "format": "none", "total": 0, "failed": 0}
+
+
 def ensure_and_sync_prd(root: Path | str) -> dict[str, Any]:
     """Aşama 0: PRD yoksa projeyi tarayıp PRODUCT.md üretir, varsa kod/Graph IR ile günceller."""
     root_p = Path(root).resolve()
@@ -587,6 +850,11 @@ def audit_prd(
     peers: list[Path | str] | None = None,
     run_build: bool = False,
     sync_prd: bool = False,
+    skip_plans: bool = False,
+    include_gates: bool = False,
+    audit_deps: bool = False,
+    test_report: Path | str | None = None,
+    ingest_ledger: bool = False,
 ) -> dict[str, Any]:
     """Tüm PRD şartnameleri ve kod tabanı üzerinde deterministik 5-katman ve 5-boyut denetimi yürütür."""
     root_p = Path(root).resolve()
@@ -629,6 +897,9 @@ def audit_prd(
                 for dim in DIMENSION_ORDER
             },
             "second_brain": {"mcp_configured": False, "consult_plan_found": False, "deferred_phases": []},
+            "ledger": {"present": False},
+            "local_path_audit": {"checked": False, "findings": [], "scanned_files": 0},
+            "plan_execution": {"checked": False, "plans_scanned": 0, "done_count": 0, "partial_count": 0, "missing_count": 0, "drift_findings": [], "gap_findings": [], "plans": []},
             "backlog_audit": {"open_items_count": 0, "likely_done": [], "collisions": [], "duplicates": []},
             "shallow_specs": [],
             "super_prompt_context": {
@@ -848,6 +1119,126 @@ def audit_prd(
     backlog_audit, open_items = _audit_open_backlog_and_conflicts(root_p, prd_files)
     shallow_specs = _audit_shallow_open_items(root_p, open_items, prd_files)
 
+    # 2.5b. Lokal Path & Kişisel MCP Sızıntı Taraması (`check_no_local_paths`)
+    local_path_audit = _audit_local_path_leaks(root_p)
+    for leak in local_path_audit["findings"]:
+        loc = f"{leak['file']}:{leak['line']}" if leak.get("line") else str(leak.get("file", "."))
+        leak_item = {
+            "code": "LOCAL_PATH_OR_MCP_LEAK",
+            "severity": "HIGH",
+            "category": "SECURITY",
+            "dimension": "architecture",
+            "location": loc,
+            "summary": f"[{leak['rule']}] {leak['snippet']}",
+            "source": "check_no_local_paths",
+        }
+        findings.append(leak_item)
+        dim_buckets["architecture"]["blocking"].append(leak_item)
+
+    # 2.5c. Tekil Plan Dokümanı Görev Aktarımı & Kod Kanıt Taraması (`verify_plan_execution`)
+    plan_execution = (
+        {"checked": False, "plans_scanned": 0, "done_count": 0, "partial_count": 0, "missing_count": 0, "drift_findings": [], "gap_findings": [], "plans": []}
+        if skip_plans
+        else _audit_archived_plans(root_p)
+    )
+    for drift in plan_execution["drift_findings"]:
+        drift_item = {
+            "code": "PLAN_STATUS_DRIFT",
+            "severity": "HIGH",
+            "category": "TRACEABILITY",
+            "dimension": "real_outcomes",
+            "location": drift["plan"],
+            "summary": drift["message"],
+            "source": "verify_plan_execution",
+        }
+        findings.append(drift_item)
+        dim_buckets["real_outcomes"]["blocking"].append(drift_item)
+    if plan_execution["gap_findings"]:
+        sample_plans = sorted({g["plan"] for g in plan_execution["gap_findings"]})[:5]
+        gap_item = {
+            "code": "PLAN_EXECUTION_GAP",
+            "severity": "MEDIUM",
+            "category": "TRACEABILITY",
+            "dimension": "real_outcomes",
+            "location": sample_plans[0],
+            "summary": (
+                f"{len(plan_execution['gap_findings'])} açık plan maddesi / kanıt eksiği "
+                f"({len(sample_plans)} plan: {', '.join(sample_plans)}). "
+                "Tekil detay için: `verify_plan_execution.py --plan <yol>`."
+            ),
+            "source": "verify_plan_execution",
+        }
+        advisory_findings.append(gap_item)
+        dim_buckets["real_outcomes"]["advisory"].append(gap_item)
+
+    # 2.5d. Birleşik Kapılar (--include-gates)
+    gates_audit = _run_unified_gates(root_p) if include_gates else {"checked": False, "passed": 0, "skipped": 0, "failed": 0, "failed_gates": []}
+    for fg in gates_audit["failed_gates"]:
+        fg_item = {
+            "code": "QUALITY_GATE_FAILED",
+            "severity": "HIGH",
+            "category": "TECHNOLOGY",
+            "dimension": "technology",
+            "location": fg["name"],
+            "summary": f"Kalite kapısı başarısız: {fg['name']} — {fg['summary']}",
+            "source": "run_all_gates",
+        }
+        findings.append(fg_item)
+        dim_buckets["technology"]["blocking"].append(fg_item)
+
+    # 2.5e. Bağımlılık Zafiyet Taraması (--audit-deps)
+    deps_audit = _audit_dependencies(root_p) if audit_deps else {"checked": False, "tool": "none", "critical": 0, "high": 0, "total": 0}
+    if deps_audit["checked"] and (deps_audit["critical"] > 0 or deps_audit["high"] > 0):
+        dep_item = {
+            "code": "DEPENDENCY_VULNERABILITY",
+            "severity": "CRITICAL" if deps_audit["critical"] > 0 else "HIGH",
+            "category": "SECURITY",
+            "dimension": "technology",
+            "location": "package-lock.json",
+            "summary": (
+                f"npm audit: critical={deps_audit['critical']}, high={deps_audit['high']} "
+                f"(toplam={deps_audit['total']})."
+            ),
+            "source": "npm_audit",
+        }
+        findings.append(dep_item)
+        dim_buckets["technology"]["blocking"].append(dep_item)
+
+    # 2.5f. Genel Runtime Test Kanıtı (JUnit XML / Vitest / Pytest JSON)
+    runtime_test = _load_generic_test_report(root_p, explicit_path=test_report)
+    if runtime_test["found"] and runtime_test["failed"] > 0:
+        rt_item = {
+            "code": "RUNTIME_TEST_FAILED",
+            "severity": "CRITICAL",
+            "category": "FUNCTIONAL",
+            "dimension": "real_outcomes",
+            "location": runtime_test["path"],
+            "summary": (
+                f"Test raporunda ({runtime_test['format']}) {runtime_test['failed']}/{runtime_test['total']} "
+                "başarısız test var."
+            ),
+            "source": "generic_test_report",
+        }
+        findings.append(rt_item)
+        dim_buckets["real_outcomes"]["blocking"].append(rt_item)
+    elif (
+        not runtime_test["found"]
+        and not loaded_testunex_report
+        and (root_p / "src").is_dir()
+        and ((root_p / "tests").is_dir() or (root_p / "test").is_dir())
+    ):
+        rt_adv = {
+            "code": "RUNTIME_EVIDENCE_MISSING",
+            "severity": "LOW",
+            "category": "TRACEABILITY",
+            "dimension": "real_outcomes",
+            "location": "tests",
+            "summary": "Otomatik runtime test raporu (testunex-report.json / junit.xml / vitest-report.json) bulunamadı; `--test-report` ile bağlanabilir.",
+            "source": "generic_test_report",
+        }
+        advisory_findings.append(rt_adv)
+        dim_buckets["real_outcomes"]["advisory"].append(rt_adv)
+
     for ld in backlog_audit["likely_done"]:
         ld_item = {
             "code": "OPEN_ITEM_LIKELY_DONE",
@@ -1036,6 +1427,13 @@ def audit_prd(
         "collision_count": len(backlog_audit["collisions"]),
         "duplicate_count": len(backlog_audit["duplicates"]),
         "shallow_spec_count": len(shallow_specs),
+        "local_path_leak_count": len(local_path_audit["findings"]),
+        "plans_scanned_count": plan_execution["plans_scanned"],
+        "plan_drift_count": len(plan_execution["drift_findings"]),
+        "plan_gap_count": len(plan_execution["gap_findings"]),
+        "gates_failed_count": gates_audit["failed"],
+        "deps_high_critical_count": deps_audit["critical"] + deps_audit["high"],
+        "runtime_tests_failed_count": runtime_test["failed"],
     }
     super_prompt_context = {
         "prompt": SUPER_PROMPT_TEXT,
@@ -1055,6 +1453,30 @@ def audit_prd(
     }
 
     status = "FAILED" if findings else ("SKIPPED" if not prd_files and not (root_p / "src").is_dir() else "PASSED")
+    if ingest_ledger and findings:
+        try:
+            _script_dir = str(Path(__file__).resolve().parent)
+            if _script_dir not in sys.path:
+                sys.path.insert(0, _script_dir)
+            import assurance_ledger  # noqa: E402
+
+            raw_items = [
+                {
+                    "title": f"{f['code']}: {f['summary'][:120]}",
+                    "severity": f["severity"],
+                    "category": f.get("category", "FUNCTIONAL"),
+                    "location": f.get("location", "."),
+                    "evidence": f.get("summary", ""),
+                    "source": f.get("source", "verify_prd_auditor"),
+                }
+                for f in findings
+            ]
+            ing = assurance_ledger.ingest_findings(root_p, raw_items, reviewer="verify_prd_auditor")
+            ledger_info["ingested"] = ing
+            ledger_info["present"] = True
+        except Exception as exc:
+            ledger_info["ingest_error"] = str(exc)
+
     return {
         "status": status,
         "root": root_p.as_posix(),
@@ -1071,6 +1493,11 @@ def audit_prd(
         "second_brain": second_brain,
         "user_intent": user_intent,
         "ledger": ledger_info,
+        "local_path_audit": local_path_audit,
+        "plan_execution": plan_execution,
+        "gates_audit": gates_audit,
+        "deps_audit": deps_audit,
+        "runtime_test": runtime_test,
         "backlog_audit": backlog_audit,
         "shallow_specs": shallow_specs,
         "super_prompt_context": super_prompt_context,
@@ -1122,6 +1549,14 @@ def format_super_prompt_markdown(res: dict[str, Any]) -> str:
         f"mükerrer={len(ba.get('duplicates') or [])} · "
         f"sığ_madde={len(sh_list)}"
     )
+    lpa = res.get("local_path_audit") or {}
+    pe = res.get("plan_execution") or {}
+    lines.append(
+        f"**Gizlilik & Plan Kanıtı:** lokal_path_sızıntısı={len(lpa.get('findings') or [])} · "
+        f"taranan_plan={pe.get('plans_scanned', 0)} (BİTTİ={pe.get('done_count', 0)} / "
+        f"YARIM={pe.get('partial_count', 0)} / EKSİK={pe.get('missing_count', 0)} · "
+        f"drift={len(pe.get('drift_findings') or [])} · açık_kanıt={len(pe.get('gap_findings') or [])})"
+    )
     lines.append("**Öncelikli İnceleme Odakları:** " + "; ".join(ctx["priority_focus"]))
     li = res.get("ledger") or {}
     if li.get("assure_hint"):
@@ -1135,11 +1570,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--peer", action="append", default=[], help="Opsiyonel kardeş repo yolu")
     parser.add_argument("--run-build", action="store_true", help="Opsiyonel derleme/tip sağlığı analizörünü çalıştır")
     parser.add_argument("--sync-prd", action="store_true", help="Aşama 0: PRD yoksa oluşturur, varsa Graph IR ile günceller")
+    parser.add_argument("--skip-plans", action="store_true", help="docs/plans/*.md plan kanıt taramasını atla (hızlı mod)")
+    parser.add_argument("--include-gates", action="store_true", help="run_all_gates.py --json sonuçlarını 5 boyut raporuna bağla")
+    parser.add_argument("--audit-deps", action="store_true", help="package-lock.json varsa npm audit --omit=dev --json çalıştır")
+    parser.add_argument("--test-report", default=None, help="Opsiyonel JUnit XML veya Vitest/Pytest JSON test raporu yolu")
+    parser.add_argument("--ingest-ledger", action="store_true", help="Bloklayıcı bulguları otomatik docs/assurance/ledger.json defterine yaz")
     parser.add_argument("--super-prompt", action="store_true", help="Faz 6 Süper Prompt T0 kanıt özetini Markdown bas")
     parser.add_argument("--json", action="store_true", help="JSON çıktı formatı")
     args = parser.parse_args(argv)
 
-    res = audit_prd(args.root, peers=args.peer or None, run_build=args.run_build, sync_prd=args.sync_prd)
+    res = audit_prd(
+        args.root,
+        peers=args.peer or None,
+        run_build=args.run_build,
+        sync_prd=args.sync_prd,
+        skip_plans=args.skip_plans,
+        include_gates=args.include_gates,
+        audit_deps=args.audit_deps,
+        test_report=args.test_report,
+        ingest_ledger=args.ingest_ledger,
+    )
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif args.super_prompt:

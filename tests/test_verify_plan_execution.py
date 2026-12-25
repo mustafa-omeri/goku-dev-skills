@@ -210,6 +210,55 @@ Feature: Example
             self.assertEqual(report["endpoints"][0]["status"], "BİTTİ")
             self.assertIn("src/orders.ts", report["endpoints"][0]["evidence"])
 
+    def test_cancelled_plan_returns_iptal_without_findings(self):
+        mod = self._import_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = _write(
+                root / "docs" / "plans" / "plan_old.md",
+                "# Cancelled\n| GSW-FEAT-023 | Won't Do | Won't Do | S2-23 |\n#### [NEW] `src/never_built.py`\n",
+            )
+            _write(root / "HANDOFF.md", "| GSW-FEAT-023 | 🚫 İptal (Won't Do) | telemetri |\n")
+            report = mod.verify_plan(root, plan)
+            self.assertEqual(report["overall_status"], "İPTAL")
+            self.assertTrue(report["cancelled"])
+            self.assertEqual(report["findings"], [])
+
+    def test_prose_endpoint_outside_contract_section_is_ignored(self):
+        mod = self._import_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = _write(
+                root / "docs" / "plans" / "plan_prose.md",
+                "# Prose Plan\n## 1. Context\n- Örnek olarak POST /api/v1/users/update çağrılır.\n- Düz metin GET /api/v1/other/demo.\n",
+            )
+            _write(root / "HANDOFF.md", "# HANDOFF\n")
+            report = mod.verify_plan(root, plan)
+            self.assertEqual(report["endpoints"], [])
+            self.assertEqual(report["findings"], [])
+
+    def test_git_renamed_file_counts_as_done(self):
+        mod = self._import_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "t@e.st"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            _write(root / "src" / "old_name.py", "def hello():\n    return 'world'\n")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "add old"], cwd=root, check=True)
+            (root / "src" / "new_name.py").write_text("def hello():\n    return 'world'\n", encoding="utf-8")
+            (root / "src" / "old_name.py").unlink()
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "rename to new"], cwd=root, check=True)
+
+            plan = _write(root / "docs" / "plans" / "plan_ren.md", "#### [NEW] `src/old_name.py`\n")
+            _write(root / "HANDOFF.md", "# HANDOFF\n")
+            report = mod.verify_plan(root, plan)
+            self.assertEqual(report["findings"], [])
+            self.assertEqual(report["files"][0]["status"], "BİTTİ")
+            self.assertIn("taşındı → src/new_name.py", report["files"][0]["evidence"])
+
 
 if __name__ == "__main__":
     unittest.main()
