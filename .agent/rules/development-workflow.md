@@ -10,9 +10,9 @@ son_gozden_gecirme: 2026-12-15
 
 > Detaylar (5 halka, §1.4 boyutları, `--ui-preview`, rehber şablonları, VFRLP, onay tablosu): [`references/rules/development-workflow-details.md`](../references/rules/development-workflow-details.md).
 
-## Adım 0 — Oturum Köprüsü (MCP-First)
-- Önce `second-brain-vault` MCP çağrılır: `bootstrap(project="<slug>", depth="brief")`, `get_project_state(slug="<slug>", depth="full")`, kararlar için `ask`/`get_decision`.
-- Yalnız MCP erişilemezse açık hata beyanıyla yerel `HANDOFF.md` okunur. MCP çalışırken `HANDOFF.md`, `KANBAN.md`, `knowledge-base.md` ham okunmaz — yalnız yazılır.
+## Adım 0 — Oturum Köprüsü (Ekip-Dostu MCP-First)
+- Ortamda tanımlı ve erişilebilirse önce `second-brain-vault` MCP çağrılır: `bootstrap(project="<slug>", depth="brief")`, `get_project_state(slug="<slug>", depth="full")`, kararlar için `ask`/`get_decision`.
+- MCP kurulu değilse veya erişilemezse lokal vault/kullanıcı yolu aramadan/yazdırmadan tek satır not düşülerek yerel `HANDOFF.md` / `KANBAN.md` okunur (görev sorgularında varsa `@kullanici` / `@ekip` filtresi). MCP çalışırken bu dosyalar ham okunmaz — yalnız yazılır.
 - `TASK.md`/`TODO.md` gibi mükerrer görev dosyaları açılmaz; tek görev panosu `HANDOFF.md` §3'tür ([handoff-session-continuity.md](./handoff-session-continuity.md)).
 
 ## Adım 1–2 — Skill Seçimi & MCP Doğrulama
@@ -53,6 +53,7 @@ Kapılar `.agent/AGENTS.md` §3'ün kaynağıdır (`rules_gates.py` ile üretili
 | Tasarım / tema kontrastı ve WCAG uyumu | `python .agent/skills/musgoku/scripts/check_theme_contrast.py` | [`design-skills-enforcement.md`](./design-skills-enforcement.md) |
 | Frontend / bundle bütçesi | `python .agent/skills/musgoku/scripts/check_bundle_limits.py` | [`frontend-bundle-limits.md`](./frontend-bundle-limits.md) |
 | Proje Yönetimi / Oturum Devri ve Görev Panosu | `python .agent/skills/musgoku/scripts/check_handoff.py` | [`handoff-session-continuity.md`](./handoff-session-continuity.md) |
+| Güvenlik / Lokal Path ve Kişisel MCP Sızıntısı | `python .agent/skills/musgoku/scripts/check_no_local_paths.py` | [`handoff-session-continuity.md`](./handoff-session-continuity.md) |
 | Frontend / i18n | `python .agent/skills/i18n-localization/scripts/i18n_checker.py` | [`i18n-enforcement.md`](./i18n-enforcement.md) |
 | TypeScript / React | `npx tsc --noEmit` | [`no-unused-code.md`](./no-unused-code.md) |
 | Java / Spring derleme | `mvn clean test-compile` | [`no-unused-code.md`](./no-unused-code.md) |

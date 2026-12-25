@@ -18,6 +18,7 @@
 | alan | değer |
 |---|---|
 | durum | Bekliyor |
+| sahip | @ekip |
 | oncelik | P1 |
 | sprint | S<n> |
 | gherkin | docs/specs/S<n>-01.feature#senaryo-adi |
@@ -46,6 +47,7 @@
 | alan | değer |
 |---|---|
 | durum | Yapıldı |
+| sahip | @ekip |
 | oncelik | P1 |
 | sprint | S<n> |
 | gherkin | docs/specs/S<n>-00.feature#ornek-senaryo |

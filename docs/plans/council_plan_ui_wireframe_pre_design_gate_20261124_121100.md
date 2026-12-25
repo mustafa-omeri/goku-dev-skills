@@ -100,7 +100,7 @@ Açık soru bulunmamaktadır (`S1–S5` kullanıcı kararlarıyla kapatıldı).
 ## 8. 🧪 TDD Kırmızı-Yeşil Dikiş Noktaları (Seams) ve Sıralı İcra Fazları (FAA AC 121-24C)
 
 ### 📌 Faz 0: Onay Sonrası Mühürleme (`docs/plans/`, `HANDOFF.md` §3 & Sprint Açılışı)
-1. **[Adım 1 - Planı Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan "C:\Users\Mustafa\.gemini\antigravity-cli\brain\cf4c9670-8f87-47f1-80ab-8ca9794cec55\council_plan_ui_wireframe_pre_design_gate.md" --slug ui_wireframe_pre_design_gate --prefix council_plan` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/council_plan_ui_wireframe_pre_design_gate_<TIMESTAMP>.md` basılır.
+1. **[Adım 1 - Planı Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan "<ARTIFACT_DIR>/council_plan_ui_wireframe_pre_design_gate.md" --slug ui_wireframe_pre_design_gate --prefix council_plan` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/council_plan_ui_wireframe_pre_design_gate_<TIMESTAMP>.md` basılır.
 2. **[Adım 2 - `HANDOFF.md` & `KANBAN.md` Senkronu]:** `GSW-FEAT-021` görevini `HANDOFF.md` §3 ve `KANBAN.md` içine işle -> **Beklenen Çıktı:** `python .agent/skills/musgoku/scripts/check_handoff.py` `0 hata` döner.
 
 ### 🔴 Faz 1: Dikiş Noktası & Kırmızı Test (Red Loop)

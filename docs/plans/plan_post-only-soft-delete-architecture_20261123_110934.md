@@ -104,7 +104,7 @@ Açık soru bulunmamaktadır. Onayınızla birlikte yürütmeye hazırdır.
 ## 8. 🧪 TDD Kırmızı-Yeşil Dikiş Noktaları (Seams) ve Sıralı İcra Fazları (FAA AC 121-24C)
 
 ### 📌 Faz 0: Onay Sonrası Mühürleme (`docs/plans/`, `HANDOFF.md` §3 & Sprint Açılışı — Koda Dokunmadan Önce Zorunlu)
-1. **[Adım 1 - Planı `docs/plans/` Altına Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan C:\Users\Mustafa\.gemini\antigravity-cli\brain\cce6add0-0194-402f-8c61-af965e9ca5dc\plan_post_only_soft_delete_architecture.md --slug post-only-soft-delete-architecture` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/plan_post-only-soft-delete-architecture_<YYYYMMDD_HHMMSS>.md`
+1. **[Adım 1 - Planı `docs/plans/` Altına Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan <ARTIFACT_DIR>/plan_post_only_soft_delete_architecture.md --slug post-only-soft-delete-architecture` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/plan_post-only-soft-delete-architecture_<YYYYMMDD_HHMMSS>.md`
 2. **[Adım 2 - `HANDOFF.md` §3 ve `KANBAN.md` Panosuna İşle]:** `GSW-API-001` ve `GSW-API-002` görevlerini (`S2-17`) `HANDOFF.md` §3 ve `KANBAN.md` içine işle -> **Beklenen Çıktı:** `python .agent/skills/musgoku/scripts/check_handoff.py` `0 hata, 0 uyarı` döner.
 
 ### 🔴 Faz 1: Dikiş Noktası & Kırmızı Test (Red Loop)

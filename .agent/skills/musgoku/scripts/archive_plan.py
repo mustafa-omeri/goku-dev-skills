@@ -63,6 +63,25 @@ class PlanGherkinGateError(RuntimeError):
         self.report = report
 
 
+_ARTIFACT_BRAIN_RE = re.compile(
+    r"(?:[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s\"'`<>|]+|/Users/[^/\s\"'`<>|]+|/home/[^/\s\"'`<>|]+)"
+    r"[\\/]+\.gemini[\\/]+antigravity(?:-cli)?[\\/]+brain[\\/]+[^\\/\s\"'`<>|]+[\\/]*",
+    re.IGNORECASE,
+)
+_USER_GEMINI_RE = re.compile(
+    r"(?:[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s\"'`<>|]+|/Users/[^/\s\"'`<>|]+|/home/[^/\s\"'`<>|]+)"
+    r"[\\/]+\.gemini[\\/]*",
+    re.IGNORECASE,
+)
+
+
+def sanitize_local_paths(text: str) -> str:
+    """Mutlak kullanıcı artifact/gemini yollarını taşınabilir placeholder'a dönüştürür."""
+    text = _ARTIFACT_BRAIN_RE.sub("<ARTIFACT_DIR>/", text)
+    text = _USER_GEMINI_RE.sub("<USER_HOME>/.gemini/", text)
+    return text
+
+
 _GHERKIN_BYPASS_RE = re.compile(
     r"(?:Gherkin\s+kapsam\s+dışı|Tier\s*0\s*[:\-–].*(?:kapsam\s+dışı|bypass|atlandı|gerekmiyor))",
     re.IGNORECASE,
@@ -751,6 +770,7 @@ def archive_plan(
     content = _inject_verification_contract(content, contract)
     if conflict_report is not None:
         content = _inject_conflict_audit(content, conflict_report)
+    content = sanitize_local_paths(content)
     dest_p.write_text(content, encoding="utf-8")
 
     # T139: /plan -> Testunex makine kabul sözleşmesi (.agent/plans/acceptance-contract.json)
@@ -862,7 +882,7 @@ def archive_walkthrough(
         filename = f"{clean_slug}_{timestamp}_walkthrough.md"
 
     dest_p = target_dir / filename
-    dest_p.write_text(src_p.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+    dest_p.write_text(sanitize_local_paths(src_p.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
 
     src_norm = str(src_p).replace("\\", "/").lower()
     if move and src_p != dest_p and "docs/plans/" not in src_norm:

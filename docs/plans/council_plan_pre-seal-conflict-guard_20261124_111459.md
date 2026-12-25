@@ -119,7 +119,7 @@ Feature: Ön-Mühürleme (/seal-plan) ve Sprint/Kanban Çakışma, Tekrar ve Ezm
 ## 8. 🧪 TDD Kırmızı-Yeşil Dikiş Noktaları (Seams) ve Sıralı İcra Fazları (FAA AC 121-24C)
 
 ### 📌 Faz 0: Onay Sonrası Mühürleme (`docs/plans/`, `HANDOFF.md` §3 & Sprint Açılışı — Koda Dokunmadan Önce Zorunlu)
-1. **[Adım 1 - Planı `docs/plans/` Altına Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan "C:/Users/Mustafa/.gemini/antigravity-cli/brain/cf4c9670-8f87-47f1-80ab-8ca9794cec55/council_plan_pre_seal_conflict_guard.md" --slug pre-seal-conflict-guard` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/plan_pre_seal_conflict_guard_<YYYYMMDD_HHMMSS>.md`
+1. **[Adım 1 - Planı `docs/plans/` Altına Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan "<ARTIFACT_DIR>/council_plan_pre_seal_conflict_guard.md" --slug pre-seal-conflict-guard` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/plan_pre_seal_conflict_guard_<YYYYMMDD_HHMMSS>.md`
 2. **[Adım 2 - `HANDOFF.md` §3 Canlı Panosuna İşle]:** `GSW-PLAN-005..007` görevlerini ve arşivlenen plan referansını `HANDOFF.md` §3 panosuna işle -> **Beklenen Çıktı:** `python .agent/skills/musgoku/scripts/check_handoff.py` `0 hata, 0 uyarı` döner.
 3. **[Adım 3 - Sprint & KANBAN Kartını Aç]:** `SPRINT_PLAN.md`, `KANBAN.md` ve `RELEASE_PLAN.md` içine `S2-20` kartını ve `specs/S2-20.feature` Gherkin dosyasını ekle -> **Beklenen Çıktı:** `python .agent/skills/musgoku/scripts/check_sprint_board.py` `[OK]` döner.
 

@@ -3,8 +3,8 @@
 > Projeler arası kompakt anayasa (`< 24 KB`). Proje-özel tek bölüm en alttaki `## Proje Bazlı Ek Kurallar`'dır.
 
 ## 0. Okuma Sırası & MCP-First
-1. **Birincil (`mcp-oncelikli-okuma`):** Durum, işler, kararlar ve profil için önce `second-brain-vault` MCP (`bootstrap`, `get_project_state`, `ask`).
-2. **Fallback:** MCP yoksa yerel `HANDOFF.md` okunur ve beyan edilir.
+1. **Birincil (`mcp-oncelikli-okuma`, tanımlıysa):** Durum, işler, kararlar ve profil için önce `second-brain-vault` MCP (`bootstrap`, `get_project_state`, `ask`).
+2. **Fallback (MCP yoksa/erişilemezse):** Lokal vault/kullanıcı yolu aramadan/yazdırmadan tek satır notla yerel `HANDOFF.md`/`KANBAN.md` okunur (`@kullanici`/`@ekip` filtresi). `.mcp.json` ve `DEV_BRIEF.md` `.gitignore` ile yerel kalır.
 3. **Yazar Ama Okumaz:** `knowledge-base.md`/`HANDOFF.md` yazılır; durum için ham okunmaz.
 4. **Kod Öncesi:** İlgili kuralı [`rules/trigger-rule-action.md`](rules/trigger-rule-action.md) üzerinden oku; bilinmeyeni uydurma, sor.
 
@@ -45,6 +45,7 @@
 | Tasarım / tema kontrastı ve WCAG uyumu | `python .agent/skills/musgoku/scripts/check_theme_contrast.py` | [`design-skills-enforcement.md`](rules/design-skills-enforcement.md) |
 | Frontend / bundle bütçesi | `python .agent/skills/musgoku/scripts/check_bundle_limits.py` | [`frontend-bundle-limits.md`](rules/frontend-bundle-limits.md) |
 | Proje Yönetimi / Oturum Devri ve Görev Panosu | `python .agent/skills/musgoku/scripts/check_handoff.py` | [`handoff-session-continuity.md`](rules/handoff-session-continuity.md) |
+| Güvenlik / Lokal Path ve Kişisel MCP Sızıntısı | `python .agent/skills/musgoku/scripts/check_no_local_paths.py` | [`handoff-session-continuity.md`](rules/handoff-session-continuity.md) |
 | Frontend / i18n | `python .agent/skills/i18n-localization/scripts/i18n_checker.py` | [`i18n-enforcement.md`](rules/i18n-enforcement.md) |
 | TypeScript / React | `npx tsc --noEmit` | [`no-unused-code.md`](rules/no-unused-code.md) |
 | Java / Spring derleme | `mvn clean test-compile` | [`no-unused-code.md`](rules/no-unused-code.md) |
@@ -80,7 +81,7 @@ Ek kapı: `python .agent/skills/musgoku/scripts/rules_gates.py --strict` → `[O
 - **Yönlendirme:** [`skills/musgoku/SKILL.md`](skills/musgoku/SKILL.md) · [`rules/skill-trigger-routing.md`](rules/skill-trigger-routing.md). Bağlam gerektirdiğinde (`karpathy-guidelines`, `diagnosing-bugs`, `tdd`, `feature-architect`, `security-audit`, `denetci`) ilgili skill otonom açılır.
 - **Plan Modu Override (`/plan`, `/council`, `/seal-plan` — Antigravity IDE, Antigravity CLI, Claude Code, OpenCode):** Yerleşik `<PLAN>` şablonunu tek başına kullanma; önce [`rules/development-workflow.md`](rules/development-workflow.md) (Adım 2.1–2.2) ve [`templates/PLAN.template.md`](templates/PLAN.template.md) oku (`consult_plan` dahil). Plan fiziksel `.md` (`<artifact-dir>/` veya `.agent/plans/`) olur; **Gherkin (`Given/When/Then`)**, **§1.4 Stratejik**, **5 Katman**, **TDD `seam`**, **Faz 0..4** içerir. Plan ve yanıt sonunda 2-Modlu Onay sun: `[A]` `/seal-plan` (mühürle, kodlama yapma) · `[B]` `Proceed` (onayla & başla).
 - **Git (C8 Sert Sınır):** ⛔ Açık onay olmadan `git commit` / `tag` / `push` yapma. `commitx`/`commitle` onayı sonrası `git-release-workflow` kesintisiz yürütülür.
-- **MCP:** `second-brain-vault` (hafıza/karar), `context7` (yeni API/paket), `sequential-thinking` (3+ adımlı mimari karar). Kullanmadıysan "kullanmadım" de.
+- **MCP:** `second-brain-vault` (tanımlıysa hafıza/karar), `context7` (yeni API/paket), `sequential-thinking` (3+ adımlı mimari karar). Kullanmadıysan "kullanmadım" de.
 - **UI & Güvenlik:** Görev tipine uygun tasarım skill'i, Zero-CLS Skeleton, modal scroll lock (`overscroll-contain` + `touch-action: none` + body lock). Şifre/token/PII loglanmaz ve koda gömülmez.
 - **Kural Ekleme:** Global bölümler (0–4) değiştirilmez; proje-özel kural yalnız `## Proje Bazlı Ek Kurallar` altına eklenir.
 

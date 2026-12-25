@@ -38,7 +38,7 @@ Feature: Global Antigravity CLI Goku Dev Skills Plugin
     And agy plugin validate --strict komutu 0 hata döner
 
   Scenario: Kural bütçesi ve proje anayasası koruması
-    Given global plugin aktifken kullanıcı özel AGENTS.md içeren bir projeyi (örn. MyBrainForDev) açar
+    Given global plugin aktifken kullanıcı özel AGENTS.md içeren bir projeyi (örn. <VAULT_NAME>) açar
     When agy oturumu kuralları yükler
     Then global plugin tek kural dosyası (rules/AGENTS.md) 24.000 byte altındadır
     And projenin kendi kök AGENTS.md veya .agent/ kuralları öncelik sırasıyla korunur
@@ -63,8 +63,8 @@ Feature: Global Antigravity CLI Goku Dev Skills Plugin
 > [!IMPORTANT]
 > **Onay Gerektiren Mimari Kararlar:**
 > 1. **Kapsam & Kurulum Modu:** Global plugine `frontend-design` içindeki 55 HTML tema (`~54.5 MB`) dahil **tamamı (~65 MB)** mı kurulsun, yoksa `--minimal` (temalar hariç `~11 MB`) mı? *(Varsayılan plan: tam paket `~65 MB`, `--minimal` opsiyonu script'te destekli).*
-> 2. **Tekrarlı Skill (`git-release-workflow`):** `C:\Users\Mustafa\.gemini\config\skills\git-release-workflow` zaten mevcut. Global plugin kurulunca eski kopya kaldırılsın mı, kalsın mı? *(Önerilen: eski kopya yedeklenip temizlensin ki iki kez görünmesin).*
-> 3. **`MyBrainForDev\.agent` Durumu:** Az önce `C:\MyBrainZarbulat\MyBrainForDev\.agent` içine kurduğumuz `1.31 MB` planlama alt kümesi **kalsın mı** (avantajı: vault içinde Java/React/UI skill'leri gizli kalır), yoksa global plugin sonrası **kaldırılsın mı**? *(Önerilen: kalsın veya vault'a özel `skills.json` exclude ile sadeleştirilsin — karar sizin).*
+> 2. **Tekrarlı Skill (`git-release-workflow`):** `<USER_HOME>\.gemini\config\skills\git-release-workflow` zaten mevcut. Global plugin kurulunca eski kopya kaldırılsın mı, kalsın mı? *(Önerilen: eski kopya yedeklenip temizlensin ki iki kez görünmesin).*
+> 3. **`<VAULT_NAME>\.agent` Durumu:** Az önce `<VAULT_ROOT>\.agent` içine kurduğumuz `1.31 MB` planlama alt kümesi **kalsın mı** (avantajı: vault içinde Java/React/UI skill'leri gizli kalır), yoksa global plugin sonrası **kaldırılsın mı**? *(Önerilen: kalsın veya vault'a özel `skills.json` exclude ile sadeleştirilsin — karar sizin).*
 >
 > **2-Modlu Onay Seçenekleri:**
 > - **Seçenek A — Mühürle & Sıraya Al (`/seal-plan`):** Planı `docs/plans/` altına arşivler ve `HANDOFF.md` §3 panosuna yazar; değişiklik yapmadan durur.
@@ -75,7 +75,7 @@ Feature: Global Antigravity CLI Goku Dev Skills Plugin
 ## 4. 🏗️ Mimari Tasarım: Global Antigravity Plugin + Yol Köprüsü
 
 ```text
-C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\
+<USER_HOME>\.gemini\config\plugins\goku-dev-skills\
 ├── plugin.json                 # Antigravity resmi plugin manifesti (agy plugin validate uyumlu)
 ├── rules\
 │   └── AGENTS.md               # < 24 KB kompakt Global Router + Scope Guard + Path Bridge
@@ -90,7 +90,7 @@ C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\
    - `rules/AGENTS.md` yalnızca tetikleyici yönlendirme matrisini, kapsam korumasını ve dosya haritasını tutar (`< 8 KB`).
    - 22 tam kural `references/rules/` altında yaşar; böylece Antigravity başlangıçta 303.9 KB kural yüklemez, sadece ilgili görevde (ör. `/plan`, UI, DB) tam kural dosyasını okur.
 2. **Yol Çözümleyici (Path Bridge):**
-   - Global modda çalışılan bir projede `./.agent/` yoksa ajan script ve şablonları (`council_ranker.py`, `archive_plan.py`, `PLAN.template.md`, `check_design_slop.py` vb.) otomatik olarak `C:/Users/Mustafa/.gemini/config/plugins/goku-dev-skills/` altından çağırır.
+   - Global modda çalışılan bir projede `./.agent/` yoksa ajan script ve şablonları (`council_ranker.py`, `archive_plan.py`, `PLAN.template.md`, `check_design_slop.py` vb.) otomatik olarak `<USER_HOME>/.gemini/config/plugins/goku-dev-skills/` altından çağırır.
 3. **Proje Anayasası & Mevcut `.agent/` Koruması (Scope Guard):**
    - Projede `.agent/` varsa **Workspace > Global** önceliği gereği yerel `.agent/` geçerlidir.
    - Projede özel `AGENTS.md` / `CLAUDE.md` varsa (ör. Obsidian Vault) global kural o projenin kurallarını ezmez; yazılım dışı depolara zorla `HANDOFF.md` / `SPRINT_PLAN.md` üretmez.
@@ -101,7 +101,7 @@ C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\
 
 ### Bileşen 1: Global Antigravity Senkronizasyon Motoru (`skillSetWorks`)
 #### [NEW] `scripts/sync_agy_global.py`
-- `skillSetWorks/.agent/` içeriğini `C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\` altına deterministik senkronize eder.
+- `skillSetWorks/.agent/` içeriğini `<USER_HOME>\.gemini\config\plugins\goku-dev-skills\` altına deterministik senkronize eder.
 - `plugin.json` ve `< 24 KB` kompakt `rules/AGENTS.md` dosyasını üretir.
 - `22` tam kuralı `references/rules/`, `20` şablonu `templates/`, `50` skill'i `skills/` altına kopyalar.
 - Bayraklar: `--check` (dry-run), `--minimal` (55 HTML tema hariç), `--dest <yol>`, `--dedupe-global-skills` (opsiyonel), `--uninstall`.
@@ -129,8 +129,8 @@ C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\
 2. **[Adım 2 - `bin/cli.js` Entegrasyonu]:** `sync-agy` alt komutunu ekle ve `node bin/cli.js --help` ile doğrula -> **Beklenen Çıktı:** Yardım çıktısında `sync-agy` görünür.
 
 ### 🧩 Faz 3: Global Kurulum & `agy` Doğrulaması
-1. **[Adım 1 - Global Plugini Kur]:** `python scripts/sync_agy_global.py` çalıştır -> **Beklenen Çıktı:** `C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\` altına 50 skill, 20 şablon, 22 referans kural ve `<24 KB` `rules/AGENTS.md` kurulur.
-2. **[Adım 2 - Resmi `agy` Doğrulayıcısı ile Test Et]:** `agy plugin validate C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills --strict --json` ve `agy plugin list --json` çalıştır -> **Beklenen Çıktı:** Plugin hatasız `valid` ve `enabled` raporlanır.
+1. **[Adım 1 - Global Plugini Kur]:** `python scripts/sync_agy_global.py` çalıştır -> **Beklenen Çıktı:** `<USER_HOME>\.gemini\config\plugins\goku-dev-skills\` altına 50 skill, 20 şablon, 22 referans kural ve `<24 KB` `rules/AGENTS.md` kurulur.
+2. **[Adım 2 - Resmi `agy` Doğrulayıcısı ile Test Et]:** `agy plugin validate <USER_HOME>\.gemini\config\plugins\goku-dev-skills --strict --json` ve `agy plugin list --json` çalıştır -> **Beklenen Çıktı:** Plugin hatasız `valid` ve `enabled` raporlanır.
 
 ### 🧹 Faz 4: Regresyon & Kapanış
 1. **[Adım 1 - Tüm Kapıları Çalıştır]:** `python tests/run_all.py` ve `python .agent/skills/musgoku/scripts/rules_gates.py --strict` çalıştır -> **Beklenen Çıktı:** Tüm testler ve kapılar `[OK]` döner; `.agent` içermeyen bir test klasöründe `agy` ile skill listesinin göründüğü doğrulanır.
@@ -143,14 +143,14 @@ C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills\
 ```powershell
 python -m unittest tests/test_agy_global_plugin.py
 python scripts/sync_agy_global.py --check
-agy plugin validate C:\Users\Mustafa\.gemini\config\plugins\goku-dev-skills --strict --json
+agy plugin validate <USER_HOME>\.gemini\config\plugins\goku-dev-skills --strict --json
 agy plugin list --json
 python tests/run_all.py
 ```
 
 ### Manual Verification (FAA AC 121-24C)
 1. **[Adım 1 - Boş/Yeni Klasörde Test]:** `.agent` içermeyen geçici bir klasörde `agy` başlat -> **Beklenen Çıktı:** `musgoku`, `council`, `frontend-design`, `ui-polish` dahil 50 skill kullanılabilir görünür.
-2. **[Adım 2 - Mevcut Projede Öncelik Testi]:** `MyBrainForDev` veya `ocai` içinde `agy` başlat -> **Beklenen Çıktı:** Projenin kendi `.agent/` ve `AGENTS.md` kuralları global pluginin önünde korunur.
+2. **[Adım 2 - Mevcut Projede Öncelik Testi]:** `<VAULT_NAME>` veya `ocai` içinde `agy` başlat -> **Beklenen Çıktı:** Projenin kendi `.agent/` ve `AGENTS.md` kuralları global pluginin önünde korunur.
 3. **[Adım 3 - Kapatıp Açma Testi]:** `agy plugin disable goku-dev-skills` ardından `agy plugin enable goku-dev-skills` çalıştır -> **Beklenen Çıktı:** Tüm skillset tek komutla devre dışı bırakılıp geri açılabilir.
 
 ---

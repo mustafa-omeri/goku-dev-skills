@@ -112,7 +112,7 @@ Açık soru bulunmamaktadır. 7 tespitin tamamı net ve deterministik olarak kap
 ```
 
 ### 📌 Faz 0: Onay Sonrası Mühürleme (`docs/plans/`, `HANDOFF.md` §3 & Sprint Açılışı)
-1. **[Adım 1 - Planı `docs/plans/` Altına Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan C:\Users\Mustafa\.gemini\antigravity-cli\brain\a275e51e-96d6-4a12-9152-81ccfdb54866\implementation_plan.md --slug workflow-sibling-prelaunch-caveman` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/plan_workflow_sibling_prelaunch_caveman_<YYYYMMDD_HHMMSS>.md`
+1. **[Adım 1 - Planı `docs/plans/` Altına Arşivle]:** `python .agent/skills/musgoku/scripts/archive_plan.py --plan <ARTIFACT_DIR>/implementation_plan.md --slug workflow-sibling-prelaunch-caveman` -> **Beklenen Çıktı:** `[ARCHIVED] docs/plans/plan_workflow_sibling_prelaunch_caveman_<YYYYMMDD_HHMMSS>.md`
 2. **[Adım 2 - `HANDOFF.md` §3 Canlı Panosuna İşle]:** `GSW-ARCH-001..005` görev kimliklerini ve arşivlenen plan referansını `HANDOFF.md` §3 tablosuna kaydet -> **Beklenen Çıktı:** `python .agent/skills/musgoku/scripts/check_handoff.py` `0 hata, 0 W3 uyarısı` döner.
 
 ### 🔴 Faz 1: Dikiş Noktası & Kırmızı Test (Red Loop)

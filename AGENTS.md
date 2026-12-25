@@ -2,19 +2,16 @@
 
 Bu dosya, bu repoda çalışan AI kod geliştirme ajanları (Antigravity, Claude Code, Cursor, Windsurf) için bağlayıcıdır.
 
-## 1. MD Dosyalarını Yazma ve Okuma Anayasası (Kesin Kural)
-⛔ **YAZAR AMA OKUMAZ (Büyük Hafıza Logları & Görev Panoları):** AI kod ajanı projede gerekli markdown dosyalarını (`knowledge-base.md`, `HANDOFF.md`, `KANBAN.md` vb.) oluşturur ve günceller (yazar), ancak durum/görev/hata geçmişi sorularında bu dosyaları dosya sisteminden ham olarak okumaz!
-💡 **Tek Otorite (MCP-First):** `PROJECT_BRIEF.md`, `HANDOFF.md` ve `KANBAN.md` içindeki canlı durum ile **Kesin Başlangıç Sırası** kararı oturum başlangıcında ve görev sorularında **yalnızca `second-brain-vault` MCP** üzerinden alınır (yerel okuma yalnız MCP erişilemezse açık hata beyanıyla fallback'tir).
+## 1. MD Dosyalarını Yazma ve Okuma Anayasası (Ekip-Dostu MCP-First)
+- **MCP Aktifken:** AI kod ajanı gerekli markdown dosyalarını (`knowledge-base.md`, `HANDOFF.md`, `KANBAN.md` vb.) günceller (yazar), ancak durum/görev/hata geçmişi sorularında bu dosyaları ham olarak okumaz.
+- **Birincil (Tanımlıysa):** `PROJECT_BRIEF.md`, `HANDOFF.md` ve `KANBAN.md` içindeki canlı durum ile **Kesin Başlangıç Sırası** ortamda `second-brain-vault` MCP tanımlı ve erişilebilirse MCP üzerinden alınır.
+- **Fallback (MCP Kurulu Değilse / Erişilemezse):** Ortamda lokal second-brain yoksa (ör. ekip arkadaşının Claude Code ortamı) lokal vault veya kullanıcı dizini yolu aramadan/yazdırmadan tek satır not düş (*"second-brain-vault MCP erişilemedi/kurulu değil; yerel HANDOFF.md / KANBAN.md okundu"*) ve doğrudan repo kökündeki `HANDOFF.md` / `KANBAN.md` dosyalarından devam et. Görev listelemede varsa sahip etiketine (`@kullanici` / `@ekip`) göre filtrele.
 
-🔍 **Bilgi Edinme ve Okuma Hiyerarşisi (Kesin Kural):**
-1. **Birincil Öncelik (Second Brain MCP):** Bilgi, mimari karar, kullanıcı profili veya proje bağlamını öğrenmek istediğinizde kesinlikle **`second-brain-vault`** MCP sunucusunu kullanın (`ask_decision`, `get_brief`, `get_project_state`, `search` vb.).
-2. **Yedek Okuma (Fallback - MyFileSystem MCP):** Eğer `second-brain-vault` MCP sunucusu yanıt vermiyorsa veya ulaşılamıyorsa, dosya okuma işlemini **`myFilesystem`** MCP sunucusu (`read_file`, `read_text_file`) aracılığıyla yapın.
-3. **Doğrudan Ham Dosya Okuma Yasağı:** Gerekmedikçe veya MCP'ler devredeyken yerel md dosyalarını doğrudan context'e ham olarak yüklemek yasaktır.
+🔍 **Bilgi Edinme ve Okuma Hiyerarşisi:**
+1. **Birincil Öncelik (Tanımlıysa Second Brain MCP):** **`second-brain-vault`** (`ask_decision`, `get_brief`, `get_project_state`, `search`).
+2. **Yedek Okuma (Fallback):** MCP erişilemezse/kurulu değilse **`myFilesystem`** (tanımlıysa) veya doğrudan repo kökündeki `HANDOFF.md` / `KANBAN.md`.
 
-## 2. Vault Erişimi ve Değişiklik Kuralları
-Bu projede `.mcp.json` aracılığıyla **`second-brain-vault`** ve **`myFilesystem`** MCP sunucuları aktiftir:
-- `ask_decision("konu")` &rarr; Global ve mimari kararları sorgulayın.
-- `get_brief()` &rarr; Kullanıcı profilini ve anayasal kuralları öğrenin.
-- `get_project_state("skillSetWorks")` &rarr; Vault'taki proje durumunu görün.
-
-⛔ **Kural:** Vault dosyalarına asla doğrudan yazmayın. Tüm hata ve kararları bu reponun `knowledge-base.md` dosyasına işleyin.
+## 2. Kişisel Konfigürasyon & Vault Kuralı
+- `.mcp.json` ve `DEV_BRIEF.md` kişiye özeldir ve `.gitignore` ile repo dışında tutulur (Claude Code kökteki `.mcp.json` dosyasını otomatik okur). Paylaşılan şablon: `.mcp.json.example`.
+- Aktif MCP ortamında `ask_decision("konu")`, `get_brief()`, `get_project_state("skillSetWorks")` kullanılabilir.
+- Vault dosyalarına asla doğrudan yazma. Tüm hata ve kararları bu reponun `knowledge-base.md` dosyasına işle.

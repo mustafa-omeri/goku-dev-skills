@@ -7,6 +7,8 @@ son_gozden_gecirme: 2026-12-15
 kapi:
   - yigin: "Proje Yönetimi / Oturum Devri ve Görev Panosu"
     komut: "python .agent/skills/musgoku/scripts/check_handoff.py"
+  - yigin: "Güvenlik / Lokal Path ve Kişisel MCP Sızıntısı"
+    komut: "python .agent/skills/musgoku/scripts/check_no_local_paths.py"
 ---
 
 # Oturum Köprüsü (HANDOFF)
@@ -15,11 +17,12 @@ kapi:
 
 ## Konum & Tek Kaynak
 - `HANDOFF.md` yalnız repo kökünde yaşar; alt klasöre kopyalanmaz. `TASK.md`, `ACTIVE_TASK.md`, `TODO.md`, `TASKS.md` açılmaz.
+- **Kişisel MCP İzolasyonu:** `.mcp.json` ve `DEV_BRIEF.md` kişiye özeldir ve `.gitignore` ile repo dışında tutulur (Claude Code kökteki `.mcp.json` dosyasını oturum başında otomatik okur). Ekip paylaşımı için yalnız placeholder içeren `.mcp.json.example` commit edilir.
 - **Worktree Koruması:** Geçici `git worktree` içinde çalışılırken (`--git-dir != --git-common-dir`), `HANDOFF.md` / `knowledge-base.md` çıktıları silinebilir worktree yerine `--git-common-dir` ana depo köküne yazılır.
 
-## Akış (MCP-First)
-1. **Birincil Otorite:** Oturum başında ve *"nerede kaldık / açık işler"* sorularında `second-brain-vault` MCP (`bootstrap`, `get_project_state(depth="full")`) çağrılır.
-2. **Fallback (Yalnız MCP Erişilemezse):** Açık hata beyanıyla yerel `HANDOFF.md` okunur (*"second-brain-vault MCP erişilemediği için yerel HANDOFF.md okundu"*). MCP çalışırken yerel hafıza/görev dosyaları ham okunmaz — yalnız yazılır.
+## Akış (Ekip-Dostu MCP-First)
+1. **Birincil Otorite (Tanımlıysa):** Oturum başında ve *"nerede kaldık / açık işler"* sorularında ortamda kurulu ve erişilebilirse `second-brain-vault` MCP (`bootstrap`, `get_project_state(depth="full")`) çağrılır.
+2. **Fallback (MCP Kurulu Değilse / Erişilemezse):** Ortamda lokal second-brain kurulu değilse (ör. ekip arkadaşının Claude Code ortamı) bunu hata gibi büyütme; lokal vault veya kullanıcı dizini yolu aramadan/yazdırmadan tek satır not düş (*"second-brain-vault MCP erişilemedi/kurulu değil; yerel HANDOFF.md / KANBAN.md okundu"*) ve doğrudan repo kökündeki `HANDOFF.md` / `KANBAN.md` üzerinden devam et. *"Bana atanan / sıradaki işleri listele"* isteklerinde varsa sahip etiketine (`@kullanici` / `@ekip`) göre filtrele. MCP aktifken yerel hafıza/görev dosyaları ham okunmaz — yalnız yazılır.
 3. **Dosya Yoksa Yeniden Kur:** `git log`, `git status` ve testlerden durumu çıkarıp eksiksiz `HANDOFF.md` yaz.
 4. **Güncelleme:** Her iş bittiğinde `knowledge-base.md` (append), `HANDOFF.md` (§0 tuzaklar, §1 yapılanlar, §2 gerçek kanıt metrikleri, §3 açık işler `[DOM]-[TIP]-[NO]`, §4 kararlar) ve gerekirse `PROJECT_BRIEF.md` güncellenir. Tamamlanan iş `§3 Sıradaki` bölümünde bırakılmaz; 5 katman eksikse `YARIM` olarak işaretlenir.
 5. **Plan Mühürleme & Kardeş Repo:** Onaylı plan `archive_plan.py` ile `docs/plans/` altına arşivlenir, maddeler `HANDOFF.md` §3'e işlenir; kardeş repo etkileniyorsa `sync_sibling_handoff.py` çalıştırılır (farklı dizindeyse koda dokunmadan kullanıcıya sorulur).

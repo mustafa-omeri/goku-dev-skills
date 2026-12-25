@@ -54,6 +54,11 @@ REMEDIATION_HINTS: Dict[str, Dict[str, str]] = {
         "target_skill": "auto-heal",
         "remediation_hint": "HANDOFF.md §1/§2/§3 panosunu ve varsa docs/KULLANICI_TEST_REHBERI.md dosyasını mevcut değişiklikle senkronize et.",
     },
+    "Lokal Path & Kişisel MCP Sızıntı Kalkanı": {
+        "root_cause_category": "SECURITY_PRIVACY",
+        "target_skill": "musgoku",
+        "remediation_hint": ".mcp.json ve DEV_BRIEF.md dosyalarını .gitignore'a al (git rm --cached), mutlak kullanıcı/vault yollarını <ARTIFACT_DIR> / <VAULT_ROOT> placeholder'ı ile temizle.",
+    },
     "Canlı Proje Mimarisi (PROJECT_BRIEF.md)": {
         "root_cause_category": "DOC_SYNC",
         "target_skill": "auto-heal",
@@ -448,6 +453,7 @@ def _run_tsc_gate(root: Path, scope: Dict[str, Any]) -> Dict[str, Any]:
 FAST_PYTHON_GATES = [
     ("Kural Seti & Tablo Senkronu", ".agent/skills/musgoku/scripts/rules_gates.py", ["--strict"]),
     ("Oturum Devri (HANDOFF.md)", ".agent/skills/musgoku/scripts/check_handoff.py", []),
+    ("Lokal Path & Kişisel MCP Sızıntı Kalkanı", ".agent/skills/musgoku/scripts/check_no_local_paths.py", []),
     ("Canlı Proje Mimarisi (PROJECT_BRIEF.md)", ".agent/skills/musgoku/scripts/check_project_brief.py", []),
     ("Veritabanı Migration (DB_MIGRATIONS.md)", ".agent/skills/musgoku/scripts/check_db_migrations.py", []),
     ("API Dokümantasyonu", ".agent/skills/musgoku/scripts/check_api_docs.py", []),

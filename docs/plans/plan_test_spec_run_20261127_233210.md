@@ -89,7 +89,7 @@ Feature: /test-spec-run TestSprite otomatik koşum
 
 1. FEProjectv1 tam yolu nedir ve içinde daha önce TestSprite koşturuldu mu (`testsprite_tests/tmp/config.json` var mı)? Faz 1 Adım 1 için gerçek plan/rapor dosyası lazım.
 2. Kardeş backend `../ocai` endpoint senaryoları da TestSprite **backend** testi olarak koşulsun mu? (Varsayılan: hayır, yalnız frontend; `--type backend` sonra eklenir.)
-3. Plugin kopyası (`C:/Users/Mustafa/.gemini/config/plugins/goku-dev-skills/skills/`) bu değişiklik sonrası `/gs-update` ile mi senkronlansın?
+3. Plugin kopyası (`<USER_HOME>/.gemini/config/plugins/goku-dev-skills/skills/`) bu değişiklik sonrası `/gs-update` ile mi senkronlansın?
 
 ---
 

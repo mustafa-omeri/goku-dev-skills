@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "second-brain-vault": {
+      "command": "node",
+      "args": [
+        "<PATH_TO_SECOND_BRAIN_VAULT_MCP>/dist/index.js"
+      ],
+      "env": {
+        "VAULT_ROOT": "<PATH_TO_VAULT_ROOT>"
+      }
+    },
+    "myFilesystem": {
+      "command": "node",
+      "args": [
+        "<PATH_TO_MYFILESYSTEM_MCP>/dist/index.js"
+      ],
+      "env": {
+        "ALLOWED_DIRS": "<PATH_TO_REPO_ROOT>",
+        "ENABLE_WRITE": "true"
+      }
+    }
+  }
+}

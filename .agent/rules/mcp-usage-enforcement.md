@@ -29,9 +29,9 @@ son_gozden_gecirme: 2026-12-15
 - `knowledge-base.md` veya `HANDOFF.md` dosyasını baştan sona dosya olarak okumak yasaktır (token tasarrufu: ~15.000 → ~1.500).
 - Dosyalar yalnızca oturum sonunda kalıcı kararları yazmak (`knowledge-base.md` append) veya durumu kaydetmek (`HANDOFF.md`) içindir; okunmaz, MCP üzerinden sorgulanır.
 
-### 🛡️ Yedek (Fallback — Yalnızca MCP Erişilemezse)
+### 🛡️ Yedek (Fallback — MCP Kurulu Değilse veya Erişilemezse)
 
-Yalnızca `second-brain-vault` MCP sunucusu erişilemez olduğunda veya hata verdiğinde yerel `HANDOFF.md` okunur. Ajan sessiz düşüş yapamaz, çıktısında *"second-brain-vault MCP erişilemediği için yerel HANDOFF.md okundu"* beyanını vermek zorundadır.
+Ortamda `second-brain-vault` MCP kurulu değilse (ör. ortak geliştirici veya ekip arkadaşının Claude Code ortamı) ya da hata verdiğinde yerel `HANDOFF.md` ve `KANBAN.md` doğrudan okunur. Ajan lokal vault veya kullanıcı dizini yolu aramaz ve yazdırmaz; tek satır *"second-brain-vault MCP erişilemedi/kurulu değil; yerel HANDOFF.md / KANBAN.md okundu"* notu düşerek devam eder. Görev listeleme isteklerinde varsa sahip (`@kullanici` / `@ekip`) etiketine göre filtre uygulanır. Kişisel `.mcp.json` (Claude Code tarafından otomatik okunur) ve `DEV_BRIEF.md` `.gitignore` ile repo dışında tutulur; repoda yalnız placeholder içeren `.mcp.json.example` bulunur.
 
 ---
 
@@ -78,7 +78,7 @@ Tek satır düzeltme · dosya okuma · araç çıktısı yorumlama. Gürültüd�
 
 Kod yazmadan önce kendine sor:
 
-0. Yeni oturum mu / Göreve başlangıç / Durum sorgusu mu → `second-brain-vault` (`bootstrap` + `get_project_state`) **şart**
+0. Yeni oturum mu / Göreve başlangıç / Durum sorgusu mu → tanımlıysa `second-brain-vault` (`bootstrap` + `get_project_state`), kurulu değilse doğrudan `HANDOFF.md` / `KANBAN.md`
 1. Yeni paket mi ekliyorum → `context7` **şart**
 2. API ismi / parametresi mi yazıyorum → şüpheliyim, `context7`'e sor
 3. İki yaklaşım arasında mı seçim yapıyorum → `sequential-thinking` **şart**
