@@ -29,7 +29,7 @@ Planlanmadan doğrudan koda başlanmaz; serbest metinli ad-hoc plan yerine `doc-
 ## Adım 2.2 — Çoklu Araç Plan Modu (`/plan`, `/seal-plan`, `Proceed` — Antigravity IDE, Antigravity CLI, Claude Code, OpenCode)
 - Plan **sohbet çıktısı olarak bırakılmaz**; `.agent/templates/PLAN.template.md` + `FAA AC 121-24C` ile `<artifact-dir>/` veya `.agent/plans/` içine fiziksel `.md` olarak yazılır (`consult_plan` + `verify_plan_completeness`, Vault'a yazılmaz).
 - **Mod A (`/seal-plan`, `"mühürle"`, `"bunları plana dahil et"`, `"todo olarak ekle"`, `"sıraya al"`, `"backlog'a al"`):** Yalnız Faz 0 (`archive_plan.py --seal-handoff` → `docs/plans/`, `HANDOFF.md` §3, `KANBAN.md`); koda dokunulmaz.
-- **Mod B (`Proceed` / `"onaylıyorum"`):** Faz 0 (mühür + gerekirse `sync_sibling_handoff.py`) → Faz 1 (Gherkin + KANBAN) → Faz 2 (Red Loop) → Faz 3 (Green Loop) → Faz 4 (5 katman + Skeleton) → Faz 5 (`run_all_gates.py --self-check` maks 2 tur + belge senkronu + `archive_plan.py --walkthrough`).
+- **Mod B (`Proceed` / `"onaylıyorum"`):** Faz 0 (mühür + gerekirse `sync_sibling_handoff.py`) → Faz 1 (Gherkin + KANBAN) → Faz 2 (Red Loop) → Faz 3 (Green Loop) → Faz 4 (5 katman + Skeleton) → Faz 5 (`run_all_gates.py --self-check` maks 2 tur + belge senkronu + her yürütülen plan için `archive_plan.py --plan <walkthrough.md> --walkthrough --for-plan <arşivli-plan>` → `docs/plans/<plan_stem>_walkthrough.md`).
 
 ## Adım 3 — Geliştir
 1. İlgili skill'leri oku; yeni iş mantığında **TDD Kırmızı → Yeşil** (`seam` testi FAIL → minimal geçiş kodu → PASS) uygula.

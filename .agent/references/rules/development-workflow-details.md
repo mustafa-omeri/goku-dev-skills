@@ -53,7 +53,7 @@
   - **Faz 2 (Red Loop):** Seam testi yazılır ve **FAIL** kanıtlanır.
   - **Faz 3 (Green Loop):** Minimal geçiş kodu yazılır ve **PASS** kanıtlanır.
   - **Faz 4:** 5 katman + tema/skeleton bağlanır.
-  - **Faz 5:** `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` (maks 2 tur iç onarım), PRD/API docs/`HANDOFF.md` güncellemesi, `archive_plan.py --walkthrough` ile mühürleme.
+  - **Faz 5:** `python .agent/skills/musgoku/scripts/run_all_gates.py --self-check` (maks 2 tur iç onarım), PRD/API docs/`HANDOFF.md` güncellemesi ve üretilen `walkthrough.md` dosyasının `python .agent/skills/musgoku/scripts/archive_plan.py --plan <walkthrough.md> --walkthrough --for-plan <arşivli-plan>` ile aynı plan adı + `_walkthrough.md` suffix'iyle (`docs/plans/<plan_stem>_walkthrough.md`) projeye taşınması (varsayılan `move=False` ile kaynak artifact korunur).
 
 
 ---
