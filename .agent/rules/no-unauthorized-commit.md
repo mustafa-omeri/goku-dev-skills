@@ -36,11 +36,16 @@ son_gozden_gecirme: 2026-12-15
    - Yeni semantik tag önerisini (`vX.Y.Z`),
    - Manuel doğrulama test adımlarını
    sunarak kullanıcıyı uzun yanıt yazmaya zorlamadan **numaralı tek-tuş kapanış menüsü** ile onay istemekle **YÜKÜMLÜDÜR** (kullanıcı yalnız rakamı yazarak onay verir):
-   - **`[1]` Önce `/verify-sprint`, yeşilse hemen `/commitx` (commit + tag + push)** *(Önerilen — sprint/görev kapanışı)*
-   - **`[2]` Yalnız `/commitx` (commit + tag + push)**
-   - **`[3]` Yalnız `/verify-sprint` (commit yapma)**
-   - **`[4]` Şimdilik bekle**
-   *(Sprint kapsamı olmayan ufak defect/hotfix işlerinde `[1]` yalnız `/commitx` olarak sadeleştirilebilir.)* Kullanıcıdan açık onay (`1`, `2`, `"evet"`, `"commitx"` vb.) gelmeden komut çalıştırılamaz; ancak bu menü sunulmadan iş tamamlandı sayılamaz.
+   > **`KANBAN.md` / `HANDOFF.md` / `knowledge-base.md` senkronu menü sunulmadan ÖNCE tamamlanır** (ve `[1]`/`[2]` seçildiğinde zaten kapsanır). `"KANBAN.md / HANDOFF.md güncelle + bekle"` gibi `[1]` ile çakışan kafa karıştırıcı ayrı bir seçenek **sunulmaz**.
+   - **Sprinte bağlı iş (1+ sprint maddesi, çok katmanlı özellik veya sprint sonu):**
+     - **`[1]` Önce `/verify-sprint` (ara sprint maddesinde `/verify-last`), yeşilse hemen `/commitx` (commit + tag + push)** *(Önerilen)*
+     - **`[2]` Yalnız `/commitx` (commit + tag + push)**
+     - **`[3]` Yalnız `/verify-sprint` veya `/verify-last` (commit yapma)**
+     - **`[4]` Şimdilik bekle**
+   - **Sprint dışı küçük iş / hotfix / salt `*.md`:**
+     - **`[1]` `/commitx` (commit + tag + push)**
+     - **`[2]` Şimdilik bekle**
+   Kullanıcıdan açık onay (`1`, `2`, `"evet"`, `"commitx"` vb.) gelmeden komut çalıştırılamaz; ancak bu menü sunulmadan iş tamamlandı sayılamaz.
 
 ## 1.1 Doğrudan Kesintisiz Yayınlama İstisnası (`commitx`, `commitle`)
 

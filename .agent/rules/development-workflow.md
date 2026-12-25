@@ -74,7 +74,7 @@ Kapılar `.agent/AGENTS.md` §3'ün kaynağıdır (`rules_gates.py` ile üretili
 
 ## Adım 5–6 — Devir, Bilgi Tabanı & Kullanıcı Onayı
 1. Kalıcı karar/hatayı `knowledge-base.md`'ye, canlı durumu `HANDOFF.md`'ye işle; `### 📝 OTURUM DEVİR & BİLGİ TABANI GÜNCELLEMESİ` bloğunu bas. Tamamlanan işe "Sıradaki İş" başlığı konmaz.
-2. Çalışma ağacı kirliyse `git status`, commit mesajı, semantik tag ve tek-tuş kapanış menüsünü sun.
+2. Çalışma ağacı kirliyse önce `HANDOFF.md`/`KANBAN.md` senkronunu bitir, ardından `git status`, commit mesajı, semantik tag ve tek-tuş kapanış menüsünü sun ([no-unauthorized-commit.md](./no-unauthorized-commit.md) §1.0; ayrı `"HANDOFF güncelle"` seçeneği açma, sprint işlerinde `/verify-sprint` veya `/verify-last` öner).
 3. Açık onay olmadan `git commit`/`tag`/`push` yapma ([no-unauthorized-commit.md](./no-unauthorized-commit.md)). Onay verilince `git-release-workflow` kesintisiz yürütülür.
 
 ## Proje Bazlı Ek Kurallar
