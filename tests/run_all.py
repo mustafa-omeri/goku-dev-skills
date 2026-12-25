@@ -71,6 +71,8 @@ TEST_SCRIPTS = [
     ("Test Independent Verifier", HERE / "test_independent_verifier.py"),
     ("Test Feature Map", HERE / "test_feature_map.py"),
     ("Test Graph Capability Pipeline", HERE / "test_graph_capability_pipeline.py"),
+    ("Test Verify Plan Execution", HERE / "test_verify_plan_execution.py"),
+    ("Test No Local Paths & Sanitize", HERE / "test_no_local_paths_and_sanitize.py"),
 ]
 
 

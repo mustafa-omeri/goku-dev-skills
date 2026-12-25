@@ -82,7 +82,7 @@ NEXT_WORK_HEADING_RE = re.compile(
 ANY_HEADING_RE = re.compile(r"^(#{2,3})\s+\S", re.MULTILINE)
 COMPLETED_ROW_RE = re.compile(r"^\|[^|]*\|[^|]*(?:✅\s*(?:BİTTİ|TAMAMLANDI)|\[x\]\s*BİTTİ)\b", re.IGNORECASE | re.MULTILINE)
 PLAN_TASK_ID_RE = re.compile(
-    r"\b([A-Z0-9]{2,10}-(?:FEAT|TASK|BUG|US|PL|ARCH|PO|UX|QA|GRW|MIG|DB|INFRA|SEC|AUTH|DOCS|OPT|DEL|CI|HYG|REP|DASH|RBAC|FE|BE)-[0-9]{2,4})\b"
+    r"\b([A-Z0-9]{2,10}-(?:FEAT|TASK|BUG|US|PL|PLAN|PRIV|ARCH|PO|UX|QA|GRW|MIG|DB|INFRA|SEC|AUTH|DOCS|OPT|DEL|CI|HYG|REP|DASH|RBAC|FE|BE)-[0-9]{2,4})\b"
 )
 
 

@@ -225,7 +225,7 @@ const SKILLS_MANIFEST = {
   'verify-sprint': {
     category: 'Session Commands / Ensemble',
     desc: 'Meso active sprint verification orchestrator: validates sprint goals, Gherkin acceptance criteria & 5-layer vertical slice.',
-    triggers: '/verify-sprint, verify sprint, [VERIFY-SPRINT], sprinti dogrula, sprint bitti mi, verify active sprint',
+    triggers: '/verify-sprint, /verify-plan, verify sprint, [VERIFY-SPRINT], sprinti dogrula, sprint bitti mi, plani dogrula, verify active sprint, verify plan',
   },
   'feature-architect': {
     category: 'Session Commands / Ensemble',

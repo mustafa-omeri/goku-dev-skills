@@ -263,7 +263,7 @@ python .agent/skills/musgoku/scripts/run_all_gates.py --self-check --json""",
     },
     {
         "command": "/verify-sprint",
-        "aliases": ["/verify-sprint", "verify sprint", "[VERIFY-SPRINT]"],
+        "aliases": ["/verify-sprint", "/verify-plan", "verify sprint", "[VERIFY-SPRINT]"],
         "name": "Mezo: Aktif & Son Sprint Hedefleri Kabul Denetimi",
         "badge": "Mezo Kalite",
         "badge_class": "badge-warning",
@@ -274,10 +274,12 @@ python .agent/skills/musgoku/scripts/run_all_gates.py --self-check --json""",
         "protocol": "1. SPRINT_PLAN & KANBAN Senkronu -> Aktif sprint kart durumları ➜ 2. Gherkin AC Doğrulaması -> Given-When-Then test kanıtı ➜ 3. Kart Başına 5 Katman Matrisi -> Şema/API/UI tam dilim kontrolü ➜ 4. KULLANICI_TEST_REHBERI Kanıtı -> Manuel doğrulama adımları",
         "usage_snippet": """# Sohbette Doğrudan Tetikleme:
 /verify-sprint
+/verify-plan docs/plans/<plan>.md
 /verify-sprint aktif sprint kartlarını ve Gherkin senaryolarını denetle
 
-# Mekanik Sprint Panosu Kapısı:
-python .agent/skills/musgoku/scripts/check_sprint_board.py""",
+# Mekanik Sprint Panosu & Tekil Plan Doğrulama Kapısı:
+python .agent/skills/musgoku/scripts/check_sprint_board.py
+python .agent/skills/musgoku/scripts/verify_plan_execution.py --plan docs/plans/<plan>.md --strict""",
         "emergency": [
             {
                 "symptom": "check_sprint_board.py FAIL (Eksik KANBAN veya SPRINT_PLAN)",
@@ -1683,9 +1685,11 @@ python .agent/skills/musgoku/scripts/check_token_budget.py --enforce
         "features": ["Aktif Sprint Kabul Denetimi", "Gherkin Senaryo Doğrulaması", "Kart Başına 5 Katman", "check_sprint_board.py + --smoke"],
         "detail": "Aktif sprint veya yeni kapanan sprint sınırındaki tüm kartların Gherkin kabul kriterlerini, 5 katmanlı dikey dilimini, docs/KULLANICI_TEST_REHBERI.md adımlarını ve sprint sonu smoke testini doğrular.",
         "sample_prompt": "/verify-sprint: Aktif sprint hedeflerini, kart kabul kriterlerini (Gherkin) ve 5 katman dikey dilim bütünlüğünü denetle.",
-        "config_snippet": """# Mezo Sprint Doğrulama ve Kapı Komutu:
+        "config_snippet": """# Mezo Sprint & Tekil Plan Doğrulama Komutu:
 /verify-sprint
-python .agent/skills/verify-sprint/scripts/sprint_auditor.py --smoke --smoke-mode live"""
+/verify-plan docs/plans/<plan>.md
+python .agent/skills/verify-sprint/scripts/sprint_auditor.py --smoke --smoke-mode live
+python .agent/skills/musgoku/scripts/verify_plan_execution.py --plan docs/plans/<plan>.md --strict"""
     },
     "smoke-test": {
         "status": "Etki & Runtime Smoke",
