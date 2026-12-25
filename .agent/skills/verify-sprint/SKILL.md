@@ -1,6 +1,6 @@
 ---
 name: verify-sprint
-description: Aktif sprint hedeflerini, kabul kriterlerini, plan kanıtlarını ve 5 katmanlı dilimi doğrulayan denetim orkestratörü. Tetikleyiciler: "/verify-sprint", "/verify-plan", "verify sprint", "[VERIFY-SPRINT]", "sprinti doğrula", "sprint bitti mi", "planı doğrula". Tetiklenmez: tüm proje retrospektifi `verify-prd`'ye, son kod değişiklikleri `verify-last`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+description: Aktif sprint hedeflerini, kabul kriterlerini, plan kanıtlarını ve 5 katmanlı dilimi doğrulayan denetim orkestratörü. Tetikleyiciler: "/verify-sprint", "/verify-sprint --plan", "verify sprint", "[VERIFY-SPRINT]", "sprinti doğrula", "sprint bitti mi", "planı doğrula". Tetiklenmez: tüm proje retrospektifi `verify-prd`'ye, son kod değişiklikleri `verify-last`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
 ---
 
 # Verify Sprint (Mezo / Aktif & Son Sprint Denetim Orkestratörü)
@@ -25,7 +25,7 @@ Sprint kabul ve 5 katman bütünlüğü prompt tahminine bırakılmaz; aşağıd
 python .agent/skills/verify-sprint/scripts/sprint_auditor.py
 # Etki-odaklı API & ekran smoke testleriyle birlikte (önerilen sprint kapanışı):
 python .agent/skills/verify-sprint/scripts/sprint_auditor.py --smoke --smoke-mode live --json
-# Tekil plan dokümanı görev aktarımı & kod kanıt doğrulaması (/verify-plan):
+# Tekil plan dokümanı görev aktarımı & kod kanıt doğrulaması (/verify-sprint --plan <dosya>):
 python .agent/skills/musgoku/scripts/verify_plan_execution.py --plan docs/plans/<plan>.md --strict
 ```
 
