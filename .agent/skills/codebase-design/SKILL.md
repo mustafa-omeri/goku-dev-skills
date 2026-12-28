@@ -42,4 +42,4 @@ Bir arayüz tasarlarken kendinize şu soruları sorun:
 2. **Sonuç Döndürün, Yan Etki Üretmeyin (Return results, don't produce side effects).**
 3. **Yüzey Alanını Küçük Tutun (Small surface area):** Daha az metot ve daha az parametre, daha basit test kurgusu demektir.
 
-Ayrıntılı kılavuzlar için [references/DEEPENING.md](references/DEEPENING.md) ve [references/DESIGN-IT-TWICE.md](references/DESIGN-IT-TWICE.md) dosyalarına bakın.
+Ayrıntılı kılavuzlar için [references/DEEPENING.md](references/DEEPENING.md), [references/DESIGN-IT-TWICE.md](references/DESIGN-IT-TWICE.md) ve mimari sınır kapıları / `Intentional Differences` anti-drift desenleri için [references/transferred_mimik_architecture_gates.md](references/transferred_mimik_architecture_gates.md) dosyalarına bakın.

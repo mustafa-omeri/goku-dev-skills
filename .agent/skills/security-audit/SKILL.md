@@ -109,3 +109,4 @@ Do not end the run before one of exactly two terminal states: (a) all Phase 6 ar
 
 ## Hızlı Orkestrasyon & 4 Halkalı Kalkan (`/check-security`)
 - Public form 6 katmanlı kalkan, Halka 1–4 güvenlik karnesi ve `security_checker.py` akışı: [references/check-security-4ring.md](references/check-security-4ring.md).
+- Export/URL redaksiyonu, reddedilen API key yankısı yasağı, sınırda şifre düşürme ve yapısal sınırlama dürüstlük tablosu: [references/transferred_mimik_privacy_redaction.md](references/transferred_mimik_privacy_redaction.md).

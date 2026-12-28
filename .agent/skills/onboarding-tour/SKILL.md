@@ -68,6 +68,8 @@ Yazılım ve dijital ürün tasarımlarında (web siteleri, SaaS platformları, 
 3. **Kırılmayan Hedef Seçiciler (Semantic Selectors):**
    - Kırılgan CSS sınıfları (`.btn-primary`, `div > div:nth-child(3)`) yerine her zaman semantik veri niteliği kullanılmalıdır:
      `data-tour="search-input"`, `data-tour="create-countdown-btn"`.
+   - Dinamik/eski arayüzlerde fallback eşleştirme gerekirse ağırlıklı çok-sinyalli puanlama (`textContent`, `cssSelector`, `ariaLabel`, `dataTestId`, `name`, `placeholder`, `role`, `href` — mevcut sinyaller arasında normalize edilip görünürlük + minimum eşik kontrolüyle) uygulanır.
+   - Sayfaya enjekte edilen özel overlay/beacon kökleri kapalı Shadow DOM ve özel yoksayma özniteliğiyle (`data-*-ignore`) izole edilir; böylece tur arayüzü uygulamanın kendi olay/stil/kayıt tarayıcılarını tetiklemez.
 4. **Mobil ve Küçük Ekran Uyumu (Responsive Ergonomics):**
    - Dar ekranlarda (375px/414px) popover pencerelerinin ekran dışına taşmasını engellemek için `placement: 'auto'` veya `'bottom'` tercih edilmeli, popover genişliği `max-w-[calc(100vw-32px)]` ile sınırlandırılmalıdır.
 5. **Lazy Loading (Kod Bölme):**
