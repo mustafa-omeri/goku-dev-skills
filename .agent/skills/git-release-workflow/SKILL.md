@@ -52,6 +52,7 @@ commit + tag + push yapar ve sonucu raporlar.
 ### 4. Ask User for Commit Approval (CRITICAL MANDATORY STEP)
 
 - **ASLA KULLANICIYA SORMAYIP ONAY ALMADAN COMMIT ATMA!**
+- Menü sunulmadan **önce** tamamlanan işin `HANDOFF.md` / `KANBAN.md` (`Yapıldı`) / `knowledge-base.md` senkronunu bitir; `"<ID>'yi Yapıldı yapıp sonra commitle"` gibi ayrı/çakışan seçenek **sunma** (`/commitx` bu kapanışı zaten kapsar).
 - Değiştirilen dosyaları, önerilen commit mesajını ve **kullanıcının çıktıyı gözüyle nasıl doğrulayacağını (`docs/KULLANICI_TEST_REHBERI.md` adımları)** kullanıcıya göster.
 - Kullanıcıdan açık onay (onaylıyorum / evet / commit yap / commitleyebilirsin / commitx / commitle) almadan `git commit` adımına geçme. "devam et" gibi ifadeler onay **sayılmaz**.
 - ⚡ **PEŞİN YETKİLENDİRME İSTİSNASI (`commitx`, `commitle`):** Kullanıcı doğrudan `commitx` veya `commitle` yazdığında bu adım peşinen onaylanmıştır; ara onay sorulmaz, doğrudan 5, 6 ve 7. adımlar kesintisiz yürütülür ve rapor tek seferde sunulur.

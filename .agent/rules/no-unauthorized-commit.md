@@ -36,7 +36,7 @@ son_gozden_gecirme: 2026-12-15
    - Yeni semantik tag önerisini (`vX.Y.Z`),
    - Manuel doğrulama test adımlarını
    sunarak kullanıcıyı uzun yanıt yazmaya zorlamadan **numaralı tek-tuş kapanış menüsü** ile onay istemekle **YÜKÜMLÜDÜR** (kullanıcı yalnız rakamı yazarak onay verir):
-   > **`KANBAN.md` / `HANDOFF.md` / `knowledge-base.md` senkronu menü sunulmadan ÖNCE tamamlanır** (ve `[1]`/`[2]` seçildiğinde zaten kapsanır). `"KANBAN.md / HANDOFF.md güncelle + bekle"` gibi `[1]` ile çakışan kafa karıştırıcı ayrı bir seçenek **sunulmaz**.
+   > **`KANBAN.md` / `HANDOFF.md` / `knowledge-base.md` senkronu (tamamlanan kartların `Yapıldı` yapılması dahil) menü sunulmadan ÖNCE tamamlanır** (ve `[1]`/`[2]` seçildiğinde zaten kapsanır). `"KANBAN.md / HANDOFF.md güncelle + bekle"` veya `"HANDOFF.md / KANBAN.md içinde <ID>'yi Yapıldı yapıp sonra commitle"` gibi `/commitx` ile çakışan kafa karıştırıcı ayrı bir seçenek **sunulmaz**.
    - **Sprinte bağlı iş (1+ sprint maddesi, çok katmanlı özellik veya sprint sonu):**
      - **`[1]` Önce `/verify-sprint` (ara sprint maddesinde `/verify-last`), yeşilse hemen `/commitx` (commit + tag + push)** *(Önerilen)*
      - **`[2]` Yalnız `/commitx` (commit + tag + push)**
