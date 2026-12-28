@@ -288,6 +288,41 @@ class AssuranceLedgerTests(unittest.TestCase):
             self.assertEqual(merged["severity"], "HIGH")
             self.assertEqual(set(merged["reviewers"]), {"rA", "rB"})
 
+    def test_gate_blocks_missing_kb_lessons_for_fixed_high_classes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reg = _make_mini_project(root)
+            al.init_ledger(root, registry_path=reg)
+            p = al.plan_work(root, registry_path=reg)
+            cells = [{"surface": c["surface"], "item": c["item"], "result": "clean"} for c in p["to_review"]]
+            f_high = {
+                "class": "ssrf/literal-ip",
+                "item": "L3.03",
+                "severity": "HIGH",
+                "location": "src/pay.ts:1",
+                "summary": "SSRF bypass",
+            }
+            al.ingest_findings(root, [f_high], reviewer="r1", cells=cells, registry_path=reg)
+            fp = al.load_ledger(root / al.DEFAULT_LEDGER_REL)["findings"][0]["fp"]
+            al.resolve_finding(root, fp, lock_type="test", lock_ref="tests/pay.spec.ts::ssrf", variants=1)
+
+            ledger = al.load_ledger(root / al.DEFAULT_LEDGER_REL)
+            ledger["runtime_evidence"] = {"status": "PASS", "ref": "smoke:ok"}
+            al.save_ledger(root / al.DEFAULT_LEDGER_REL, ledger)
+            al.record_sweep(root, reviewed=0, cached=2, new_findings=0, changed_files=0, n1=2, n2=2, overlap=2)
+
+            # Without ## [ASSURE-CLASS] lesson, gate MUST block with MISSING_KB_LESSONS
+            g_fail = al.evaluate_gate(root, registry_path=reg)
+            self.assertFalse(g_fail["passed"])
+            self.assertEqual(g_fail["missing_kb_lesson_classes"], ["ssrf/literal-ip"])
+            self.assertTrue(any("MISSING_KB_LESSONS" in b for b in g_fail["blockers"]))
+
+            # After recording class lesson, gate MUST pass
+            al.record_lesson(root, fp, root_cause="Missing literal IP check")
+            g_ok = al.evaluate_gate(root, registry_path=reg)
+            self.assertTrue(g_ok["passed"], f"Unexpected blockers: {g_ok['blockers']}")
+            self.assertEqual(g_ok["missing_kb_lesson_classes"], [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

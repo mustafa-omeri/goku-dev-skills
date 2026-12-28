@@ -171,7 +171,7 @@ Referans: [references/lens-registry.md](references/lens-registry.md) (L1–L7 ma
 2. Hücre kümesi başına temiz bağlamlı alt ajan (verilmeyen: üretici özeti); Tier-1 akışlarda iki bağımsız gözden geçiren (Chapman tahmini için).
 3. Her bulgu için en az 2 satır dosyada doğrulanır → `assurance_ledger.py ingest` (kırpmasız JSON, parmak izi tekilleştirme).
 4. Onarım dilimleri: `resolve --lock-type test|gate --lock-ref ... --variants N` + aynı sınıfı tüm kodda tara + `lesson` (`knowledge-base.md` sınıf başına tek kayıt).
-5. `record-sweep` sonrası `assurance_ledger.py gate --root .` exit 0 olana kadar döngü (kapsama %100, sabit nokta, 0 açık, 0 regresyon, kilitli HIGH+, Tier-1 Chapman < 1, runtime kanıtı) → `/verify-sprint` → kapanış menüsü.
+5. `record-sweep` sonrası `assurance_ledger.py gate --root .` exit 0 olana kadar döngü (kapsama %100, sabit nokta, 0 açık, 0 regresyon, kilitli HIGH+, Tier-1 Chapman < 1, runtime kanıtı, **HIGH+ `FIXED` sınıflar için `MISSING_KB_LESSONS` = 0**) → `/verify-sprint` → kapanış menüsü.
    > AI kendi kendine `WAIVED`/`HOLD` yazamaz (`sarif.py` V12); yalnız kullanıcı kararıyla `waive --by <insan>` çalıştırılır.
 
 ## Bağımsız Hibrit Denetim Protokolü

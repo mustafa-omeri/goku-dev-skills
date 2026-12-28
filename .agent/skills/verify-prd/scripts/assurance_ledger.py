@@ -874,7 +874,7 @@ def evaluate_gate(
     ledger_rel: str = DEFAULT_LEDGER_REL,
     registry_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Objective 6-part convergence gate (exit 0 iff all conditions satisfied)."""
+    """Objective 7-part convergence gate (exit 0 iff all conditions satisfied)."""
     path = _ledger_path(root, ledger_rel)
     if not path.is_file():
         return {"status": "FAILED", "passed": False, "blockers": ["LEDGER_MISSING"], "summary": "Defter yok."}
@@ -936,6 +936,23 @@ def evaluate_gate(
     if not rt_ok:
         blockers.append(f"RUNTIME_EVIDENCE_MISSING ({rt_ref})")
 
+    # 7. KB class lesson coverage for HIGH+ FIXED findings
+    kb_lessons = ledger.get("kb_lessons") if isinstance(ledger.get("kb_lessons"), dict) else {}
+    fixed_high_classes = sorted(
+        {
+            str(f.get("kb_class") or f.get("class") or "").strip()
+            for f in ledger.get("findings", [])
+            if f.get("status") == "FIXED"
+            and str(f.get("severity") or "").upper() in {"CRITICAL", "HIGH"}
+        }
+        - {""}
+    )
+    missing_kb_lesson_classes = [cls for cls in fixed_high_classes if cls not in kb_lessons]
+    if missing_kb_lesson_classes:
+        preview = ", ".join(missing_kb_lesson_classes[:5])
+        suffix = f" +{len(missing_kb_lesson_classes) - 5}" if len(missing_kb_lesson_classes) > 5 else ""
+        blockers.append(f"MISSING_KB_LESSONS ({len(missing_kb_lesson_classes)} HIGH+ sınıf eksik: {preview}{suffix})")
+
     passed = len(blockers) == 0
     return {
         "status": "PASSED" if passed else "FAILED",
@@ -944,6 +961,7 @@ def evaluate_gate(
         "open_count": counts["OPEN"],
         "regressed_count": counts["REGRESSED"],
         "unlocked_high_count": diff["unlocked_high_count"],
+        "missing_kb_lesson_classes": missing_kb_lesson_classes,
         "fixed_point": fixed_point,
         "chapman_remaining_high": chapman_rem,
         "runtime_evidence": {"ok": rt_ok, "ref": rt_ref},
