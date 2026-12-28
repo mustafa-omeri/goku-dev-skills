@@ -98,6 +98,59 @@ def run_tests():
         check("baslik sayisi yine 1", len(HEAD.findall(second)) == 1)
 
     print()
+    print("=== TEST 5: verify_agents_parity() global parite ve bayat kok uyarisi ===")
+    with tempfile.TemporaryDirectory() as tmp:
+        proj = Path(tmp)
+        target = proj / ".agent"
+        target.mkdir()
+        src_text = (SRC / "AGENTS.md").read_text(encoding="utf-8")
+        src_global, _ = delivery.split_agents_sections(src_text)
+        (target / "AGENTS.md").write_text(src_global + delivery.PLACEHOLDER_BLOCK, encoding="utf-8")
+
+        # 5a. Temiz durum (kok AGENTS.md yok)
+        errs, warns = delivery.verify_agents_parity(SRC, proj)
+        check("temiz projede hata yok", errs == [], str(errs))
+        check("temiz projede uyari yok", warns == [], str(warns))
+
+        # 5b. Proje-ozel kok AGENTS.md -> uyari uretmemeli
+        (proj / "AGENTS.md").write_text("# Ornek Proje — ajan giriş kapısı\n", encoding="utf-8")
+        errs, warns = delivery.verify_agents_parity(SRC, proj)
+        check("proje-ozel kok AGENTS.md uyari uretmez", errs == [] and warns == [], f"{errs} / {warns}")
+
+        # 5c. Guncel kok Global kopyasi (.agent/ link + etiket on-ekiyle) -> uyari uretmemeli
+        synced_root = (
+            (src_global + delivery.PLACEHOLDER_BLOCK)
+            .replace("](rules/", "](.agent/rules/")
+            .replace("](skills/", "](.agent/skills/")
+            .replace("](templates/", "](.agent/templates/")
+            .replace("[`rules/", "[`.agent/rules/")
+            .replace("[`skills/", "[`.agent/skills/")
+            .replace("[`templates/", "[`.agent/templates/")
+        )
+        (proj / "AGENTS.md").write_text(synced_root, encoding="utf-8")
+        errs, warns = delivery.verify_agents_parity(SRC, proj)
+        check("guncel kok Global kopyasi temiz", errs == [] and warns == [], f"{errs} / {warns}")
+
+        # 5d. Bayat kok Global kopyasi -> uyari vermeli, hata degil
+        (proj / "AGENTS.md").write_text(
+            "# AGENTS.md — Global Ajan Sözleşmesi\n\neski metin\n\n" + delivery.PLACEHOLDER_BLOCK,
+            encoding="utf-8",
+        )
+        errs, warns = delivery.verify_agents_parity(SRC, proj)
+        check("bayat kok Global kopyasi hata degil", errs == [], str(errs))
+        check("bayat kok Global kopyasi uyari uretir", len(warns) == 1, str(warns))
+
+        # 5e. .agent/AGENTS.md global bolum sapmasi -> hata vermeli
+        (target / "AGENTS.md").write_text("# Bozulmus\n\n" + delivery.PLACEHOLDER_BLOCK, encoding="utf-8")
+        errs, _ = delivery.verify_agents_parity(SRC, proj)
+        check("global bolum sapmasi hata verir", any("global bolumu" in e for e in errs), str(errs))
+
+        # 5f. .agent/AGENTS.md proje bloguna skillSetWorks sizintisi -> hata vermeli
+        (target / "AGENTS.md").write_text(src_text, encoding="utf-8")
+        errs, _ = delivery.verify_agents_parity(SRC, proj)
+        check("skillSetWorks sizintisi hata verir", any("sizmis" in e for e in errs), str(errs))
+
+    print()
     print("=" * 58)
     if failures:
         print(f"SONUC: {len(failures)} BASARISIZ -> {failures}")

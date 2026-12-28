@@ -391,11 +391,71 @@ def verify_root_files(config: dict, source: Path, project: Path) -> list[str]:
     return problems
 
 
+GLOBAL_AGENTS_MARKER = "# AGENTS.md — Global Ajan Sözleşmesi"
+
+
+def split_agents_sections(text: str) -> tuple[str, str]:
+    """AGENTS.md metnini global bolum ve proje blogu olarak ayirir (CRLF/LF normalize)."""
+    normalized = text.replace("\r\n", "\n")
+    index = find_project_block(normalized)
+    if index == -1:
+        return normalized, ""
+    return normalized[:index], normalized[index:]
+
+
+def normalize_root_agents_links(text: str) -> str:
+    """Kok AGENTS.md'deki `.agent/` on-ekli goreli baglantilari kaynak bicimine indirger."""
+    return re.sub(
+        r"(\[`?)(?:\.agent/)+((?:rules|skills|templates)/)",
+        r"\1\2",
+        text,
+    ).replace("](.agent/", "](")
+
+
+def verify_agents_parity(source: Path, project: Path) -> tuple[list[str], list[str]]:
+    """`.agent/AGENTS.md` global paritesi (hata) ve kok `AGENTS.md` bayatlik kontrolu (uyari).
+
+    Kok `AGENTS.md` ASLA degistirilmez; yalnizca `Global Ajan Sözleşmesi` kopyasi ise
+    (proje-ozel giris dosyasi degilse) bayatlik uyarisi dondurur.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    src_agents = source / "AGENTS.md"
+    if not src_agents.is_file():
+        return errors, warnings
+    src_global, _ = split_agents_sections(src_agents.read_text(encoding="utf-8", errors="replace"))
+
+    dst_agents = project / ".agent" / "AGENTS.md"
+    if not dst_agents.is_file():
+        errors.append("AGENTS.md eksik (.agent/AGENTS.md)")
+    else:
+        dst_global, dst_block = split_agents_sections(
+            dst_agents.read_text(encoding="utf-8", errors="replace")
+        )
+        if dst_global != src_global:
+            errors.append("AGENTS.md global bolumu kaynakla farkli (yeniden dagitim gerekli)")
+        if "Depo ne yapar, ne yapmaz" in dst_block and project.resolve() != HERE.resolve():
+            errors.append("AGENTS.md proje bloguna skillSetWorks ozel kurali sizmis")
+
+    root_agents = project / "AGENTS.md"
+    if root_agents.is_file():
+        root_text = root_agents.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        if GLOBAL_AGENTS_MARKER in root_text:
+            root_global, _ = split_agents_sections(root_text)
+            if normalize_root_agents_links(root_global) != src_global:
+                warnings.append(
+                    "kok AGENTS.md bayat Global Ajan Sözleşmesi kopyasi — "
+                    ".agent/AGENTS.md ile esitle veya proje giris dosyasina cevir"
+                )
+    return errors, warnings
+
+
 def verify(project: dict, source: Path, config: dict) -> bool:
     """Dagitim butunlugunu kanitla: hedef agac kaynakla dosya dosya ayni mi?
 
-    `AGENTS.md` haric tutulur — her projede proje-ozel `Proje Bazlı Ek Kurallar`
-    blogu farklidir ve o farklilik beklenir.
+    `.agent/AGENTS.md` icin yalniz global bolum kaynakla karsilastirilir;
+    proje-ozel `Proje Bazlı Ek Kurallar` blogu korunur.
     """
     name = project["name"]
     target = Path(project["path"]) / ".agent"
@@ -407,7 +467,7 @@ def verify(project: dict, source: Path, config: dict) -> bool:
     t0 = time.monotonic()
     print(colour(f"── {name} (SHA-256 doğrulanıyor...)", BOLD), flush=True)
     src, dst = tree_index(source), tree_index(target)
-    # AGENTS.md her projede farklıdır
+    # AGENTS.md global bolumu asagida verify_agents_parity ile ayrica dogrulanir
     src.pop("AGENTS.md", None)
     dst.pop("AGENTS.md", None)
 
@@ -416,6 +476,8 @@ def verify(project: dict, source: Path, config: dict) -> bool:
     extra = sorted(set(dst) - set(src) - preserved)
     differing = sorted(k for k in set(src) & set(dst) if src[k] != dst[k])
     root_problems = verify_root_files(config, source, Path(project["path"]))
+    agents_errors, agents_warnings = verify_agents_parity(source, Path(project["path"]))
+    root_problems.extend(agents_errors)
     elapsed = time.monotonic() - t0
 
     print(f"   kaynak {len(src)} dosya · hedef {len(dst)} dosya · {elapsed:.1f}s", flush=True)
@@ -439,9 +501,14 @@ def verify(project: dict, source: Path, config: dict) -> bool:
             print(colour(f"       ~ {item}", RED))
     for problem in root_problems:
         print(colour(f"   ✗ {problem}", RED))
+    for warning in agents_warnings:
+        print(colour(f"   ! {warning}", YELLOW))
     if not (missing or differing or root_problems):
-        print(colour("   ✓ TAM — kaynakla byte-byte aynı "
-                     "(.agent/ + yönetilen kök dosyalar)", GREEN))
+        label = ("   ✓ TAM — kaynakla byte-byte aynı "
+                 "(.agent/ + yönetilen kök dosyalar)")
+        if agents_warnings:
+            label += f" ({len(agents_warnings)} uyari)"
+        print(colour(label, GREEN))
         return True
     return False
 
