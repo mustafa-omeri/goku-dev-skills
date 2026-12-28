@@ -52,6 +52,14 @@ Sprint kapsamındaki her özellik için 5 katmanı doğrula (ayrıca `sprint_aud
 - TestSprite kredisi/limiti uygunsa delta paketi koşturulabilir; **kota limiti/Paused durumunda otomatik olarak Seçenek B yerel canlı E2E (HTTP API probe + Playwright / `chrome-devtools-mcp` UI smoke) zorunlu çalıştırılır**.
 - Tespit edilen `API_SMOKE_500`, `UI_CONSOLE_ERROR`, `UI_BLANK_SCREEN` veya `BROKEN_DATA_PIPELINE` bulguları Aşama 5 otonom cerrahi onarım döngüsüne aktarılır.
 
+### 2.6. Sprint İki Eksenli Kod İnceleme (`code-review` — Standartlar + Şartname)
+- Sprint diff'i üzerinde deterministik ön-triaj çalıştırılır:
+  ```powershell
+  git diff <sprint-base>...HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats
+  ```
+- Yalnız `.agent/` veya `*.md` değiştiyse atlanır (`SKIPPED`); kod değiştiyse [`code-review/SKILL.md`](../code-review/SKILL.md) iki eksenli paralel alt ajan denetimi (**Standartlar / Fowler smell + sessiz zemin düşürme** vs **Şartname / Gherkin AC & scope creep**) sprint kapanışından önce zorunlu çalıştırılır.
+- `🔴 [blocking]` bulgu veya `coverage_rate < 1.0` varsa kart `Yapıldı`'ya taşınamaz; bulgular Aşama 5 otonom cerrahi onarım döngüsüne aktarılır.
+
 ### 3. Kullanıcı Test Rehberi Adımları
 - `docs/KULLANICI_TEST_REHBERI.md` kontrol edilir: Kart için kullanıcının tarayıcıda gözüyle doğrulayabileceği adımlar yazılmış mı?
 - Kullanıcı test adımı sunulmadan kart kapatılamaz.
@@ -95,6 +103,7 @@ Sprint kapsamındaki her özellik için 5 katmanı doğrula (ayrıca `sprint_aud
 
 - **Sprint:** [Sprint Numarası / Hedefi]
 - **Kart Durumu:** [X adet Yapıldı, Y adet Bekliyor / Kapatılamayan]
+- **Kod İnceleme (`code-review`):** [Standartlar: ✅/❌ · Şartname: ✅/❌ · coverage_rate · blocking sayısı / kapsam dışı]
 
 #### Kart Bazlı Katman Denetimi
 | Kart ID | İş Başlığı | Gherkin Test | 5 Katman | Kullanıcı Testi | Sonuç |

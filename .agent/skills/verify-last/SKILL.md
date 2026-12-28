@@ -47,6 +47,14 @@ Bu yetenek, anlık geliştirme oturumunda **en son yapılan değişiklikleri**, 
 - Canlı sunucu açıksa HTTP probe + headless browser (`Playwright` veya `pending_mcp_browser_checks` için `chrome-devtools-mcp`) ile runtime hataları (`5xx`, `console.error`, `BROKEN_DATA_PIPELINE`) taranır.
 - TestSprite kredisi tükenmiş/limitli ise `--testsprite-status exhausted` ile otomatik olarak Seçenek B yerel canlı E2E motoru zorunlu koşulur.
 
+### 2.6. İki Eksenli Kod İnceleme (`code-review` — Standartlar + Şartname)
+- Yalnız `.agent/` veya `*.md` değiştiyse (`doc_only`) atlanır (`SKIPPED`).
+- Kod değiştiyse `run_all_gates.py --self-check` zaten deterministik ön-triajı (`diff_triage.py`) koşar; buna ek olarak [`code-review/SKILL.md`](../code-review/SKILL.md) iki eksenli incelemesi uygulanır:
+  * **Standartlar:** Fowler kod kokusu (smell), sessiz zemin düşürme (`@ts-ignore`, `# noqa`, `eslint-disable`, skip/stub), 1-hop dokunulmamış çağrıcı kırılma riski.
+  * **Şartname:** İstenen gereksinimle sapma, eksik kalan kenar durum veya scope creep.
+  * `8+` kod dosyası değiştiyse veya yüksek riskli diff varsa iki paralel temiz-bağlamlı alt ajan (**Standartlar** + **Şartname**) zorunlu açılır; `< 8` kod dosyasında satır içi hızlı iki eksenli tarama yapılır.
+  * `🔴 [blocking]` bulgu varsa Aşama 4 Auto-Heal / `diagnosing-bugs` döngüsüne aktarılır.
+
 ### 3. Hızlı Kullanıcı Test Adımı
 - Kullanıcının tarayıcıda veya konsolda bu son değişikliği 1-2 adımda gözüyle nasıl doğrulayacağını net olarak sun.
 
@@ -70,6 +78,7 @@ Bu yetenek, anlık geliştirme oturumunda **en son yapılan değişiklikleri**, 
   * Tip Kontrolü (`typecheck`): ✅ [0 hata veya Kapsam Dışı]
   * İlgili Testler: ✅ [X passed / 0 failed]
 - **Dokunulan Katmanlar & Senkron:** [DB ↔ DB_MIGRATIONS.md + PROJECT_BRIEF.md, API ↔ docs/APIs, UI ↔ DESIGN.md, Handoff ↔ HANDOFF.md]
+- **Kod İnceleme (`code-review`):** [Standartlar: ✅/❌ · Şartname: ✅/❌ · diff_triage + paralel alt ajan / kapsam dışı]
 - **Otomatik Senkronizasyon (Auto-heal):** [Güncellenen belge eşleşmeleri veya "Tamamı güncel"]
 - **Gözle Doğrulama:**
   👉 `[URL veya Komut]` ➔ `[Beklenen Sonuç]`

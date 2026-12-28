@@ -60,7 +60,7 @@ Detaylı kombinasyon senaryoları, ayrım karar ağacı, triyaj matrisi ve sözl
 | Tetikleyici (TR / EN) | Skill | Yol |
 |---|---|---|
 | `/fix-bug`, hata ayıkla, bug çöz, neden çalışmıyor, kök neden / diagnose bug, root cause | `diagnosing-bugs` | `skills/diagnosing-bugs/SKILL.md` |
-| kod inceleme, smell tara / code review, standards review, spec review | `code-review` | `skills/code-review/SKILL.md` |
+| `/code-review`, kod inceleme, smell tara / code review, standards review, spec review | `code-review` | `skills/code-review/SKILL.md` |
 | `/check-security`, güvenlik denetimi, güvenlik açığı tara, pen test / security audit, vulnerability scan | `security-audit` | `skills/security-audit/SKILL.md` |
 | `/commitx`, commitle, sürüm yayınla, push to remote / commit this, release | `git-release-workflow` | `skills/git-release-workflow/SKILL.md` |
 | dockerfile, docker compose, prod imajı / multi-stage build, containerize | `production-docker-architect` | `skills/production-docker-architect/SKILL.md` |

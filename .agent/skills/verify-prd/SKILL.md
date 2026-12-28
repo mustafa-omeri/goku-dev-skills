@@ -71,6 +71,12 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
 - Arayüzde tıklanınca hiçbir işlem yapmayan ölü butonlar veya sahte linkler.
 - Mount edilmemiş, import edilip kullanılmayan veya yalnızca testlerde render edilen yetim bileşenler (orphan components).
 
+### 3.2. İki Eksenli Kod İnceleme (`code-review` — Standartlar + Şartname)
+- `--include-gates` çalıştırıldığında `run_all_gates.py` içindeki `diff_triage.py` otomatik koşar; ek olarak aktif geliştirme aralığı için `git diff <ref>...HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats` ve [`code-review/SKILL.md`](../code-review/SKILL.md) iki eksenli incelemesi uygulanır:
+  * **Standartlar:** Fowler kod kokusu (smell), sessiz zemin düşürme (`@ts-ignore`, `# noqa`, `eslint-disable`, skip/stub), 1-hop çağıran kırılmaları.
+  * **Şartname:** PRD `FR-*`/`AC-*` kapsamından sapma, eksik kenar durum veya scope creep.
+  * `🔴 [blocking]` bulgular `docs/assurance/ledger.json` defterine kırpmasız kaydedilir ve onarım dilimlerinde (`FIXED` öncesi) yeniden `code-review` ile doğrulanır.
+
 ### 3.5. Açık İş Mutabakatı, Çakışma ve Sığ Madde Kontrolü (Onay Kapılı)
 - **Gerçekte Bitmiş Açık İşler (`backlog_audit.likely_done`):** `HANDOFF.md §3`, `KANBAN.md` ve PRD checklist'inde açık duran ama dosya/endpoint/tablo kanıtı canlı kodda bulunan maddeleri listele. ⛔ **Onay olmadan otomatik `Yapıldı` yapma** (ters Phantom Done riski); kullanıcı onayıyla revize et.
 - **Mükerrer / Çakışan Planlar (`backlog_audit.collisions` & `duplicates`):** `plan_conflict_guard` çıktısındaki `DOUBLE_NEW_COLLISION`, `SHARED_SURFACE_OVERWRITE` ve mükerrer `KANBAN.md` kartlarını birleştirme/sıralama önerisiyle raporla.
@@ -107,6 +113,7 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - **TypeScript Derleme (`tsc`):** [EXIT 0 / Hata Sayısı / Tip Baypasları]
 - **SQL ↔ İstemci API/RPC Tutarlılığı:** [RPC eşleşme sayısı, doğrudan tablo yazımı ihlalleri]
 - **Birim & Entegrasyon Testleri:** [X passed / Y failed]
+- **Kod İnceleme (`code-review`):** [Standartlar: ✅/❌ · Şartname: ✅/❌ · blocking/important/nit · coverage_rate / kapsam dışı]
 
 #### 1. Katman Bütünlüğü Matrisi (Full-Stack Slice Audit)
 | Özellik / Modül (PRD / RFC) | 1. DB / Şema | 2. Backend / RPC | 3. İstemci API | 4. UI & Skeleton | 5. Döngü Kapanışı | Nihai Hüküm |

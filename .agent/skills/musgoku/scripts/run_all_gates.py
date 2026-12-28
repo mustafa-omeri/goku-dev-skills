@@ -846,7 +846,7 @@ def main() -> int:
     if summary.get("doubt_isolation_recommended"):
         print(
             f"[INFO] Değişen kod dosyası sayısı ({summary['scope']['code_file_count']}) >= 8: "
-            "Kapanış öncesi bağımsız code-review / Doubt Isolation önerilir."
+            "Kapanış öncesi bağımsız iki eksenli /code-review (Standartlar + Şartname / Doubt Isolation) zorunlu olarak devreye alınır."
         )
     print(
         f"ÖZET: {summary['passed_count']} geçti · "
