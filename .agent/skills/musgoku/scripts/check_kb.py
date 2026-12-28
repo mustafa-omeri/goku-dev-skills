@@ -7,8 +7,8 @@ Sınıf: OLCULEBILIR
 
 Denetlenen Hata ve Uyarı Kodları:
   E1 - Yeni eklenen knowledge-base.md satırında açık secret/token sızıntısı.
-  W1 - Git çalışma ağacında uygulama/skill kodu değişti ancak knowledge-base.md
-       güncellenmedi (muafiyet: [KB-NO-CHANGE: <gerekçe>]).
+  E2 - Git çalışma ağacında uygulama/kaynak kodu değişti ancak knowledge-base.md
+       güncellenmedi (muafiyet: mevcut HANDOFF.md diff'inde '[KB-NO-CHANGE: <somut gerekçe>]').
   W2 - Yeni eklenen KB kayıt bloğunda Meta: veya Kaynak: etiketi eksik.
   W3 - Yeni eklenen decision/override bloğunda 'Değerlendirilen Alternatifler' boş.
   W4 - Yeni eklenen kayıt başlığı/sınıfı dosyada 2+ kez geçiyor (kurala/skill'e terfi adayı).
@@ -65,8 +65,27 @@ APP_CODE_PREFIXES = (
     "bin/",
     "scripts/",
     "extension/",
-    ".agent/skills/",
 )
+
+SOURCE_REPO_PREFIXES = (
+    ".agent/skills/",
+    ".agent/rules/",
+)
+
+SOURCE_REPO_FILES = (
+    "delivery.py",
+)
+
+EXEMPTION_PLACEHOLDERS = {
+    "",
+    "gerekçe",
+    "gerekce",
+    "reason",
+    "todo",
+    "tbd",
+    "...",
+    "n/a",
+}
 
 SECRET_PATTERNS = (
     re.compile(r"\bsk-(?:live|test|proj)-[A-Za-z0-9_-]{16,}\b"),
@@ -77,7 +96,7 @@ SECRET_PATTERNS = (
     re.compile(r"\bAIza[0-9A-Za-z_-]{25,}\b"),
 )
 
-KB_EXEMPT_RE = re.compile(r"\[KB-NO-CHANGE\s*:[^\]]*\]", re.IGNORECASE)
+KB_EXEMPT_RE = re.compile(r"\[KB-NO-CHANGE\s*:\s*([^\]]+)\]", re.IGNORECASE)
 H2_RE = re.compile(r"^##\s+(.+)$")
 DATE_SUFFIX_RE = re.compile(r"\s*[\(\-—–]\s*\d{4}-\d{2}-\d{2}\s*\)?\s*$")
 META_RE = re.compile(r"(?:^|\*\*|\s)Meta:\s*\**\s*(.+)", re.IGNORECASE)
@@ -188,18 +207,32 @@ def _normalize_title(title: str) -> str:
     return re.sub(r"\s+", " ", cleaned)
 
 
+def _is_skillset_source_repo(root: Path) -> bool:
+    return (root / "delivery.py").is_file() and (root / "delivery.md").is_file()
+
+
+def _is_valid_exemption_reason(raw_reason: str) -> bool:
+    cleaned = raw_reason.strip().strip("<>`\"'").strip().lower()
+    if len(cleaned) < 4 or cleaned in EXEMPTION_PLACEHOLDERS:
+        return False
+    return True
+
+
 def _has_kb_exemption(root: Path) -> bool:
-    for rel in ("HANDOFF.md",):
-        fp = root / rel
-        if fp.is_file():
-            try:
-                if KB_EXEMPT_RE.search(fp.read_text(encoding="utf-8", errors="replace")):
-                    return True
-            except OSError:
-                pass
-    rc, msg = _run_git(root, ["log", "-1", "--pretty=%B"])
-    if rc == 0 and KB_EXEMPT_RE.search(msg):
-        return True
+    """Yalnız mevcut oturumun HANDOFF.md diff satırlarındaki somut muafiyeti kabul eder.
+
+    Tarihi HANDOFF.md satırları ve önceki commit mesajları yeni kirli değişiklikleri
+    susturamaz; placeholder gerekçeler ('gerekçe', '<gerekçe>' vb.) reddedilir.
+    """
+    rc_diff, diff_out = _run_git(root, ["diff", "--unified=0", "HEAD", "--", "HANDOFF.md"])
+    if rc_diff != 0:
+        return False
+    for line in diff_out.splitlines():
+        if not line.startswith("+") or line.startswith("+++"):
+            continue
+        for match in KB_EXEMPT_RE.finditer(line[1:]):
+            if _is_valid_exemption_reason(match.group(1)):
+                return True
     return False
 
 
@@ -233,13 +266,17 @@ def validate_kb(root: Path, ignore_git_diff: bool = False) -> Tuple[List[Tuple[s
     kb_file = root / "knowledge-base.md"
     kb_dirty = "knowledge-base.md" in dirty_files
 
-    changed_code_files = [
-        f for f in dirty_files
-        if f.startswith(APP_CODE_PREFIXES)
-        and not f.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".md", ".html"))
-        and "/tests/" not in f
-        and "/__tests__/" not in f
-    ]
+    is_source_repo = _is_skillset_source_repo(root)
+    changed_code_files: List[str] = []
+    for f in dirty_files:
+        if f.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".html")):
+            continue
+        if "/tests/" in f or "/__tests__/" in f:
+            continue
+        if f.startswith(APP_CODE_PREFIXES) and not f.endswith(".md"):
+            changed_code_files.append(f)
+        elif is_source_repo and (f.startswith(SOURCE_REPO_PREFIXES) or f in SOURCE_REPO_FILES):
+            changed_code_files.append(f)
 
     if changed_code_files and not kb_dirty:
         ignored_but_fresh = False
@@ -253,10 +290,10 @@ def validate_kb(root: Path, ignore_git_diff: bool = False) -> Tuple[List[Tuple[s
                 ignored_but_fresh = False
         if not ignored_but_fresh and not _has_kb_exemption(root):
             sample = ", ".join(changed_code_files[:3])
-            warnings.append((
-                "W1",
-                f"Kaynak/skill kodu değişti ({sample}) ancak knowledge-base.md güncellenmedi "
-                f"(bilinçli muafiyet için HANDOFF.md içine '[KB-NO-CHANGE: gerekçe]' ekleyin).",
+            errors.append((
+                "E2",
+                f"Kaynak/kural kodu değişti ({sample}) ancak knowledge-base.md güncellenmedi "
+                f"(bilinçli minor rötüş için mevcut HANDOFF.md diff'ine '[KB-NO-CHANGE: somut sebep]' ekleyin).",
             ))
 
     added_lines = _get_added_kb_lines(root)

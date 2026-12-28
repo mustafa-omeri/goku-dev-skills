@@ -6,12 +6,12 @@ Kapsam:
   1. Gerçek repo (skillSetWorks) temiz mi? (legacy 3420 satır yanlış pozitif yok)
   2. Kapsam dışı tespiti (boş dizin vs proje dizini)
   3. E1: Yeni eklenen satırda secret/token sızıntısı
-  4. W1: Uygulama/skill kodu değişti, knowledge-base.md güncellenmedi (ve [KB-NO-CHANGE:] muafiyeti)
+  4. E2: Uygulama/kaynak kodu değişti, knowledge-base.md güncellenmedi (ve scoped [KB-NO-CHANGE:] muafiyeti)
   5. W2: Yeni eklenen KB bloğunda Meta:/Kaynak: eksik
   6. W3: Yeni decision/override bloğunda Değerlendirilen Alternatifler boş
   7. W4: Aynı başlık/sınıf 2+ kez tekrarlandı (terfi adayı)
   8. Geriye uyumluluk: eski kayıtlar, ## [ASSURE-CLASS] ve ### QA Beklenti / Bulgu
-  9. --strict CLI exit kodu
+  9. CLI exit kodu ve tüketici/kaynak repo ayrımı
 """
 import subprocess
 import sys
@@ -101,25 +101,30 @@ def test_git_diff_rules():
         kb_file.write_text(legacy_kb, encoding="utf-8")
         _git_init_and_commit(tmp_root)
 
-        # W1: kod değişti, KB değişmedi
+        # E2: kod değişti, KB değişmedi (bloklayıcı hata)
         app_file.write_text("export const ok = false;\n", encoding="utf-8")
         errs, warns = gate.validate_kb(tmp_root)
-        check("W1 tetikleniyor (kod değişti ama KB değişmedi)", "W1" in codes(warns) and not errs)
+        check("E2 tetikleniyor (kod değişti ama KB değişmedi)", "E2" in codes(errs), f"errs={errs}, warns={warns}")
 
-        # --strict W1'i exit 1 yapmalı
-        strict_res = subprocess.run(
-            [sys.executable, str(SCRIPTS / "check_kb.py"), "--root", str(tmp_root), "--strict"],
+        # varsayılan CLI E2 durumunda exit 1 dönmeli (--strict gerektirmeden)
+        cli_res = subprocess.run(
+            [sys.executable, str(SCRIPTS / "check_kb.py"), "--root", str(tmp_root)],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
         )
-        check("--strict W1 durumunda exit 1 döner", strict_res.returncode == 1, f"rc={strict_res.returncode}")
+        check("E2 varsayılan CLI'da exit 1 döner", cli_res.returncode == 1, f"rc={cli_res.returncode}")
 
-        # [KB-NO-CHANGE: ...] muafiyeti W1'i susturmalı
+        # Placeholder [KB-NO-CHANGE: gerekçe] E2'yi susturmamalı
+        (tmp_root / "HANDOFF.md").write_text("# HANDOFF\n[KB-NO-CHANGE: gerekçe]\n", encoding="utf-8")
+        errs_ph, _ = gate.validate_kb(tmp_root)
+        check("placeholder [KB-NO-CHANGE: gerekçe] E2'yi susturmaz", "E2" in codes(errs_ph))
+
+        # Geçerli yeni [KB-NO-CHANGE: typo fix] muafiyeti E2'yi susturmalı
         (tmp_root / "HANDOFF.md").write_text("# HANDOFF\n[KB-NO-CHANGE: typo fix]\n", encoding="utf-8")
-        _, warns_exempt = gate.validate_kb(tmp_root)
-        check("[KB-NO-CHANGE:] muafiyeti W1 uyarısını kaldırır", "W1" not in codes(warns_exempt))
+        errs_exempt, _ = gate.validate_kb(tmp_root)
+        check("[KB-NO-CHANGE: somut sebep] E2 hatasını kaldırır", "E2" not in codes(errs_exempt))
         (tmp_root / "HANDOFF.md").write_text("# HANDOFF\n", encoding="utf-8")
 
         # W2: yeni blokta Meta: ve Kaynak: eksik
@@ -159,8 +164,8 @@ def test_git_diff_rules():
         )
         errs_ok, warns_ok = gate.validate_kb(tmp_root)
         check(
-            "geçerli yeni override kaydı E1/W1/W2/W3 üretmiyor",
-            not errs_ok and not (codes(warns_ok) & {"W1", "W2", "W3"}),
+            "geçerli yeni override kaydı E1/E2/W2/W3 üretmiyor",
+            not (codes(errs_ok) & {"E1", "E2"}) and not (codes(warns_ok) & {"W2", "W3"}),
             f"errs={errs_ok}, warns={warns_ok}",
         )
 
@@ -218,6 +223,60 @@ def test_gitignored_kb_uses_last_block_only():
         )
 
 
+def test_exemption_and_repo_scope():
+    print("=== TEST 5: Tarihi muafiyet zehirlenmesi ve tüketici/kaynak repo ayrımı ===")
+    # 5a. Tarihi HANDOFF.md [KB-NO-CHANGE: ...] yeni kod değişikliğini susturmamalı
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        (tmp_root / "package.json").write_text("{}", encoding="utf-8")
+        (tmp_root / "HANDOFF.md").write_text("# HANDOFF\nÖnceki not: [KB-NO-CHANGE: typo fix]\n", encoding="utf-8")
+        (tmp_root / "knowledge-base.md").write_text("# KB\n", encoding="utf-8")
+        (tmp_root / "src").mkdir()
+        app_file = tmp_root / "src" / "app.ts"
+        app_file.write_text("export const v = 1;\n", encoding="utf-8")
+        _git_init_and_commit(tmp_root)
+
+        app_file.write_text("export const v = 2;\n", encoding="utf-8")
+        errs, _ = gate.validate_kb(tmp_root)
+        check("tarihi [KB-NO-CHANGE:] yeni kod değişikliğini susturmaz", "E2" in codes(errs), str(errs))
+
+    # 5b. Tüketici repoda .agent/skills/ dağıtımı E2 üretmemeli
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        (tmp_root / "package.json").write_text("{}", encoding="utf-8")
+        (tmp_root / "knowledge-base.md").write_text("# KB\n", encoding="utf-8")
+        skill_dir = tmp_root / ".agent" / "skills" / "musgoku" / "scripts"
+        skill_dir.mkdir(parents=True)
+        skill_file = skill_dir / "check_kb.py"
+        skill_file.write_text("# old\n", encoding="utf-8")
+        _git_init_and_commit(tmp_root)
+
+        skill_file.write_text("# new\n", encoding="utf-8")
+        errs, _ = gate.validate_kb(tmp_root)
+        check("tüketici repoda .agent/skills/ değişimi E2 üretmez", "E2" not in codes(errs), str(errs))
+
+    # 5c. Kaynak repoda (delivery.py + delivery.md) .agent/rules/ veya delivery.py E2 üretmeli
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        (tmp_root / "delivery.py").write_text("# old\n", encoding="utf-8")
+        (tmp_root / "delivery.md").write_text("# delivery\n", encoding="utf-8")
+        (tmp_root / "knowledge-base.md").write_text("# KB\n", encoding="utf-8")
+        rules_dir = tmp_root / ".agent" / "rules"
+        rules_dir.mkdir(parents=True)
+        rule_file = rules_dir / "sample.md"
+        rule_file.write_text("# rule v1\n", encoding="utf-8")
+        _git_init_and_commit(tmp_root)
+
+        rule_file.write_text("# rule v2\n", encoding="utf-8")
+        errs_rule, _ = gate.validate_kb(tmp_root)
+        check("kaynak repoda .agent/rules/ değişimi E2 üretir", "E2" in codes(errs_rule), str(errs_rule))
+
+        rule_file.write_text("# rule v1\n", encoding="utf-8")
+        (tmp_root / "delivery.py").write_text("# new\n", encoding="utf-8")
+        errs_del, _ = gate.validate_kb(tmp_root)
+        check("kaynak repoda delivery.py değişimi E2 üretir", "E2" in codes(errs_del), str(errs_del))
+
+
 def main():
     print("=" * 60)
     print("test_check_kb.py Regresyon Test Paketi")
@@ -226,6 +285,7 @@ def main():
     test_scope()
     test_git_diff_rules()
     test_gitignored_kb_uses_last_block_only()
+    test_exemption_and_repo_scope()
 
     print("\n" + "=" * 60)
     if failures:

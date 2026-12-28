@@ -34,7 +34,7 @@ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 - ✅ **Kullanıcı Kararı Kaydı (Onaylı Tercihler):** Kullanıcının doğrudan belirttiği veya ajanın önerisi üzerine kullanıcının onayladığı proje/süreç kararları (kod değişikliği olmasa dahi) `Kaynak: Kullanıcı Onayı` etiketiyle `knowledge-base.md`'ye **append** edilir.
 - ✅ **Öneri/Sıra Sapması (`override`):** Ajanın önerdiğinden farklı sıra, öncelik veya yaklaşım seçildiğinde (`1→2→3` yerine `3→1` vb.) `type=override · source=user` ile kaydedilir.
 - ✅ **Dış Ajan Bulgusu (`external-agent`):** Başka bir AI kod ajanından gelen bulgunun kabul/eleme gerekçesi `source=external-agent` ile kaydedilir.
-- Minor rötüş veya dokümantasyon typo'larında kayıt zorunlu değildir; `check_kb.py` `W1` uyarısını bastırmak için `HANDOFF.md` veya commit mesajına `[KB-NO-CHANGE: gerekçe]` yazılır.
+- Minor rötüş veya dokümantasyon typo'larında kayıt zorunlu değildir; `check_kb.py` **`E2`** hatasını bastırmak için **mevcut oturumun** `HANDOFF.md` diff'ine somut sebepli `[KB-NO-CHANGE: <somut sebep>]` yazılır (eski satırlar ve `gerekçe` placeholder'ı sayılmaz).
 - Aynı hatayı/kararı ikinci kez bulursan **tekrar yazma**; kurala/skill'e terfi öner (`check_kb.py` `W4`).
 - Vault'a hiçbir şey yazma.
 
