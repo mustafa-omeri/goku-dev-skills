@@ -1,8 +1,11 @@
 ---
 name: Knowledge Base and Handoff Management
 description: knowledge-base.md ve HANDOFF.md dosyalarının tek konumunu, içerik formatlarını, nelerin yazılıp nelerin yazılmayacağını ve kullanıcıya raporlama zorunluluğunu tanımlar.
-sinif: TUTUM
-son_gozden_gecirme: 2026-12-15
+sinif: OLCULEBILIR
+son_gozden_gecirme: 2026-12-28
+kapi:
+  - yigin: "Bilgi Tabanı / knowledge-base.md doğrulama"
+    komut: "python .agent/skills/musgoku/scripts/check_kb.py"
 ---
 
 # 📚 Bilgi Tabanı ve Oturum Devri Yönetimi
@@ -27,15 +30,32 @@ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 
 - Baştan sona **OKUMA.** Dosya büyüyebilir; token israfıdır. Aynı konuyu tekrar
   arıyorsan `grep`/`search` ile başlık satırlarına bak.
-- ✅ Her kalıcı hata çözümü ve her kalıcı karar **append** edilir.
+- ✅ Her kalıcı hata çözümü, karar, **öneri/sıra sapması (`override`)** ve **denetim/smoke/güvenlik bulgu onarımı (`finding-fix`)** dosya sonuna **append** edilir (en üste değil).
 - ✅ **Kullanıcı Kararı Kaydı (Onaylı Tercihler):** Kullanıcının doğrudan belirttiği veya ajanın önerisi üzerine kullanıcının onayladığı proje/süreç kararları (kod değişikliği olmasa dahi) `Kaynak: Kullanıcı Onayı` etiketiyle `knowledge-base.md`'ye **append** edilir.
-- Aynı hatayı/kararı ikinci kez bulursan **tekrar yazma**; terfi öner.
+- ✅ **Öneri/Sıra Sapması (`override`):** Ajanın önerdiğinden farklı sıra, öncelik veya yaklaşım seçildiğinde (`1→2→3` yerine `3→1` vb.) `type=override · source=user` ile kaydedilir.
+- ✅ **Dış Ajan Bulgusu (`external-agent`):** Başka bir AI kod ajanından gelen bulgunun kabul/eleme gerekçesi `source=external-agent` ile kaydedilir.
+- Minor rötüş veya dokümantasyon typo'larında kayıt zorunlu değildir; `check_kb.py` `W1` uyarısını bastırmak için `HANDOFF.md` veya commit mesajına `[KB-NO-CHANGE: gerekçe]` yazılır.
+- Aynı hatayı/kararı ikinci kez bulursan **tekrar yazma**; kurala/skill'e terfi öner (`check_kb.py` `W4`).
 - Vault'a hiçbir şey yazma.
 
-### Hata kaydı formatı
+### Zorunlu Mini Metadata Satırı
+
+Her yeni `## <başlık> (YYYY-MM-DD)` kaydının hemen altına şu iki satır eklenir:
+
+```markdown
+- **Meta:** type=<fix|decision|override|finding-fix> · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** <Kullanıcı Onayı | Ajan Analizi | /verify-sprint | /smoke-test | /check-security | Dış AI Ajan>
+```
+
+### 4 Kayıt Tipi Formatı
+
+#### 1) Hata / Onarım kaydı (`type=fix`)
 
 ```markdown
 ## <kısa başlık> (YYYY-MM-DD)
+
+- **Meta:** type=fix · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** <Kullanıcı Bildirimi | Ajan Analizi | ...>
 
 ### Problem
 <Neyi gördün: hata mesajı, ekran davranışı, build çıktısı>
@@ -51,12 +71,13 @@ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 - path/two
 ```
 
-### Karar kaydı formatı
+#### 2) Karar kaydı (`type=decision`)
 
 ```markdown
 ## <karar adı> (YYYY-MM-DD)
 
-- **Kaynak:** Kullanıcı Onayı | Ajan Analizi *(onaylanan kullanıcı/öneri kararlarında zorunlu)*
+- **Meta:** type=decision · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** Kullanıcı Onayı | Ajan Analizi
 
 ### Karar
 <Ne yapıldı, tek cümle>
@@ -69,6 +90,48 @@ Bu iki dosya **repo kökü dışında hiçbir yere yazılmaz.**
 
 ### Files Changed
 - path/one
+```
+
+#### 3) Öneri / Sıra / Yaklaşım Sapması (`type=override`)
+
+```markdown
+## <sapma başlığı> (YYYY-MM-DD)
+
+- **Meta:** type=override · source=user · scope=<project|global> · lock=none
+- **Kaynak:** Kullanıcı Onayı
+
+### Ajan Önerisi
+<Önerilen sıra, mimari veya yaklaşım>
+
+### Kullanıcı Seçimi / Sırası
+<Uygulanan gerçek sıra veya yaklaşım>
+
+### Gerekçe
+<Sonraki oturumda aynı öneriyi tekrarlamamak için temel neden>
+
+### Değerlendirilen Alternatifler
+- <ajanın önerdiği sıra/yaklaşım> — <neden seçilmedi>
+```
+
+#### 4) Denetim / Bulgu Onarımı (`type=finding-fix`)
+
+```markdown
+## <bulgu sınıfı / başlık> (YYYY-MM-DD)
+
+- **Meta:** type=finding-fix · source=<audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** </verify-sprint | /verify-last | /smoke-test | /check-security | /verify-prd | Dış AI Ajan>
+
+### Problem
+<Tespit edilen bulgu, dosya/katman ve etki>
+
+### Root Cause
+<Bulgunun kök nedeni>
+
+### Solution
+<Uygulanan cerrahi onarım ve kalıcı kilit (test/gate)>
+
+### QA Beklenti / Bulgu
+Lock: `<test|gate|none>:<referans>` · Tekrar önleme: `<komut/kural>`
 ```
 
 ### Neler yazılmaz
@@ -108,7 +171,7 @@ Günlük kayıt terfi kanıtını yapay olarak şişirir ve dosyayı gürültüy
 | §2 Sağlık durumu | Kırılgan dosyalar, sahte geçen test riski, dikkat gerektiren noktalar |
 | §3 Buradan devam et | Hemen koşturulacak doğrulama komutları + **numaralı** sıradaki işler |
 | §4 Bu projede düşülen hatalar | Yeni ders/tuzak (yoksa "yeni yok") |
-| §5 Bu projede alınan kararlar | Yeni karar başlığı + `knowledge-base.md` referansı (yoksa "yeni yok") |
+| §4 Bu projede alınan kararlar | Yeni karar başlığı + `knowledge-base.md` referansı (yoksa "yeni yok") |
 | §6 Ortam bilgisi | Port, DB, test hesapları, komutlar — **yalnız gerçekten doğrulanmış** değerler |
 
 ### §3 Sıradaki iş — kuralları

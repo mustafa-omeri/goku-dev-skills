@@ -50,6 +50,7 @@ python .agent/skills/smoke-test/scripts/impact_mapper.py --root . --scope sprint
 2. **Cerrahi Onarım (`fix-bug` / `tdd` / `ui-polish`):** Ajan ara onay sormadan `remediation_skill` alanına göre kırmızı test kurar, hatayı onarır (`500` / `console.error` / `BROKEN_DATA_PIPELINE` / boş ekran).
 3. **Re-Smoke & PASS Kanıtı:** `smoke_runner.py` tekrar koşulur; `0 bulgu (PASSED)` alınana kadar döngü kapatılmaz.
 4. **Test Defteri Senkronu:** `docs/testing/test-spec-state.json` mevcutsa `test_spec_tracker.py record` ile `PASS`/`FAIL` sonuçları mühürlenir.
+5. **KB Çıkış Kapısı:** Onarılan smoke bulgusu (`500`, `console.error`, `BROKEN_DATA_PIPELINE` vb.) sınıf başına tek kayıt olarak `knowledge-base.md` dosyasına `Meta: type=finding-fix · source=audit · scope=project · lock=<test|gate>` ve `Kaynak: /smoke-test` ile append edilir.
 
 ---
 

@@ -18,6 +18,6 @@ python .agent/skills/musgoku/scripts/run_all_gates.py
 - **Kök Neden (Root Cause):** [...]
 - **Cerrahi Çözüm & Değişen Dosyalar:** [...]
 - **Yeşil Döngü & Regresyon Kanıtı (Sonra):** `[Test/Komut]` → `PASS` · `run_all_gates.py` → `[OK]`
-- **Bilgi Tabanı Kaydı:** `knowledge-base.md` ve `HANDOFF.md` güncellendi.
+- **Bilgi Tabanı Kaydı:** `knowledge-base.md` (`Meta: type=fix · source=<user|agent|audit> · scope=project · lock=test` + `Kaynak:`) ve `HANDOFF.md` güncellendi.
 - **Sıradaki İş (Canlı Pano):** [🎯 1. ⏭️ ...]
 ```

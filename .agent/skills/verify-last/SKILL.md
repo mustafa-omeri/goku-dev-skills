@@ -54,6 +54,7 @@ Bu yetenek, anlık geliştirme oturumunda **en son yapılan değişiklikleri**, 
 ⛔ **Kırık Kapıyla Commit İsteme Yasağı:**
 1. **Auto-heal (Otomatik Eşleme Senkronizasyonu):** Saf dokümantasyon senkron eksikliği tespit edildiğinde (DB değişti ama `DB_MIGRATIONS.md` / `PROJECT_BRIEF.md` güncellenmedi, API rotası değişti ama `docs/APIs/` yazılmadı, kod değişti ama `HANDOFF.md` güncellenmedi); ajan ara onay sormadan bu dosyaları otomatik senkronize eder (**Auto-heal**).
 2. **Kod/Test/Smoke Kırıklığı (Otonom Fix Döngüsü):** `run_all_gates.py` derleme/tip/test hatası veya `smoke_runner.py` runtime/kontrat bulgusu (`API_SMOKE_500`, `UI_CONSOLE_ERROR`, `BROKEN_DATA_PIPELINE`) verirse commit onayına KESİNLİKLE gidilemez. Hata ara onay sormadan derhal `fix-bug` (`diagnosing-bugs`) / `tdd` cerrahi onarım akışına sokulur ve tekrar `smoke_runner.py` ile `0 bulgu (PASSED)` doğrulanır.
+3. **KB Çıkış Kapısı:** Onarılan kalıcı bulgular `knowledge-base.md` dosyasına `Meta: type=finding-fix · source=audit · scope=project · lock=<test|gate>` ve `Kaynak: /verify-last` ile append edilir (yalnız belge eşlemesi ise `[KB-NO-CHANGE: gerekçe]`).
 
 ---
 

@@ -811,6 +811,8 @@ def record_lesson(
 
     entry = (
         f"\n\n## [ASSURE-CLASS] {cls} — {_today_iso()}\n"
+        f"- **Meta:** type=finding-fix · source=audit · scope=project · lock={lock_ref.split(':', 1)[0]}\n"
+        f"- **Kaynak:** /verify-prd (`assurance_ledger.py`)\n"
         f"### Problem\n"
         f"{prob_txt} (ledger fp: `{fp}`, varyant: {variants}).\n"
         f"### Root Cause\n"

@@ -10,13 +10,22 @@
 
 ## Kullanım
 
-Her kalıcı hata çözümü ve her kalıcı karar için aşağıdaki iki şablondan
-biri eklenir. Yeni kayıt **en üste** eklenir.
+Her kalıcı hata/onarım, karar, kullanıcı öneri/sıra sapması (`override`) ve denetim/smoke/güvenlik bulgu onarımı (`finding-fix`) için aşağıdaki 4 şablondan uygun olanı eklenir. Yeni kayıt **dosya sonuna append edilir** (en üste değil). Minor rötüşlerde `[KB-NO-CHANGE: gerekçe]` kullanılabilir.
 
-### Hata kaydı
+### Zorunlu mini metadata
+
+```markdown
+- **Meta:** type=<fix|decision|override|finding-fix> · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** <Kullanıcı Onayı | Ajan Analizi | /verify-sprint | /smoke-test | /check-security | Dış AI Ajan>
+```
+
+### 1. Hata / Onarım kaydı (`type=fix`)
 
 ```markdown
 ## <kısa başlık> (YYYY-MM-DD)
+
+- **Meta:** type=fix · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** <Kullanıcı Bildirimi | Ajan Analizi>
 
 ### Problem
 <Neyi gördün: hata mesajı, ekran davranışı, build çıktısı>
@@ -31,10 +40,13 @@ biri eklenir. Yeni kayıt **en üste** eklenir.
 - path/one
 ```
 
-### Karar kaydı
+### 2. Karar kaydı (`type=decision`)
 
 ```markdown
 ## <karar adı> (YYYY-MM-DD)
+
+- **Meta:** type=decision · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** Kullanıcı Onayı | Ajan Analizi
 
 ### Karar
 <Ne yapıldı, tek cümle>
@@ -47,6 +59,48 @@ biri eklenir. Yeni kayıt **en üste** eklenir.
 
 ### Files Changed
 - path/one
+```
+
+### 3. Öneri / Sıra / Yaklaşım Sapması (`type=override`)
+
+```markdown
+## <sapma başlığı> (YYYY-MM-DD)
+
+- **Meta:** type=override · source=user · scope=<project|global> · lock=none
+- **Kaynak:** Kullanıcı Onayı
+
+### Ajan Önerisi
+<Önerilen sıra, mimari veya yaklaşım>
+
+### Kullanıcı Seçimi / Sırası
+<Uygulanan gerçek sıra veya yaklaşım>
+
+### Gerekçe
+<Sonraki oturumda aynı öneriyi tekrarlamamak için temel neden>
+
+### Değerlendirilen Alternatifler
+- <ajanın önerdiği sıra/yaklaşım> — <neden seçilmedi>
+```
+
+### 4. Bulgu Onarımı (`type=finding-fix`)
+
+```markdown
+## <bulgu sınıfı / başlık> (YYYY-MM-DD)
+
+- **Meta:** type=finding-fix · source=<audit|external-agent> · scope=<project|global> · lock=<test|gate|none>
+- **Kaynak:** </verify-sprint | /verify-last | /smoke-test | /check-security | /verify-prd | Dış AI Ajan>
+
+### Problem
+<Tespit edilen bulgu, dosya/katman ve etki>
+
+### Root Cause
+<Bulgunun kök nedeni>
+
+### Solution
+<Cerrahi onarım ve kalıcı kilit (test/gate)>
+
+### QA Beklenti / Bulgu
+Lock: `<test|gate|none>:<referans>` · Tekrar önleme: `<komut/kural>`
 ```
 
 ---

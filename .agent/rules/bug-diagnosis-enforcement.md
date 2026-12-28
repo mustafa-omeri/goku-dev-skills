@@ -81,4 +81,4 @@ Ajan bir hata/defect bildirimini çözdükten sonra süreci *"hata çözüldü"*
    - Kullanıcı test adımlarını
    sunarak kullanıcıdan **açık commit onayı istemekle yükümlüdür**.
 3. **Kalıcı Hafıza Senkronu:**
-   Çözülen hata `knowledge-base.md` dosyasına ve `HANDOFF.md` (§0 Tuzaklar ve §1 Yapılanlar) tablosuna cerrahi olarak işlenir.
+   Çözülen hata `knowledge-base.md` dosyasına (`Meta: type=fix · source=<user|agent|audit|external-agent> · scope=<project|global> · lock=<test|gate|none>` + `Kaynak:`) ve `HANDOFF.md` (§0 Tuzaklar ve §1 Yapılanlar) tablosuna cerrahi olarak işlenir.

@@ -41,3 +41,6 @@ Ortak denetim hunisi (`T0 → T1 → T2`), kanıt şeması ve tek yönlü kapıl
 ### 3. Tara (Literatür Güncelleme)
 - Birincil yol: Hermes Literatür Botu (`.agent/templates/HERMES_LITERATURE_SOUL.template.md`) periyodik olarak yalnız `raw/literatur/` alanına ham özet bırakır; Kütüphaneci + insan onayıyla SecondBrain'e işlenir.
 - Manuel / Çevrimdışı yol: `references/kaynaklar.md` izleme listesini web aracıyla tara; yalnız birincil sayfa kanıt sayılır (ikincil video/sohbet özetleri `dogrulama: bekliyor` kalır). Farkı sun, onayla güncelle; madde üst sınırı 40'tır. Web aracı yoksa tarihi değiştirme.
+
+## KB Çıkış Kapısı
+- Onaylanan sistem/hijyen bulgu onarımları ve mimari seçimler `knowledge-base.md` dosyasına `Meta: type=<finding-fix|decision> · source=<audit|user> · scope=<project|global> · lock=<gate|none>` ve `Kaynak: /denetci` ile append edilir.

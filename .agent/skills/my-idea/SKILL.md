@@ -128,3 +128,6 @@ python .agent/skills/my-idea/scripts/idea_manager.py --top 3
 # Yoksa dosyayı şablondan başlat
 python .agent/skills/my-idea/scripts/idea_manager.py --init
 ```
+
+## KB Çıkış Kapısı
+- `[DROPPED]` / `[DEFERRED]` gerekçeleri ve kullanıcının puan sırasından farklı fikir seçimi `knowledge-base.md` dosyasına `Meta: type=<decision|override> · source=user · scope=project · lock=none` ve `Kaynak: Kullanıcı Onayı` ile append edilir.

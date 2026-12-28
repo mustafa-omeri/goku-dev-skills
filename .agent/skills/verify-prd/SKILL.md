@@ -82,7 +82,7 @@ Tüm özelliklerin şu 5 katmandan eksiksiz geçtiğini doğrula:
 ### 5. Tek-Kaynak Durum Kalıcılığı (Bulgu Defteri + Sınıf Dersi)
 Bulgular dosya şişmesini önlemek için üç yere kopyalanmaz; her bilgi **tek yerde** tutulur:
 1. **`docs/assurance/ledger.json` (Makine SSOT):** Tüm bulgular kırpılmadan parmak iziyle (`assurance_ledger.py ingest`) kaydedilir. Özet rapor en fazla 7 bulgu gösterir; tam liste defterdedir.
-2. **`knowledge-base.md` (Sınıf Dersi):** `assurance_ledger.py lesson` ile **hata sınıfı başına tek** kayıt (`## [ASSURE-CLASS]` + `### Problem` / `### Root Cause` / `### Çözüm` / `### QA Beklenti / Bulgu`). SecondBrain öğrenme motorları bu formatı okur.
+2. **`knowledge-base.md` (Sınıf Dersi):** `assurance_ledger.py lesson` ile **hata sınıfı başına tek** kayıt (`## [ASSURE-CLASS]` + `Meta: type=finding-fix · source=audit` + `Kaynak:` + `### Problem` / `### Root Cause` / `### Çözüm` / `### QA Beklenti / Bulgu`). SecondBrain öğrenme motorları bu formatı okur.
 3. **`PRODUCT.md` & `HANDOFF.md §3` (Özet İşaretçi):** `PRODUCT.md`'de tek satır (`Son denetim: [tarih] · açık N · docs/assurance/ledger.json`), `HANDOFF.md §3`'te WIP limiti (maks 3) korunarak ilk 3 kritik iş + defter bağlantısı. `KANBAN.md`'de katmanı eksik kartlar `Yapılıyor`/`Bekliyor`'a geri çekilir.
 4. **Kapsama Raporu Saklanmaz:** `assurance_ledger.py render` çıktıyı anlık stdout'a basar (mükerrer dosya yazılmaz).
 5. **Dilimli Onarım:** `.agent/rules/skill-trigger-routing.md` §D.1 sırasıyla 3'erli WIP dilimleri halinde onarım yapılır; HIGH+ her `FIXED` kayıt test/kapı kilidi ve varyant taramasıyla kapatılır.

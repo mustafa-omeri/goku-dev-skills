@@ -143,3 +143,4 @@ Karar **`GO`** ise ürün yasal, SEO ve güvenlik açısından onaylanmıştır.
 - Hedef ortam belirlenir (VPS, PaaS, Cloud Container veya Hibrit React+SpringBoot).
 - `docs/deployment/DEPLOYMENT_PLAN.md`, `.env.production.template`, DB migration hook ve Rollback playbook üretilir.
 - **Deployment Bridge (`/prelaunch`) & Mevzuat Güncelleme (`/prelaunch-update`):** [references/prelaunch-bridge-and-update.md](references/prelaunch-bridge-and-update.md).
+- **KB Çıkış Kapısı:** Canlıya çıkışta onarılan `BLOCKER`/`CRITICAL` bulgular `knowledge-base.md` dosyasına `Meta: type=finding-fix · source=audit · scope=project · lock=<test|gate>` ve `Kaynak: /prelaunch` ile append edilir.

@@ -55,6 +55,7 @@ Kapılar `.agent/AGENTS.md` §3'ün kaynağıdır (`rules_gates.py` ile üretili
 | Proje Yönetimi / Oturum Devri ve Görev Panosu | `python .agent/skills/musgoku/scripts/check_handoff.py` | [`handoff-session-continuity.md`](./handoff-session-continuity.md) |
 | Güvenlik / Lokal Path ve Kişisel MCP Sızıntısı | `python .agent/skills/musgoku/scripts/check_no_local_paths.py` | [`handoff-session-continuity.md`](./handoff-session-continuity.md) |
 | Frontend / i18n | `python .agent/skills/i18n-localization/scripts/i18n_checker.py` | [`i18n-enforcement.md`](./i18n-enforcement.md) |
+| Bilgi Tabanı / knowledge-base.md doğrulama | `python .agent/skills/musgoku/scripts/check_kb.py` | [`knowledge-base-management.md`](./knowledge-base-management.md) |
 | TypeScript / React | `npx tsc --noEmit` | [`no-unused-code.md`](./no-unused-code.md) |
 | Java / Spring derleme | `mvn clean test-compile` | [`no-unused-code.md`](./no-unused-code.md) |
 | Java / kullanılmayan kod | `pwsh -NoProfile -File .agent/skills/musgoku/scripts/check-unused.ps1` | [`no-unused-code.md`](./no-unused-code.md) |
@@ -73,7 +74,7 @@ Kapılar `.agent/AGENTS.md` §3'ün kaynağıdır (`rules_gates.py` ile üretili
 - **Dosya boyutu sınırı:** Java 300 LOC · React/TSX 200 satır · `rules_gates.py --strict` → `[OK]`.
 
 ## Adım 5–6 — Devir, Bilgi Tabanı & Kullanıcı Onayı
-1. Kalıcı karar/hatayı `knowledge-base.md`'ye, canlı durumu `HANDOFF.md`'ye işle; `### 📝 OTURUM DEVİR & BİLGİ TABANI GÜNCELLEMESİ` bloğunu bas. Tamamlanan işe "Sıradaki İş" başlığı konmaz.
+1. Kalıcı hata/karar, **öneri/sıra sapması (`override`)** ve denetim/smoke/güvenlik bulgu onarımını (`finding-fix`) `Meta:` + `Kaynak:` satırlarıyla `knowledge-base.md`'ye append et (`check_kb.py`; minor rötüşte `[KB-NO-CHANGE: gerekçe]`), canlı durumu `HANDOFF.md`'ye işle; `### 📝 OTURUM DEVİR & BİLGİ TABANI GÜNCELLEMESİ` bloğunu bas. Tamamlanan işe "Sıradaki İş" başlığı konmaz.
 2. Çalışma ağacı kirliyse önce `HANDOFF.md`/`KANBAN.md` senkronunu bitir, ardından `git status`, commit mesajı, semantik tag ve tek-tuş kapanış menüsünü sun ([no-unauthorized-commit.md](./no-unauthorized-commit.md) §1.0; ayrı `"HANDOFF güncelle"` seçeneği açma, sprint işlerinde `/verify-sprint` veya `/verify-last` öner).
 3. Açık onay olmadan `git commit`/`tag`/`push` yapma ([no-unauthorized-commit.md](./no-unauthorized-commit.md)). Onay verilince `git-release-workflow` kesintisiz yürütülür.
 

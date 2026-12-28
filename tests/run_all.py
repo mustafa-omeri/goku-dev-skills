@@ -34,6 +34,7 @@ TEST_SCRIPTS = [
     ("Test Project Brief", HERE / "test_project_brief.py"),
     ("Test Design Contract", HERE / "test_design_contract.py"),
     ("Test Check Handoff & All Gates", HERE / "test_check_handoff.py"),
+    ("Test Check KB", HERE / "test_check_kb.py"),
     ("Test Project Summary", HERE / "test_project_summary.py"),
     ("Test Feature Architect", HERE / "test_feature_architect.py"),
     ("Test Council Workflow Integration", HERE / "test_council_workflow_integration.py"),

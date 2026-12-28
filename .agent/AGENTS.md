@@ -47,6 +47,7 @@
 | Proje Yönetimi / Oturum Devri ve Görev Panosu | `python .agent/skills/musgoku/scripts/check_handoff.py` | [`handoff-session-continuity.md`](rules/handoff-session-continuity.md) |
 | Güvenlik / Lokal Path ve Kişisel MCP Sızıntısı | `python .agent/skills/musgoku/scripts/check_no_local_paths.py` | [`handoff-session-continuity.md`](rules/handoff-session-continuity.md) |
 | Frontend / i18n | `python .agent/skills/i18n-localization/scripts/i18n_checker.py` | [`i18n-enforcement.md`](rules/i18n-enforcement.md) |
+| Bilgi Tabanı / knowledge-base.md doğrulama | `python .agent/skills/musgoku/scripts/check_kb.py` | [`knowledge-base-management.md`](rules/knowledge-base-management.md) |
 | TypeScript / React | `npx tsc --noEmit` | [`no-unused-code.md`](rules/no-unused-code.md) |
 | Java / Spring derleme | `mvn clean test-compile` | [`no-unused-code.md`](rules/no-unused-code.md) |
 | Java / kullanılmayan kod | `pwsh -NoProfile -File .agent/skills/musgoku/scripts/check-unused.ps1` | [`no-unused-code.md`](rules/no-unused-code.md) |
@@ -71,7 +72,6 @@
 | `trigger-rule-action.md` | SUREC |
 | `always-read-skills.md` | TUTUM |
 | `cognitive-counsel-framework.md` | TUTUM |
-| `knowledge-base-management.md` | TUTUM |
 | `mcp-usage-enforcement.md` | TUTUM |
 | `no-silent-wait.md` | TUTUM |
 

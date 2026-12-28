@@ -47,3 +47,4 @@ Yerleşik araç `<PLAN>` şablonu tek başına kullanılmaz. Önce `.agent/rules
    python .agent/skills/musgoku/scripts/check_sprint_board.py
    ```
    - `0` hata alındıktan sonra arşiv/pano dosya bağlantılarını raporla ve dur.
+   - **KB Çıkış Kapısı:** Plan mühürlenirken kullanıcının belirlediği kapsam/öncelik/sıra sapması varsa `knowledge-base.md` dosyasına `Meta: type=<decision|override> · source=user · scope=project · lock=none` ve `Kaynak: Kullanıcı Onayı` ile append edilir.

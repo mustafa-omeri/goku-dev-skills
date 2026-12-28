@@ -50,3 +50,4 @@ Bir ADR yalnızca şu **3 şartın tamamı** sağlandığında açılır:
 3. **Gerçek Bir Ödünleşimin Sonucu (Real trade-off):** Gerçek alternatifler vardı ve belirli gerekçelerle biri seçildi.
 
 Bu 3 şarttan biri eksikse ADR açılmaz. Format için [references/ADR-FORMAT.md](references/ADR-FORMAT.md) dosyasına bakın.
+- **KB Çıkış Kapısı:** ADR açılmayan ancak sonraki oturumları etkileyen domain/terim/yaklaşım kararları `knowledge-base.md` dosyasına `Meta: type=decision · source=<user|agent> · scope=project · lock=none` ve `Kaynak:` ile append edilir.

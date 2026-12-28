@@ -135,6 +135,7 @@ Kullanıcı seçimini ve onayını verdiğinde doğrudan üretim koduna geçilem
 3. **Faz 2 — Minimal Yeşil Kod (`tdd`):** Yalnızca testi yeşile çevirecek kadar üretim kodu yaz, testin **YEŞİL (PASS)** olduğunu kanıtla.
 4. **Faz 3 — Kanonik 5 Katmanlı Dikey Dilim & `/ui-polish` İcrası (`musgoku` & `ui-polish`):** Full-Stack seçildiyse `1. DB/Migration -> 2. Backend/View/RPC -> 3. İstemci API -> 4. Arayüz/UX -> 5. Döngü Kapanışı` sırasıyla inşa et; seçilen tema/dashboard iskeletini ve Zero-CLS kasetlerini uygula, `check_design_slop.py` kapısını sıfır hatayla geçir.
 5. **Faz 4 — Rehber ve Doğrulama:** Tamamlanan özellikleri `docs/KULLANICI_TEST_REHBERI.md` ve `docs/kullanici-rehberi.html` dosyalarına işle; `run_all_gates.py` ile tüm kapıları doğrula.
+6. **KB Çıkış Kapısı:** Onaylanan/ertelenen/reddedilen konsey kararları ile kullanıcının önerilenden farklı sıra seçimleri `knowledge-base.md` dosyasına `Meta: type=<decision|override> · source=user · scope=project · lock=none` ve `Kaynak: Kullanıcı Onayı` ile append edilir.
 
 ---
 

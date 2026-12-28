@@ -29,3 +29,6 @@ Nginx log kontrolü için:
 python .agent/skills/tr-app-compliance/scripts/compliance_checker.py --dir . --nginx-conf /etc/nginx/nginx.conf
 ```
 
+## KB Çıkış Kapısı
+- Onarılan mevzuat bulgusu veya kalıcı uyum kararı `knowledge-base.md` dosyasına `Meta: type=<finding-fix|decision> · source=<audit|user> · scope=project · lock=<test|gate|none>` ve `Kaynak: /tr-compliance` ile append edilir.
+

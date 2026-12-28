@@ -60,6 +60,7 @@ Kullanıcı `/review-prd` çalıştırdığında aşağıdaki **3 aşamanın tam
 2. Rapor kalıcı olarak proje içi `docs/plans/prd_review_<slug>_<YYYYMMDD_HHMMSS>.md` konumuna kaydedilir (`prd_review_helper.py --archive-report`).
 3. ⛔ **Strict Approval Gate (Koda Dokunma Yasağı):** Rapor sunulduğunda **hiçbir üretim koduna dokunulmaz**. Kullanıcıya **GO / CONDITIONAL GO / REWORK** hükmü ve net karar soruları sunulur.
 4. **Onay Sonrası Akış:** Kullanıcı *"devam et / plana çevir / onayla"* dediğinde raporun onaylanan maddeleri doğrudan `/plan` (`PLAN.template.md` + `archive_plan.py` + `HANDOFF.md` §3 + varsa `sync_sibling_handoff.py` & AI Agent sahiplik sorusu) akışına aktarılır.
+5. **KB Çıkış Kapısı:** Konsey/Borda sonrası kullanıcının onayladığı kararlar veya önerilen sıradan sapmalar `knowledge-base.md` dosyasına `Meta: type=<decision|override> · source=user · scope=project · lock=none` ve `Kaynak: Kullanıcı Onayı` ile append edilir.
 
 ## Bağımsız Hibrit Denetim Protokolü
 - T0 → T1 → T2 sıfır-bağlam doğrulama ve kanıt şeması: [../../references/independent-verifier.md](../../references/independent-verifier.md).

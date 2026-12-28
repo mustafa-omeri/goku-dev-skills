@@ -57,7 +57,7 @@ Here's what happens when you first install this skill.
 Throughout this skill, `[workspace folder]` refers to your persistent repository root (`<repo-kök>`).
 - ⛔ **Strict Single-Source Storage Rule (`AGENTS.md` §1):** Never write observations to `.agent/observations/` or `skill-observations/` in target repositories—`.agent/` is a derived distribution tree that gets overwritten by `delivery.py`, and `AGENTS.md` §1 forbids ad-hoc tracking files.
 - ✅ **Canonical Targets:**
-  1. **Permanent Observations & Cross-Cutting Principles:** Append to `<repo-kök>/knowledge-base.md`.
+  1. **Permanent Observations & Cross-Cutting Principles:** Append to `<repo-kök>/knowledge-base.md` (with `Meta: type=<decision|override|finding-fix> · source=<agent|user> · scope=<project|global> · lock=none` and `Kaynak:`).
   2. **Proven Project Traps & Lessons:** Record in `<repo-kök>/HANDOFF.md` (§0 Kanıtlanmış Tuzaklar).
 
 ---

@@ -84,6 +84,7 @@ Sprint kapsamındaki her özellik için 5 katmanı doğrula (ayrıca `sprint_aud
 6. **İkinci Kontrol (Re-Audit) ve Kapanış:**
    - `python .agent/skills/verify-sprint/scripts/sprint_auditor.py` tekrar çalıştırılır.
    - Sıfır bulgu (Zero Findings) kanıtlandığında kart resmen `Yapıldı` yapılır ve sprint `ONAYLANDI` olarak kapatılır.
+   - **KB Çıkış Kapısı:** Onarılan her kalıcı bulgu (sınıf başına tek kayıt) `knowledge-base.md` dosyasına `Meta: type=finding-fix · source=audit · scope=project · lock=<test|gate>` ve `Kaynak: /verify-sprint` satırlarıyla append edilir.
 
 ---
 
