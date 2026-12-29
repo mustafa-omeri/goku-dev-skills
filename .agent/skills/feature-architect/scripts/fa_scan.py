@@ -400,12 +400,49 @@ def main(argv: list[str] | None = None) -> int:
     if args.out_dir:
         out = Path(args.out_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / "context-snapshot.json").write_text(
+        snap_file = out / "context-snapshot.json"
+        kg_file = out / "knowledge-graph.json"
+        kg_dict = kg.to_dict()
+        snap_file.write_text(
             json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        (out / "knowledge-graph.json").write_text(
-            json.dumps(kg.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
+        kg_file.write_text(
+            json.dumps(kg_dict, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+        from fa_engine.artifact_manifest import (
+            compute_kg_structure_hash,
+            compute_snapshot_structure_hash,
+            resolve_safe_rel_path,
+            upsert_artifacts,
+        )
+
+        rel_kg = resolve_safe_rel_path(root_path, kg_file)
+        rel_snap = resolve_safe_rel_path(root_path, snap_file)
+        if rel_kg and rel_snap:
+            upsert_artifacts(
+                root_path,
+                [
+                    {
+                        "role": "canonical_graph",
+                        "schema": kg_dict.get("schema_version", "feature-architect/knowledge-graph@2"),
+                        "path": rel_kg,
+                        "structure_hash": compute_kg_structure_hash(kg_dict),
+                        "producer": "feature-architect/fa_scan.py",
+                    },
+                    {
+                        "role": "context_snapshot",
+                        "schema": snapshot.get("schema_version", "feature-architect/snapshot@2"),
+                        "path": rel_snap,
+                        "structure_hash": compute_snapshot_structure_hash(snapshot),
+                        "producer": "feature-architect/fa_scan.py",
+                    },
+                ],
+            )
+        else:
+            print(
+                "[SKIP] artifact-manifest: --out-dir proje kökü dışında olduğu için manifest güncellenmedi.",
+                file=sys.stderr,
+            )
 
     if args.format == "md":
         print(_format_summary_markdown(snapshot))

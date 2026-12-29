@@ -89,6 +89,11 @@ REMEDIATION_HINTS: Dict[str, Dict[str, str]] = {
         "target_skill": "test-spec-generator",
         "remediation_hint": "Kod değiştiğinde `python .agent/skills/test-spec-generator/scripts/check_capability_map.py --sync` ile `CAPABILITY_MAP.md`, `app-map.graph.json` ve `docs/diagrams/*.mmd` dosyalarını eşitle.",
     },
+    "Artefakt Manifesti (artifact-manifest@1)": {
+        "root_cause_category": "DOC_SYNC",
+        "target_skill": "feature-architect",
+        "remediation_hint": "`fa_scan.py --root . --out-dir docs/architecture` veya `check_capability_map.py --sync` ile `docs/architecture/artifact-manifest.json` kaydını yenile.",
+    },
     "Tasarım Sözleşmesi (DESIGN.md)": {
         "root_cause_category": "UI_CRAFT",
         "target_skill": "ui-polish",
@@ -636,6 +641,29 @@ def run_gates(
         results.append({
             "name": "Canlı Yetenek Haritası (CAPABILITY_MAP.md)",
             "command": "python .agent/skills/test-spec-generator/scripts/check_capability_map.py " + " ".join(cap_args),
+            "status": status,
+            "exit_code": 0 if status == "SKIPPED" else res.returncode,
+            "summary": last_line[:160],
+            "output": out if status == "FAIL" else "",
+        })
+
+    # Kanonik Proje Artefakt Manifesti Kapısı (check_artifact_manifest) — manifest varsa doğrular, yoksa SKIPPED
+    am_script = root / ".agent" / "skills" / "musgoku" / "scripts" / "check_artifact_manifest.py"
+    if am_script.is_file():
+        res = subprocess.run(
+            [sys.executable, str(am_script), "--root", str(root)],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        out = (res.stdout + "\n" + res.stderr).strip()
+        last_line = out.splitlines()[-1] if out.splitlines() else ""
+        status = "SKIPPED" if res.returncode == 0 and out.startswith("[SKIP]") else ("PASS" if res.returncode == 0 else "FAIL")
+        results.append({
+            "name": "Artefakt Manifesti (artifact-manifest@1)",
+            "command": "python .agent/skills/musgoku/scripts/check_artifact_manifest.py --root .",
             "status": status,
             "exit_code": 0 if status == "SKIPPED" else res.returncode,
             "summary": last_line[:160],

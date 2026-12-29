@@ -34,7 +34,7 @@ Kullanıcı `/review-prd` çalıştırdığında aşağıdaki **3 aşamanın tam
    *(PRD doğrudan sohbette metin olarak verildiyse, `PRD` içeriğindeki `FR`/`US` maddeleri, belirsiz ifadeler ve `PROJECT_BRIEF.md`, `PRODUCT.md`, `DESIGN.md`, `HANDOFF.md` dosyaları doğrudan okunur).*
 2. **Mevcut Kod Tabanı & Kardeş Repo Taraması (`feature-architect`):**
    ```bash
-   python .agent/skills/feature-architect/scripts/fa_scan.py --root . --out-dir docs/plans/prd-review-scan --format json
+   python .agent/skills/feature-architect/scripts/fa_scan.py --root . --out-dir docs/architecture --format json
    ```
    - PRD'de istenen her gereksinimin mevcut projede karşılığı var mı etiketlenir: `[Hazır ✅]`, `[Kısmen ⚠️]`, `[Yeni Geliştirme 🔴]` veya `[Mevcut Kodla Çelişiyor ❌]`.
    - Kardeş uygulama (`--peer` / otomatik keşif) etkileniyorsa belirtilir.

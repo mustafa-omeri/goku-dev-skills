@@ -553,9 +553,26 @@ def emit_capability_artifacts(
     import graph_to_mermaid  # noqa: E402
 
     diag_res = graph_to_mermaid.generate_all_diagrams(graph_path, docs_dir / "diagrams")
+
+    from fa_engine.artifact_manifest import upsert_artifacts  # noqa: E402
+
+    manifest_res = upsert_artifacts(
+        root,
+        [
+            {
+                "role": "canonical_capability_map",
+                "schema": str(graph.get("schemaVersion", "app-map/graph@1")),
+                "path": "docs/CAPABILITY_MAP.md",
+                "graph_path": "docs/app-map.graph.json",
+                "structure_hash": structure_hash,
+                "producer": "test-spec-generator/check_capability_map.py",
+            }
+        ],
+    )
     return {
         "graph_path": graph_path.as_posix(),
         "capability_map_path": cap_path.as_posix(),
+        "manifest_path": manifest_res["path"],
         "structure_hash": structure_hash,
         "skipped_unchanged": same_hash,
         "diagrams_generated": diag_res["flow_count"],

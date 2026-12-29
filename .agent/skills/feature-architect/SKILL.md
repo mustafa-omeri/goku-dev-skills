@@ -55,11 +55,11 @@ python .agent/skills/feature-architect/scripts/engine_advisor.py --root . --suba
 ## 1. Faz 1 — Deterministik Sistem Zekâsı, Canonical Knowledge Graph ve Röntgen (`fa_scan.py`, `kg_query.py`, `gap_scanner.py`)
 
 **Kanıtsız Tespit Yasağı (No Hallucinated Gaps) ve 3 Seviyeli Analiz Ayrımı:**
-LLM hafızasından veya tahminden sayfa, rota ya da yetim özellik uydurmak kesinlikle yasaktır. Yapısal gerçekler (`fact_type: structural`) ile çalışma zamanı davranış iddiaları (`fact_type: behavioral` — L3 kanıtı olmadan en fazla `INFERRED`) birbirine karıştırılmaz. Her analiz oturumunun ilk adımı modüler deterministik v2 tarayıcısını çalıştırıp `docs/plans/council/<YYYY-MM-DD>/context-snapshot.json` ve `knowledge-graph.json` çıktılarını üretmektir:
+LLM hafızasından veya tahminden sayfa, rota ya da yetim özellik uydurmak kesinlikle yasaktır. Yapısal gerçekler (`fact_type: structural`) ile çalışma zamanı davranış iddiaları (`fact_type: behavioral` — L3 kanıtı olmadan en fazla `INFERRED`) birbirine karıştırılmaz. Her analiz oturumunun ilk adımı modüler deterministik v2 tarayıcısını çalıştırıp `docs/architecture/context-snapshot.json` ve `knowledge-graph.json` çıktılarını üretmektir (`docs/architecture/artifact-manifest.json` otomatik güncellenir; özel `--out-dir` verilirse de proje kökü içindeyse manifest işaretçisi güncellenir):
 
 ```bash
-python .agent/skills/feature-architect/scripts/fa_scan.py --root . --out-dir docs/plans/council/<YYYY-MM-DD> --format json
-python .agent/skills/feature-architect/scripts/kg_query.py --kg docs/plans/council/<YYYY-MM-DD>/knowledge-graph.json unresolved
+python .agent/skills/feature-architect/scripts/fa_scan.py --root . --out-dir docs/architecture --format json
+python .agent/skills/feature-architect/scripts/kg_query.py --kg docs/architecture/knowledge-graph.json unresolved
 python .agent/skills/feature-architect/scripts/gap_scanner.py --root . --json
 ```
 
