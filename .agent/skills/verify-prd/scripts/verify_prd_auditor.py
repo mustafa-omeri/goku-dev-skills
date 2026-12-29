@@ -1173,6 +1173,7 @@ def audit_prd(
         dim_buckets["real_outcomes"]["advisory"].append(gap_item)
 
     # 2.5d. Birleşik Kapılar (--include-gates)
+    include_gates = include_gates or deep
     gates_audit = _run_unified_gates(root_p) if include_gates else {"checked": False, "passed": 0, "skipped": 0, "failed": 0, "failed_gates": []}
     for fg in gates_audit["failed_gates"]:
         fg_item = {
@@ -1583,7 +1584,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--audit-deps", action="store_true", help="package-lock.json varsa npm audit --omit=dev --json çalıştır")
     parser.add_argument("--test-report", default=None, help="Opsiyonel JUnit XML veya Vitest/Pytest JSON test raporu yolu")
     parser.add_argument("--ingest-ledger", action="store_true", help="Bloklayıcı bulguları otomatik docs/assurance/ledger.json defterine yaz")
-    parser.add_argument("--deep", action="store_true", help="Derin mod (/verify-prd --deep / /assure): döngüsel öneri yerine açık yakınsama kapısını raporla")
+    parser.add_argument("--deep", action="store_true", help="Derin mod (/verify-prd --deep / /assure): --include-gates'i otomatik açar ve döngüsel öneri yerine açık yakınsama kapısını raporlar")
     parser.add_argument("--super-prompt", action="store_true", help="Faz 6 Süper Prompt T0 kanıt özetini Markdown bas")
     parser.add_argument("--json", action="store_true", help="JSON çıktı formatı")
     args = parser.parse_args(argv)
@@ -1594,7 +1595,7 @@ def main(argv: list[str] | None = None) -> int:
         run_build=args.run_build,
         sync_prd=args.sync_prd,
         skip_plans=args.skip_plans,
-        include_gates=args.include_gates,
+        include_gates=args.include_gates or args.deep,
         audit_deps=args.audit_deps,
         test_report=args.test_report,
         ingest_ledger=args.ingest_ledger,

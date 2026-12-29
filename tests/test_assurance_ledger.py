@@ -139,9 +139,10 @@ class AssuranceLedgerTests(unittest.TestCase):
             self.assertIn("/assure", v_res["ledger"]["assure_hint"])
             self.assertIn("Güvence Defteri:", vpa.format_super_prompt_markdown(v_res))
 
-            # Deep mode MUST NOT recursively suggest `/assure`
+            # Deep mode MUST NOT recursively suggest `/assure` and enables unified gates (incl. diff_triage)
             v_deep = vpa.audit_prd(root, deep=True)
             self.assertTrue(v_deep["ledger"]["deep"])
+            self.assertTrue(v_deep["gates_audit"]["checked"])
             self.assertIn("Yakınsama kapısı açık", v_deep["ledger"]["assure_hint"])
             self.assertNotIn("`/assure` önerilir", v_deep["ledger"]["assure_hint"])
 
