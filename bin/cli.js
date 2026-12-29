@@ -170,7 +170,7 @@ const SKILLS_MANIFEST = {
   'code-review': {
     category: 'Engineering / Review',
     desc: 'Two-axis code review: Standards (Fowler smell baseline) vs Spec (fidelity & scope creep) via parallel sub-agents.',
-    triggers: 'kod inceleme, code review, smell tara, review code, standards review, spec review',
+    triggers: '/code-review, kod inceleme, code review, smell tara, review code, standards review, spec review',
   },
   'domain-modeling': {
     category: 'Engineering / Domain Model',
@@ -204,8 +204,8 @@ const SKILLS_MANIFEST = {
   },
   'verify-prd': {
     category: 'Session Commands / Ensemble',
-    desc: 'Sprint and acceptance criteria verification engine: Gherkin AC, 5-layer vertical slice, convergent assurance loop (/assure, /verify-prd deep) & code smell audit.',
-    triggers: '/verify-prd, /prd-verify, /assure, /verify-prd deep, verify prd, [VERIFY-PRD], kabul kriterlerini dogrula, prd denetle',
+    desc: 'Sprint and acceptance criteria verification engine: Gherkin AC, 5-layer vertical slice, convergent assurance loop (/assure, /verify-prd deep), two-axis code-review & 5-dimension Super Prompt.',
+    triggers: '/verify-prd, /prd-verify, /assure, /verify-prd deep, /verify-prd --deep, verify prd, [VERIFY-PRD], kabul kriterlerini dogrula, prd denetle',
   },
   'seal-plan': {
     category: 'Session Commands / Ensemble',

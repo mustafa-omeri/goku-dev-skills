@@ -1,6 +1,6 @@
 ---
 name: verify-prd
-description: Tüm proje ve PRD genelinde retrospektif kabul denetimi, yakınsayan güvence döngüsü (`deep`) ve sahte bitti avcılığı orkestratörü. Tetikleyiciler: "/verify-prd", "/prd-verify", "/assure", "/verify-prd deep", "verify prd", "[VERIFY-PRD]", "tüm projeyi denetle", "olası aksaklıklar", "gizli hatalar", "audit all features", "full project verification", "failure modes". Tetiklenmez: tek bir sprint denetimi `verify-sprint`'e, anlık kod değişiklikleri `verify-last`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
+description: Tüm proje ve PRD genelinde retrospektif kabul denetimi, yakınsayan güvence döngüsü (`deep`) ve sahte bitti avcılığı orkestratörü. Tetikleyiciler: "/verify-prd", "/prd-verify", "/assure", "/verify-prd deep", "/verify-prd --deep", "verify prd", "[VERIFY-PRD]", "tüm projeyi denetle", "olası aksaklıklar", "gizli hatalar", "audit all features", "full project verification", "failure modes". Tetiklenmez: tek bir sprint denetimi `verify-sprint`'e, anlık kod değişiklikleri `verify-last`'a aittir. Tam sözlük: .agent/rules/skill-trigger-routing.md
 ---
 
 # Verify PRD (Makro / Tüm Proje & Retrospektif Denetim Orkestratörü)
@@ -171,15 +171,19 @@ Her `/verify-prd` çalıştırması, Aşama 1–5 ve T0/T1/T2 doğrulamaları ta
 - **En Yüksek Kaldıraçlı 3 İyileştirme:** 1. ... · 2. ... · 3. ...
 ```
 
-## Derin Mod — Yakınsayan Güvence Döngüsü (`/verify-prd deep`, `/assure`)
+## Derin Mod — Yakınsayan Güvence Döngüsü (`/verify-prd deep`, `/verify-prd --deep`, `/assure`)
 Referans: [references/lens-registry.md](references/lens-registry.md) (L1–L7 madde ID'li kontrol listeleri + temiz bağlam şablonu).
 
-1. `python .agent/skills/verify-prd/scripts/assurance_ledger.py plan --root . --json` → yalnız yeni/bayat hücreler kuyruğa alınır (aynı `content_hash` + `item_id` tekrar incelenmez).
-2. Hücre kümesi başına temiz bağlamlı alt ajan (verilmeyen: üretici özeti); Tier-1 akışlarda iki bağımsız gözden geçiren (Chapman tahmini için).
-3. Her bulgu için en az 2 satır dosyada doğrulanır → `assurance_ledger.py ingest` (kırpmasız JSON, parmak izi tekilleştirme).
-4. Onarım dilimleri: `resolve --lock-type test|gate --lock-ref ... --variants N` + aynı sınıfı tüm kodda tara + `lesson` (`knowledge-base.md` sınıf başına tek kayıt).
-5. `record-sweep` sonrası `assurance_ledger.py gate --root .` exit 0 olana kadar döngü (kapsama %100, sabit nokta, 0 açık, 0 regresyon, kilitli HIGH+, Tier-1 Chapman < 1, runtime kanıtı, **HIGH+ `FIXED` sınıflar için `MISSING_KB_LESSONS` = 0**) → `/verify-sprint` → kapanış menüsü.
+> **Not:** `verify_prd_auditor.py` CLI'da `--deep` bayrağı yoktur; `--deep` / `deep` / `/assure` çağrıları bu orkestratör modunu açar ve aşağıdaki **tüm** adımlar (T0, `code-review`, `assurance_ledger.py` ve Final **Süper Prompt**) zorunlu koşar.
+
+1. **T0 & `code-review` Ön-Kapısı:** `verify_prd_auditor.py --root . --include-gates --ingest-ledger --json` ve `verify_prd_auditor.py --root . --super-prompt` çalıştır; aktif aralık için `3.2. İki Eksenli Kod İnceleme (code-review)` (`git diff <ref>...HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats` + Standartlar & Şartname) uygula. `🔴 [blocking]` bulgular kırpmasız deftere yazılır.
+2. **Defter Planı:** `python .agent/skills/verify-prd/scripts/assurance_ledger.py plan --root . --json` → yalnız yeni/bayat hücreler kuyruğa alınır (aynı `content_hash` + `item_id` tekrar incelenmez).
+3. **Temiz Bağlam İnceleme:** Hücre kümesi başına temiz bağlamlı alt ajan (verilmeyen: üretici özeti); Tier-1 akışlarda iki bağımsız gözden geçiren (Chapman tahmini için).
+4. **Doğrulama & Kayıt:** Her bulgu için en az 2 satır dosyada doğrulanır → `assurance_ledger.py ingest` (kırpmasız JSON, parmak izi tekilleştirme).
+5. **Onarım & Ders:** Onarım dilimleri: `resolve --lock-type test|gate --lock-ref ... --variants N` + aynı sınıfı tüm kodda tara + `lesson` (`knowledge-base.md` sınıf başına tek kayıt); `FIXED` öncesi `code-review` ile yeniden doğrula.
+6. **Yakınsama Kapısı:** `record-sweep` sonrası `assurance_ledger.py gate --root .` exit 0 olana kadar döngü (kapsama %100, sabit nokta, 0 açık, 0 regresyon, kilitli HIGH+, Tier-1 Chapman < 1, runtime kanıtı, **HIGH+ `FIXED` sınıflar için `MISSING_KB_LESSONS` = 0**) → `/verify-sprint`.
    > AI kendi kendine `WAIVED`/`HOLD` yazamaz (`sarif.py` V12); yalnız kullanıcı kararıyla `waive --by <insan>` çalıştırılır.
+7. **Zorunlu Final Raporu (Süper Prompt + `code-review` + `assure` Özeti):** Standart çıktı şablonundaki `Kod İnceleme (code-review):`, `#### 6. Önerilen Cerrahi Müdahale ve Kapsayıcı Aksiyon Menüsü`, `#### 7. Süper Prompt: 5 Boyutlu Derinlemesine Değerlendirme` ve `assurance_ledger.py render --root .` özetini (açık/bayat hücre varsa `/assure` önerisiyle) eksiksiz bas.
 
 ## Bağımsız Hibrit Denetim Protokolü
 - T0 → T1 → T2 hibrit denetim, kanıt paketi ve `[KANITSIZ]` reddi: [../../references/independent-verifier.md](../../references/independent-verifier.md).

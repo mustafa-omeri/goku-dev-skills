@@ -429,24 +429,29 @@ python .agent/skills/test-spec-generator/scripts/testsprite_bridge.py to-plan --
     },
     {
         "command": "/verify-prd",
-        "aliases": ["/verify-prd", "/prd-verify", "/assure", "/verify-prd deep", "[VERIFY-PRD]"],
+        "aliases": ["/verify-prd", "/prd-verify", "/assure", "/verify-prd deep", "/verify-prd --deep", "[VERIFY-PRD]"],
         "name": "Makro: PRD & Tüm Proje Kabul Kriterleri Doğrulama Motoru",
         "badge": "Makro Kalite & Güven",
         "badge_class": "badge-info",
         "skills": ["verify-prd", "doc-coauthoring", "code-review", "denetci"],
-        "goal": "\"Bitti ama doğru mu bitti?\" Sahte Bitti (Phantom Done) Avcısı & Yakınsayan Güvence Döngüsü",
-        "description": "Tüm proje ve PRD genelinde şartnamedeki kabul kriterlerini (Gherkin AC), 5 Katmanlı Dikey Dilimi (DB Migration, View/RPC, Client API, UI UX, Admin Formu), unutulmuş mock/localStorage kalıntılarını ve kapsam sapmalarını (Scope Creep) denetleyip kanıt karnesi üretir. Derin mod (`/verify-prd deep` / `/assure`), `assurance_ledger.py` ve lens kaydı (`L1-L7`) üzerinden yakınsayan güvence döngüsü çalıştırır.",
-        "sample_prompt": "/verify-prd: Tüm projeyi PRD şartnamesine göre denetle; 5 katman dikey dilim bütünlüğünü ve sahte bitti (Phantom Done) risklerini raporla.",
-        "protocol": "1. PRD Şartname & Gherkin AC Denetimi -> Tüm hedeflerin eşleşme tablosu ➜ 2. 5 Katmanlı Dikey Dilim Analizi -> DB/View/API/UI/Admin dilim kanıtı ➜ 3. Mock & Scope Creep Taraması -> Unutulmuş sahte veri tespiti ➜ 4. Deterministik Kabul Karnesi -> Nihai kabul raporu ve skor (deep / /assure modunda assurance_ledger.py ile yakınsayan döngü)",
+        "goal": "\"Bitti ama doğru mu bitti?\" Sahte Bitti Avcısı, Yakınsayan Güvence (/assure), İki Eksenli code-review & 5-Boyutlu Süper Prompt",
+        "description": "Tüm proje ve PRD genelinde şartnamedeki kabul kriterlerini (Gherkin AC), 5 Katmanlı Dikey Dilimi (DB Migration, View/RPC, Client API, UI UX, Admin Formu), unutulmuş mock/localStorage kalıntılarını ve kapsam sapmalarını (Scope Creep) denetleyip kanıt karnesi üretir. İki eksenli `/code-review` (Standartlar + Şartname), derin mod (`/verify-prd deep` / `/verify-prd --deep` / `/assure` -> `assurance_ledger.py` + `L1-L7`) ve Final 5-boyutlu Süper Prompt (`--super-prompt`) ile yakınsayan güvence sağlar.",
+        "sample_prompt": "/verify-prd deep: Tüm projeyi 5 katman dikey dilim, iki eksenli code-review, assurance_ledger (/assure) ve 5-boyutlu Süper Prompt ile denetle.",
+        "protocol": "1. T0 & İki Eksenli code-review -> verify_prd_auditor.py + diff_triage.py (Standartlar & Şartname) ➜ 2. 5 Katmanlı Dikey Dilim & Sahte Bitti Taraması -> DB/View/API/UI/Admin dilim kanıtı ➜ 3. Derin Mod (/verify-prd deep, /verify-prd --deep, /assure) -> assurance_ledger.py (plan -> ingest -> resolve -> gate -> render) ➜ 4. Final 5-Boyutlu Süper Prompt -> --super-prompt ile Bölüm 7 ve Kapsayıcı Aksiyon Menüsü",
         "usage_snippet": """# Sohbette Doğrudan Tetikleme:
 /verify-prd
 /verify-prd tüm projeyi PRODUCT.md ve PRD hedeflerine göre denetle
 
-# Derin Mod — Yakınsayan Güvence Döngüsü (assurance_ledger.py):
+# Derin Mod — Yakınsayan Güvence Döngüsü + code-review + Süper Prompt:
 /verify-prd deep
+/verify-prd --deep
 /assure
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --include-gates --ingest-ledger --json
+python .agent/skills/verify-prd/scripts/verify_prd_auditor.py --root . --super-prompt
+git diff <ref>...HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats
 python .agent/skills/verify-prd/scripts/assurance_ledger.py plan --root . --json
 python .agent/skills/verify-prd/scripts/assurance_ledger.py gate --root .
+python .agent/skills/verify-prd/scripts/assurance_ledger.py render --root .
 
 # Denetlenen 5 Katmanlı Dikey Dilim:
 # 1. DB/Şema/Migration (check_db_migrations.py)
@@ -464,6 +469,31 @@ python .agent/skills/verify-prd/scripts/assurance_ledger.py gate --root .
                 "symptom": "5 Katman bütünlüğü bozuk (Veritabanı migration'ı eksik)",
                 "cause": "UI bileşeni yeni kolon bekliyor ancak DB şemasında bu kolon açılmamış.",
                 "action": "Yeni migration dosyasını oluşturun ve DB_MIGRATIONS.md kütüğünü güncelleyin."
+            }
+        ],
+        "category": "Teslimat & Kalite"
+    },
+    {
+        "command": "/code-review",
+        "aliases": ["/code-review", "code review", "kod inceleme", "smell tara", "standards review", "spec review"],
+        "name": "İki Eksenli Kod İnceleme (Standartlar + Şartname)",
+        "badge": "Kalite & İnceleme",
+        "badge_class": "badge-warning",
+        "skills": ["code-review", "verify-last", "verify-sprint", "verify-prd"],
+        "goal": "Fowler Kod Kokusu + Sessiz Zemin Düşürme vs PRD/Gherkin Şartname Uyumu",
+        "description": "Değişen diff'i deterministik ön-triaj (`diff_triage.py`) ve paralel iki eksenle denetler: Standartlar (Martin Fowler smell kataloğu, sessiz tip/lint bastırma, 1-hop çağıran kırılmaları) ve Şartname (PRD FR/AC sapması, eksik kenar durum, scope creep).",
+        "sample_prompt": "/code-review: Aktif diff'i Standartlar ve Şartname eksenlerinde incele; blocking bulguları dosya:satır kanıtıyla raporla.",
+        "protocol": "1. Deterministik Ön-Triaj -> diff_triage.py --stats ➜ 2. Standartlar Ekseni -> Fowler smell + sessiz bypass + 1-hop çağıran ➜ 3. Şartname Ekseni -> FR/AC/Gherkin uyumu + scope creep ➜ 4. blocking/important/nit Raporu -> Onarım ve verify kapılarına devir",
+        "usage_snippet": """# Sohbette Doğrudan Tetikleme:
+/code-review
+
+# Deterministik Diff Ön-Triajı:
+git diff <ref>...HEAD | python .agent/skills/code-review/scripts/diff_triage.py --stats""",
+        "emergency": [
+            {
+                "symptom": "Diff içinde sessiz tip veya lint bastırma direktifi artışı yakalandı",
+                "cause": "Sessiz zemin düşürme (silent bypass) ile derleme/lint uyarısı gizlenmiş.",
+                "action": "Bastırma yorumunu kaldırıp kök tip/lint hatasını onarın."
             }
         ],
         "category": "Teslimat & Kalite"
@@ -1003,7 +1033,7 @@ DOMAINS_MAP = [
         "color_var": "var(--status-info)",
         "subtle_var": "var(--status-info-subtle)",
         "border_var": "var(--status-info-border)",
-        "commands": ["/verify-last", "/verify-sprint", "/verify-prd", "/denetci", "/spec-reconcile", "/test-spec", "/test-spec-run", "/smoke-test"]
+        "commands": ["/verify-last", "/verify-sprint", "/verify-prd", "/code-review", "/denetci", "/spec-reconcile", "/test-spec", "/test-spec-run", "/smoke-test"]
     }
 ]
 
