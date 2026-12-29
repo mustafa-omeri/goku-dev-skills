@@ -855,6 +855,7 @@ def audit_prd(
     audit_deps: bool = False,
     test_report: Path | str | None = None,
     ingest_ledger: bool = False,
+    deep: bool = False,
 ) -> dict[str, Any]:
     """Tüm PRD şartnameleri ve kod tabanı üzerinde deterministik 5-katman ve 5-boyut denetimi yürütür."""
     root_p = Path(root).resolve()
@@ -1324,9 +1325,16 @@ def audit_prd(
                 "to_review_count": lplan["to_review_count"],
                 "gate_passed": lgate["passed"],
                 "gate_summary": lgate["summary"],
+                "deep": deep,
                 "assure_hint": (
-                    f"Defterde açık {ldiff['counts'].get('OPEN', 0)} bulgu / "
-                    f"bayat {lplan['to_review_count']} hücre var → `/assure` önerilir."
+                    (
+                        f"Yakınsama kapısı açık: açık {ldiff['counts'].get('OPEN', 0)} bulgu / "
+                        f"bayat {lplan['to_review_count']} hücre → `assurance_ledger.py plan` → "
+                        "`resolve` → `gate` adımlarını tamamlayın."
+                        if deep
+                        else f"Defterde açık {ldiff['counts'].get('OPEN', 0)} bulgu / "
+                        f"bayat {lplan['to_review_count']} hücre var → `/verify-prd --deep` (`/assure`) önerilir."
+                    )
                     if (ldiff["counts"].get("OPEN", 0) > 0 or lplan["to_review_count"] > 0)
                     else ""
                 ),
@@ -1575,6 +1583,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--audit-deps", action="store_true", help="package-lock.json varsa npm audit --omit=dev --json çalıştır")
     parser.add_argument("--test-report", default=None, help="Opsiyonel JUnit XML veya Vitest/Pytest JSON test raporu yolu")
     parser.add_argument("--ingest-ledger", action="store_true", help="Bloklayıcı bulguları otomatik docs/assurance/ledger.json defterine yaz")
+    parser.add_argument("--deep", action="store_true", help="Derin mod (/verify-prd --deep / /assure): döngüsel öneri yerine açık yakınsama kapısını raporla")
     parser.add_argument("--super-prompt", action="store_true", help="Faz 6 Süper Prompt T0 kanıt özetini Markdown bas")
     parser.add_argument("--json", action="store_true", help="JSON çıktı formatı")
     args = parser.parse_args(argv)
@@ -1589,6 +1598,7 @@ def main(argv: list[str] | None = None) -> int:
         audit_deps=args.audit_deps,
         test_report=args.test_report,
         ingest_ledger=args.ingest_ledger,
+        deep=args.deep,
     )
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))

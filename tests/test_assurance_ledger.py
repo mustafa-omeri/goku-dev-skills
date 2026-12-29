@@ -135,8 +135,15 @@ class AssuranceLedgerTests(unittest.TestCase):
             (root / "PRODUCT.md").write_text("# Demo\n", encoding="utf-8")
             v_res = vpa.audit_prd(root)
             self.assertIn("LEDGER_REGRESSED", {f["code"] for f in v_res["findings"]})
+            self.assertIn("/verify-prd --deep", v_res["ledger"]["assure_hint"])
             self.assertIn("/assure", v_res["ledger"]["assure_hint"])
             self.assertIn("Güvence Defteri:", vpa.format_super_prompt_markdown(v_res))
+
+            # Deep mode MUST NOT recursively suggest `/assure`
+            v_deep = vpa.audit_prd(root, deep=True)
+            self.assertTrue(v_deep["ledger"]["deep"])
+            self.assertIn("Yakınsama kapısı açık", v_deep["ledger"]["assure_hint"])
+            self.assertNotIn("`/assure` önerilir", v_deep["ledger"]["assure_hint"])
 
             (root / "KANBAN.md").write_text("# Board\n## Yapıldı\n", encoding="utf-8")
             s_res = sprint_auditor.audit_sprint(root)
