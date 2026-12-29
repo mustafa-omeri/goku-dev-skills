@@ -2,7 +2,7 @@
 name: MCP Usage Enforcement
 description: second-brain-vault, context7 ve sequential-thinking MCP sunucularının ne zaman zorunlu devreye gireceğini tanımlayan tetikleyici tablosu.
 sinif: TUTUM
-son_gozden_gecirme: 2026-12-15
+son_gozden_gecirme: 2026-12-29
 ---
 
 # ⭐ Zorunlu: Best Practice ve Hafıza Desteği (second-brain-vault + context7 + sequential-thinking)
@@ -28,6 +28,7 @@ son_gozden_gecirme: 2026-12-15
 
 - `knowledge-base.md` veya `HANDOFF.md` dosyasını baştan sona dosya olarak okumak yasaktır (token tasarrufu: ~15.000 → ~1.500).
 - Dosyalar yalnızca oturum sonunda kalıcı kararları yazmak (`knowledge-base.md` append) veya durumu kaydetmek (`HANDOFF.md`) içindir; okunmaz, MCP üzerinden sorgulanır.
+- **`record_user_decision` vault `HANDOFF.md` / bakım posta kutusu değildir:** Bu aracı *"vault'taki X kararını güncelle"* veya *"vault'a TODO düş"* amacıyla **önerme ve kullanma**; yalnız kullanıcının o oturumda bizzat verdiği 5N1K kararları (`Ne` + `Neden`) veya yanlış otonom karar iptalleri (`verdict: "REJECT"`, `reverses_id`) içindir (bakım kaydı `_auto_promote_gate` üzerinde gürültü ve yanlış `status: active` karar terfisi riski üretir). Çapraz-proje/vault bakımı doğrudan vault oturumunda Kütüphaneci ajan tarafından yapılır; kod ajanı yalnız kendi reposundaki `knowledge-base.md` dosyasına yazar.
 
 ### 🛡️ Yedek (Fallback — MCP Kurulu Değilse veya Erişilemezse)
 
